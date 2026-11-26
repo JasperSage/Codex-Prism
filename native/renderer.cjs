@@ -1,0 +1,750 @@
+"use strict";
+
+function installRenderer({ skin, companionCss, companionHtml, launchId = "", fixture = false, smoke = false }, createOpticalField, createUsageView) {
+  if (window.top !== window || (!fixture && location.protocol !== "app:")) return;
+  if (globalThis.__tideglassNative) return;
+
+  let root;
+  const lifecycle = new AbortController();
+  const signal = lifecycle.signal;
+  const media = matchMedia("(prefers-reduced-motion: reduce)");
+  const systemPalette = matchMedia("(prefers-color-scheme: dark)");
+  const sheets = [new CSSStyleSheet(), new CSSStyleSheet()];
+  sheets[0].replaceSync(skin);
+  sheets[1].replaceSync(companionCss);
+
+  const chrome = document.createElement("div");
+  chrome.setAttribute("data-tg-chrome", "");
+  chrome.setAttribute("aria-hidden", "true");
+  const field = document.createElement("canvas");
+  field.setAttribute("data-tg-field", "");
+  field.hidden = true;
+  const optics = createOpticalField(field);
+  const rim = document.createElement("div");
+  rim.setAttribute("data-tg-rim", "");
+  rim.hidden = true;
+  const pulseLayer = document.createElement("div");
+  pulseLayer.setAttribute("data-tg-pulse", "");
+  const intro = document.createElement("div");
+  intro.setAttribute("data-tg-intro", "");
+  intro.innerHTML = "<i></i><i></i><i></i>";
+  intro.hidden = true;
+  chrome.append(field, rim, pulseLayer, intro);
+  const readout = document.createElement("button");
+  readout.type = "button";
+  readout.setAttribute("data-tg-readout", "");
+  readout.setAttribute("aria-label", "打开小鳐用量面板");
+  readout.hidden = true;
+
+  const dock = document.createElement("div");
+  dock.id = "tideglass-native-companion";
+  dock.setAttribute("data-tg-hidden", "");
+  const shadow = dock.attachShadow({ mode: "open" });
+  shadow.adoptedStyleSheets = [sheets[1]];
+  shadow.innerHTML = companionHtml;
+
+  const handle = shadow.querySelector(".handle");
+  const panel = shadow.querySelector(".panel");
+  const tabs = [...panel.querySelectorAll('[role="tab"]')];
+  const renderUsage = createUsageView(shadow, readout);
+  const phaseLabel = shadow.querySelector(".phase");
+  const input = shadow.querySelector("textarea");
+  const ask = shadow.querySelector(".primary");
+  const status = shadow.querySelector(".status");
+  const outline = shadow.querySelector(".outline");
+  const outlineSection = shadow.querySelector(".outline-section");
+  const canvas = shadow.querySelector("canvas");
+  const context = canvas.getContext("2d");
+  const studio = document.createElement("aside");
+  studio.id = "tideglass-native-workbench";
+  studio.setAttribute("data-tg-studio", "");
+  studio.setAttribute("data-tg-hidden", "");
+  const studioShadow = studio.attachShadow({ mode: "open" });
+  studioShadow.adoptedStyleSheets = [sheets[1]];
+  studioShadow.innerHTML = '<section class="studio-card" aria-label="会话索引">' +
+    '<header><div><h2>会话索引</h2><p class="studio-count"></p></div><button type="button" class="close" aria-label="收起会话索引">×</button></header>' +
+    '<div class="studio-outline"></div></section>';
+  const studioList = studioShadow.querySelector(".studio-outline");
+  const studioCount = studioShadow.querySelector(".studio-count");
+  const selectors = {
+    scene: "[data-app-shell-frame]",
+    body: "[data-codex-composer-root] [data-composer-body]",
+    composer: "[data-codex-composer-root]",
+    conversation: '[data-thread-find-target="conversation"]',
+    sidebar: "[data-app-shell-leading-sidebar], [data-app-shell-left-panel-appearance]",
+    frame: "[data-app-shell-main-surface]",
+    layout: "[data-app-shell-main-content-layout]",
+    title: "[data-app-shell-main-titlebar]",
+  };
+
+  const settingsKey = "tideglass-native-optics";
+  const defaults = { tone: "ice", layout: "studio", motion: "live", geometry: "facets", strength: 72, rim: 68, entrance: true };
+  let stored = {};
+  try { stored = JSON.parse(localStorage.getItem(settingsKey)) || {}; } catch {}
+  const percent = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;
+  const preferences = {
+    tone: ["amber", "mint"].includes(stored.tone) ? stored.tone : defaults.tone,
+    layout: stored.layout === "classic" ? "classic" : defaults.layout,
+    motion: stored.motion === "still" ? "still" : defaults.motion,
+    geometry: ["ribbon", "linear"].includes(stored.geometry) ? stored.geometry : defaults.geometry,
+    strength: percent(stored.strength, defaults.strength),
+    rim: percent(stored.rim, defaults.rim),
+    entrance: stored.entrance !== false,
+  };
+  let usageEnabled = stored.usage === true;
+  let usageThread = null;
+  let usageRevision = 0;
+  let usageSnapshot = null;
+  let metricsAnchor = null;
+  let enabled = true;
+  let active = false;
+  let ready = false;
+  let composer = null;
+  let surface = null;
+  let reserved = null;
+  let lastOutline = [];
+  let phase = "idle";
+  let position = Number.isFinite(stored.position?.x) && Number.isFinite(stored.position?.y) ? stored.position : null;
+  let drag = null;
+  let clickWasDrag = false;
+  let refreshFrame = 0;
+  let rimFrame = 0;
+  let petFrame = 0;
+  let pointer;
+  let wave;
+  let entered = false;
+  const composerSize = new ResizeObserver(queueRim);
+  const layoutSize = new ResizeObserver(scheduleRefresh);
+  const clamp = (v, a, b) => Math.max(a, Math.min(v, Math.max(a, b)));
+  const listen = (element, event, handler, options = {}) => element.addEventListener(event, handler, { ...options, signal });
+  const allowMotion = () => preferences.motion === "live" && !media.matches;
+
+  function savePreferences() {
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify({ ...preferences, usage: usageEnabled, position }));
+    } catch {}
+  }
+
+  function renderPet(lift = 0, sparkle = 0) {
+    if (!context) return;
+    const warm = preferences.tone === "amber";
+    context.clearRect(0, 0, 112, 90);
+    context.save();
+    context.translate(2, -lift);
+    const glow = context.createRadialGradient(54, 44, 5, 54, 44, 42);
+    glow.addColorStop(0, warm ? "#ebae6866" : "#90f2d572");
+    glow.addColorStop(1, "transparent");
+    context.fillStyle = glow;
+    context.fillRect(0, 0, 108, 88);
+
+    const glass = context.createLinearGradient(9, 23, 83, 77);
+    glass.addColorStop(0, warm ? "#fff1bd" : "#ebfff5");
+    glass.addColorStop(.34, warm ? "#f0ba82" : "#8be4cc");
+    glass.addColorStop(.69, warm ? "#af799f" : "#578bb9");
+    glass.addColorStop(1, "#344f80");
+    context.fillStyle = glass;
+    context.strokeStyle = "#e1ffffad";
+    context.lineWidth = 1.4;
+    context.beginPath();
+    context.moveTo(53, 34);
+    context.bezierCurveTo(38, 27, 22, 17, 5, 24);
+    context.bezierCurveTo(9, 39, 26, 50, 39, 58);
+    context.bezierCurveTo(45, 72, 61, 74, 68, 60);
+    context.bezierCurveTo(79, 51, 98, 31, 104, 19);
+    context.bezierCurveTo(83, 15, 68, 33, 53, 34);
+    context.fill();
+    context.stroke();
+
+    context.lineWidth = 2.4;
+    context.lineCap = "round";
+    context.strokeStyle = warm ? "#f7cda1" : "#9be5d7";
+    context.beginPath();
+    context.moveTo(58, 69);
+    context.bezierCurveTo(71, 85, 83, 61, 95, 72);
+    context.stroke();
+
+    context.fillStyle = "#102337";
+    const height = phase === "idle" ? 3 : 8;
+    context.beginPath();
+    context.ellipse(47, 48, 3, height / 2, 0, 0, Math.PI * 2);
+    context.ellipse(62, 48, 3, height / 2, 0, 0, Math.PI * 2);
+    context.fill();
+
+    if (sparkle > 0 || phase === "attention") {
+      const s = 4 + sparkle * 4;
+      context.strokeStyle = phase === "attention" ? "#ffd49b" : "#d0fff2";
+      context.lineWidth = 1.6;
+      context.beginPath();
+      context.moveTo(86 - s, 17);
+      context.lineTo(86 + s, 17);
+      context.moveTo(86, 17 - s);
+      context.lineTo(86, 17 + s);
+      context.stroke();
+    }
+    context.restore();
+  }
+
+  function playPulse() {
+    if (!active || !enabled || !allowMotion() || document.hidden) return;
+    if (composer?.isConnected) {
+      const rect = composer.getBoundingClientRect();
+      optics.ripple(rect.left + rect.width * .74, rect.top + 4, phase === "attention" ? 1 : 3);
+    }
+    wave?.cancel();
+    const tint = phase === "attention" ? "#eab87e55" : phase === "interrupted" ? "#e8878955" : "#8fe7c455";
+    pulseLayer.style.setProperty("--tg-wave-color", tint);
+    wave = pulseLayer.animate([{ opacity: .8, transform: "scale(.76)" }, { opacity: 0, transform: "scale(1.35)" }], {
+      duration: 1050,
+      easing: "cubic-bezier(.15,.6,.28,1)",
+    });
+    cancelAnimationFrame(petFrame);
+    let start;
+    function frame(now) {
+      if (start === undefined) start = now;
+      const elapsed = (now - start) / 680;
+      if (elapsed >= 1 || document.hidden) {
+        renderPet();
+        return;
+      }
+      const sine = Math.sin(Math.PI * elapsed);
+      renderPet(7 * sine, sine);
+      petFrame = requestAnimationFrame(frame);
+    }
+    petFrame = requestAnimationFrame(frame);
+  }
+
+  function stopEntrance() {
+    for (const animation of intro.getAnimations({ subtree: true })) animation.cancel();
+    intro.hidden = true;
+  }
+
+  function playEntrance() {
+    if (!active || !enabled || !allowMotion() || document.hidden) return;
+    stopEntrance();
+    intro.hidden = false;
+    const timing = { duration: 1180, easing: "cubic-bezier(.18,.72,.22,1)" };
+    const blend = intro.animate([
+      { opacity: 0, transform: "scale(.97)" },
+      { opacity: .73, transform: "scale(1)", offset: .25 },
+      { opacity: .48, transform: "scale(1.022)", offset: .62 },
+      { opacity: 0, transform: "scale(1.035)" },
+    ], timing);
+    const [incident, crystal, rays] = intro.children;
+    incident.animate([{ transform: "scaleX(.12)" }, { transform: "scaleX(1)" }], { duration: 490, easing: timing.easing });
+    crystal.animate([{ opacity: 0 }, { opacity: 1, offset: .36 }, { opacity: .66 }], timing);
+    rays.animate([{ transform: "scale(.10)", opacity: .1 }, { transform: "scale(1)", opacity: 1, offset: .53 }, { transform: "scale(1.18)", opacity: 0 }], timing);
+    blend.addEventListener("finish", stopEntrance, { once: true });
+  }
+
+  function firstEntrance() {
+    if (entered || document.hidden) return;
+    entered = true;
+    let played = false;
+    if (launchId) {
+      try {
+        played = sessionStorage.getItem("tideglass-native-launch") === launchId;
+        sessionStorage.setItem("tideglass-native-launch", launchId);
+      } catch {}
+    }
+    if (!played && preferences.entrance) playEntrance();
+  }
+
+  function readMode() {
+    const requested = root.dataset.theme || document.body?.dataset.theme;
+    return requested === "light" || root.classList.contains("light") ||
+      (!requested && !root.classList.contains("dark") && !systemPalette.matches)
+      ? "day" : "night";
+  }
+
+  function updatePosition(next) {
+    if (dock.hasAttribute("data-tg-hidden")) return;
+    const width = handle.offsetWidth || 134;
+    const height = handle.offsetHeight || 46;
+    const p = next ?? { x: innerWidth - width - 23, y: innerHeight - height - 25 };
+    position = { x: clamp(p.x, 8, innerWidth - width - 8), y: clamp(p.y, 8, innerHeight - height - 8) };
+    dock.style.transform = "translate(" + position.x + "px," + position.y + "px)";
+    const above = position.y - 17;
+    const below = innerHeight - position.y - height - 17;
+    const openBelow = above < 410 && below > above;
+    const panelWidth = Math.min(384, innerWidth - 16);
+    const left = clamp(position.x + width - panelWidth, 8, innerWidth - panelWidth - 8);
+    panel.style.setProperty("--tg-panel-left", left - position.x + "px");
+    panel.toggleAttribute("data-below", openBelow);
+    panel.style.setProperty("--tg-panel-space", Math.max(72, openBelow ? below : above) + "px");
+  }
+
+  function putRim() {
+    rimFrame = 0;
+    if (!active || !enabled || !composer?.isConnected) {
+      rim.hidden = true;
+      readout.hidden = true;
+      return;
+    }
+    if (metricsAnchor?.isConnected) {
+      const anchor = metricsAnchor.getBoundingClientRect();
+      const top = anchor.bottom + 3;
+      const width = Math.min(anchor.width, innerWidth - anchor.left - 8);
+      readout.hidden = width < 170 || anchor.left < 0 || top < 0 || top + 21 > innerHeight;
+      if (!readout.hidden) {
+        readout.style.left = anchor.left + "px";
+        readout.style.top = top + "px";
+        readout.style.maxWidth = width + "px";
+      }
+    }
+    const rect = composer.getBoundingClientRect();
+    rim.hidden = rect.width < 40 || rect.height < 28 || rect.bottom <= 0 || rect.top >= innerHeight;
+    if (rim.hidden) return;
+    rim.style.left = rect.left + "px";
+    rim.style.top = rect.top + "px";
+    rim.style.width = rect.width + "px";
+    rim.style.height = rect.height + "px";
+    if (!pointer || !allowMotion() || document.hidden) {
+      rim.style.setProperty("--tg-rim-power", String(.34 * preferences.rim / 100));
+      return;
+    }
+    const x = pointer.x - rect.left;
+    const y = pointer.y - rect.top;
+    const near = x >= -38 && x <= rect.width + 38 && y >= -34 && y <= rect.height + 34;
+    rim.style.setProperty("--tg-rim-x", clamp(x, 0, rect.width) + "px");
+    rim.style.setProperty("--tg-rim-y", clamp(y, 0, rect.height) + "px");
+    rim.style.setProperty("--tg-rim-power", String((near ? 1 : .34) * preferences.rim / 100));
+  }
+
+  function queueRim() {
+    if (!rimFrame && (composer || !rim.hidden)) rimFrame = requestAnimationFrame(putRim);
+  }
+
+  function unreserve() {
+    if (reserved) reserved.removeAttribute("data-tg-reserve");
+    reserved = null;
+    studio.setAttribute("data-tg-hidden", "");
+  }
+
+  function placeStudio(scene, region) {
+    const layout = region?.closest(selectors.layout);
+    const blocked = preferences.layout !== "studio" || !enabled || innerWidth < 1010 || innerHeight < 490 ||
+      !layout || !composer || !layout.contains(composer) || !surface?.contains(layout) ||
+      layout.closest('[inert], [hidden], [aria-hidden="true"]') ||
+      layout.getAttribute("data-app-shell-workspace-layout") === "split" ||
+      layout.getAttribute("data-app-shell-right-panel-full-width") === "true" ||
+      scene?.getAttribute("data-app-shell-trailing-sidebar-visible") === "true";
+    if (blocked) { unreserve(); return; }
+
+    const outer = surface.getBoundingClientRect();
+    const track = layout.getBoundingClientRect();
+    const oldSpace = layout === reserved ? parseFloat(getComputedStyle(layout).marginInlineEnd) || 0 : 0;
+    if (track.width + oldSpace < 815 || outer.right - track.right - oldSpace > 66 || outer.height < 430) {
+      unreserve();
+      return;
+    }
+    if (reserved !== layout) {
+      unreserve();
+      reserved = layout;
+      layout.setAttribute("data-tg-reserve", "");
+    }
+    const title = surface.querySelector(selectors.title)?.getBoundingClientRect();
+    const top = Math.max(outer.top + 60, (title?.bottom || 0) + 15);
+    const left = Math.min(outer.right, track.right + oldSpace, innerWidth) - 207;
+    studio.style.left = left + "px";
+    studio.style.top = top + "px";
+    studio.style.maxHeight = Math.max(172, Math.min(outer.bottom, innerHeight) - top - 24) + "px";
+    studio.dataset.mode = dock.dataset.mode;
+    studio.dataset.tone = preferences.tone;
+    if (!studio.isConnected) document.body.append(studio);
+    studio.removeAttribute("data-tg-hidden");
+  }
+
+  function usageRequest() {
+    if (!active || !usageEnabled) return null;
+    return /^#\/local\/([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})(?:[/?#]|$)/i.exec(location.hash)?.[1]?.toLowerCase() ?? null;
+  }
+
+  function syncUsageRoute() {
+    const next = usageRequest();
+    if (next !== usageThread) {
+      usageThread = next;
+      usageRevision++;
+      usageSnapshot = null;
+    }
+    renderUsage(usageEnabled, usageThread, usageSnapshot);
+  }
+
+  function setUsage({ thread, revision, snapshot }) {
+    if (!thread || thread !== usageRequest() || revision !== usageRevision) return;
+    usageThread = thread;
+    usageSnapshot = snapshot;
+    renderUsage(usageEnabled, thread, snapshot);
+  }
+
+  function setMetricsAnchor(next) {
+    if (next === metricsAnchor) return;
+    metricsAnchor?.removeAttribute("data-tg-metrics-anchor");
+    metricsAnchor = next;
+    if (next) {
+      next.setAttribute("data-tg-metrics-anchor", "");
+      if (!readout.isConnected) document.body.append(readout);
+    } else {
+      readout.hidden = true;
+      readout.remove();
+    }
+  }
+
+  function clearSkinSettings() {
+    delete root.dataset.tideglass;
+    delete root.dataset.tgSpectrum;
+    delete root.dataset.tgGeometry;
+    root.style.removeProperty("--tg-field-level");
+  }
+
+  function refresh() {
+    refreshFrame = 0;
+    if (!document.body || signal.aborted) return;
+    const scene = document.querySelector(selectors.scene);
+    const editor = scene?.querySelector(selectors.body) || scene?.querySelector(selectors.composer);
+    const before = active;
+    active = Boolean((scene && (editor || scene.querySelector(selectors.sidebar))) || smoke);
+    if (usageRequest() !== usageThread) syncUsageRoute();
+    const next = active ? editor : null;
+    if (next !== composer) {
+      composerSize.disconnect();
+      composer = next;
+      if (composer) composerSize.observe(composer);
+    }
+    const frame = editor?.closest(selectors.frame) || scene?.querySelector(selectors.frame);
+    if (frame !== surface) {
+      layoutSize.disconnect();
+      surface = frame;
+      if (surface) layoutSize.observe(surface);
+    }
+    dock.dataset.mode = readMode();
+    dock.dataset.tone = preferences.tone;
+    previewEntrance.disabled = !enabled || !allowMotion();
+    if (!allowMotion()) stopEntrance();
+    if (active && enabled) {
+      if (!document.adoptedStyleSheets.includes(sheets[0])) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheets[0]];
+      root.dataset.tideglass = dock.dataset.mode;
+      root.dataset.tgSpectrum = preferences.tone;
+      root.dataset.tgGeometry = preferences.geometry;
+      root.style.setProperty("--tg-field-level", preferences.strength + "%");
+      if (!chrome.isConnected) document.body.append(chrome);
+      optics.surface((frame || scene || document.documentElement).getBoundingClientRect(), {
+        mode: dock.dataset.mode,
+        tone: preferences.tone,
+        geometry: preferences.geometry,
+        strength: preferences.strength / 100,
+        motion: allowMotion(),
+      });
+      setMetricsAnchor(usageThread ? editor?.closest(selectors.composer) || null : null);
+      placeStudio(scene, frame?.querySelector(selectors.conversation));
+      firstEntrance();
+    } else {
+      clearSkinSettings();
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== sheets[0]);
+      optics.surface(null, {});
+      setMetricsAnchor(null);
+      stopEntrance();
+      unreserve();
+      chrome.remove();
+    }
+    if (active && !dock.isConnected) document.body.append(dock);
+    dock.toggleAttribute("data-tg-hidden", !active);
+    if (before !== active && active) updatePosition(position);
+    if (!studio.hasAttribute("data-tg-hidden") || !panel.hidden) updateOutline();
+    queueRim();
+  }
+
+  function scheduleRefresh() {
+    if (!refreshFrame) refreshFrame = requestAnimationFrame(refresh);
+  }
+
+  function updateOutline() {
+    const region = surface?.querySelector(selectors.conversation);
+    const items = [...(region?.querySelectorAll("[data-user-message-bubble]") ?? [])].slice(-12)
+      .map((message) => ({ message, label: message.textContent.trim().replace(/\s+/g, " ").slice(0, 84) }))
+      .filter(({ label }) => label);
+    if (lastOutline.length === items.length && lastOutline.every((item, index) => item.message === items[index].message && item.label === items[index].label)) return;
+    lastOutline = items;
+    outline.replaceChildren();
+    studioList.replaceChildren();
+    outlineSection.hidden = items.length === 0;
+    studioCount.textContent = items.length ? items.length + " 条提问" : "提问后可在这里跳转";
+    for (const [index, { message, label }] of items.entries()) {
+      for (const list of [outline, studioList]) {
+        const link = document.createElement("button");
+        link.type = "button";
+        link.textContent = (index + 1) + " · " + label;
+        link.title = label;
+        link.addEventListener("click", () => message.scrollIntoView({ block: "center", behavior: allowMotion() ? "smooth" : "auto" }));
+        list.append(link);
+      }
+    }
+  }
+
+  function togglePanel(open) {
+    panel.hidden = !open;
+    handle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      updateOutline();
+      updatePosition(position);
+      playPulse();
+    } else panel.scrollTop = 0;
+  }
+
+  function activateTab(tab) {
+    for (const item of tabs) {
+      const selected = item === tab;
+      item.tabIndex = selected ? 0 : -1;
+      item.setAttribute("aria-selected", String(selected));
+      shadow.getElementById(item.getAttribute("aria-controls")).hidden = !selected;
+    }
+    panel.scrollTop = 0;
+  }
+
+  function bridge(kind, text) {
+    if (typeof globalThis.tideglassNativeAction !== "function") {
+      status.textContent = "本地入口不可用";
+      return false;
+    }
+    globalThis.tideglassNativeAction(JSON.stringify({ kind, text }));
+    return true;
+  }
+
+  listen(handle, "pointerdown", (event) => {
+    if (event.button !== 0 || !position) return;
+    clickWasDrag = false;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, origin: { ...position } };
+    handle.setPointerCapture(event.pointerId);
+  });
+  listen(window, "pointermove", (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!clickWasDrag && Math.hypot(dx, dy) < 5) return;
+    clickWasDrag = true;
+    if (!panel.hidden) togglePanel(false);
+    updatePosition({ x: drag.origin.x + dx, y: drag.origin.y + dy });
+  }, { capture: true, passive: true });
+  const stopDrag = (event) => {
+    if (drag?.id !== event.pointerId) return;
+    if (clickWasDrag) savePreferences();
+    drag = null;
+  };
+  listen(window, "pointerup", stopDrag, { capture: true });
+  listen(window, "pointercancel", stopDrag, { capture: true });
+  listen(handle, "lostpointercapture", stopDrag);
+  listen(handle, "click", (event) => {
+    if (clickWasDrag && event.detail !== 0) { clickWasDrag = false; return; }
+    togglePanel(panel.hidden);
+  });
+  listen(handle, "keydown", (event) => {
+    const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!delta || !position) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 24 : 8;
+    updatePosition({ x: position.x + step * delta[0], y: position.y + step * delta[1] });
+    savePreferences();
+  });
+  listen(panel, "keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    togglePanel(false);
+    handle.focus();
+  });
+  listen(shadow.querySelector(".close"), "click", () => { togglePanel(false); handle.focus(); });
+  for (const [index, tab] of tabs.entries()) {
+    listen(tab, "click", () => activateTab(tab));
+    listen(tab, "keydown", (event) => {
+      const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      activateTab(tabs[next]);
+      tabs[next].focus();
+    });
+  }
+  listen(readout, "click", () => {
+    const tab = shadow.getElementById("tg-tab-usage");
+    activateTab(tab);
+    togglePanel(true);
+    tab.focus();
+  });
+  listen(input, "input", () => { ask.disabled = !input.value.trim(); status.textContent = ""; });
+  listen(ask, "click", (event) => {
+    const text = input.value.trim();
+    if (!event.isTrusted || !text) return;
+    if (bridge("draft", text)) status.textContent = "草稿请在 Codex 里确认";
+  });
+  listen(shadow.querySelector(".connect"), "click", (event) => { if (event.isTrusted) bridge("connect"); });
+  const selects = { tone: ".spectrum", layout: ".layout", motion: ".motion", geometry: ".geometry" };
+  const ranges = { strength: ".strength", rim: ".rim-strength" };
+  const rangeLabels = { strength: ".strength-value", rim: ".rim-value" };
+  const entranceControl = shadow.querySelector(".entrance-enabled");
+  const previewEntrance = shadow.querySelector(".preview-entry");
+  const usageControl = shadow.querySelector(".usage-enabled");
+
+  function updateControls() {
+    for (const [key, selector] of Object.entries({ ...selects, ...ranges })) shadow.querySelector(selector).value = preferences[key];
+    for (const [key, selector] of Object.entries(rangeLabels)) shadow.querySelector(selector).value = preferences[key] + "%";
+    entranceControl.checked = preferences.entrance;
+    usageControl.checked = usageEnabled;
+  }
+
+  function visualsChanged() {
+    updateControls();
+    savePreferences();
+    if (!allowMotion()) {
+      wave?.cancel();
+      cancelAnimationFrame(petFrame);
+      stopEntrance();
+    }
+    renderPet();
+    scheduleRefresh();
+  }
+
+  for (const [key, selector] of Object.entries(selects)) {
+    listen(shadow.querySelector(selector), "change", (event) => { preferences[key] = event.target.value; visualsChanged(); });
+  }
+  for (const [key, selector] of Object.entries(ranges)) {
+    listen(shadow.querySelector(selector), "input", (event) => {
+      preferences[key] = percent(event.target.valueAsNumber, defaults[key]);
+      visualsChanged();
+    });
+  }
+  listen(studioShadow.querySelector(".close"), "click", () => { preferences.layout = "classic"; visualsChanged(); });
+  listen(entranceControl, "change", (event) => {
+    preferences.entrance = event.target.checked;
+    if (!preferences.entrance) stopEntrance();
+    visualsChanged();
+  });
+  listen(previewEntrance, "click", playEntrance);
+  listen(shadow.querySelector(".reset-effects"), "click", () => { Object.assign(preferences, defaults); visualsChanged(); });
+  listen(usageControl, "change", (event) => {
+    if (!event.isTrusted) { usageControl.checked = usageEnabled; return; }
+    usageEnabled = usageControl.checked;
+    savePreferences();
+    syncUsageRoute();
+    scheduleRefresh();
+  });
+  listen(shadow.querySelector(".toggle"), "click", (event) => {
+    enabled = !enabled;
+    event.currentTarget.textContent = enabled ? "暂停皮肤" : "恢复皮肤";
+    scheduleRefresh();
+  });
+
+  listen(window, "pointermove", (event) => {
+    pointer = { x: event.clientX, y: event.clientY };
+    if (active && enabled) {
+      optics.point(pointer.x, pointer.y);
+      queueRim();
+    }
+  }, { passive: true });
+  listen(window, "pointerdown", (event) => {
+    if (event.button === 0 && active && enabled && surface?.contains(event.target)) optics.ripple(event.clientX, event.clientY);
+  }, { passive: true });
+  listen(window, "resize", () => { updatePosition(position); scheduleRefresh(); });
+  listen(window, "blur", () => {
+    if (drag) stopDrag({ pointerId: drag.id });
+    pointer = null;
+    optics.suspend(true);
+    queueRim();
+  });
+  listen(systemPalette, "change", scheduleRefresh);
+  listen(media, "change", () => {
+    if (!allowMotion()) {
+      wave?.cancel();
+      cancelAnimationFrame(petFrame);
+      stopEntrance();
+      renderPet();
+    }
+    scheduleRefresh();
+  });
+  listen(window, "hashchange", () => { syncUsageRoute(); scheduleRefresh(); });
+  listen(document, "scroll", queueRim, { capture: true, passive: true });
+  listen(document, "focusin", queueRim);
+  listen(document, "visibilitychange", () => {
+    if (document.hidden) {
+      pointer = null;
+      wave?.cancel();
+      stopEntrance();
+      optics.surface(null, {});
+      cancelAnimationFrame(petFrame);
+      renderPet();
+    }
+    scheduleRefresh();
+  });
+
+  const changes = new MutationObserver((batch) => {
+    if (batch.some(({ target }) => !dock.contains(target) && !chrome.contains(target) && !studio.contains(target) && !readout.contains(target))) scheduleRefresh();
+  });
+
+  function setActivity(next) {
+    if (!next || !["idle", "working", "attention", "stopped", "interrupted"].includes(next.phase)) return;
+    const old = phase;
+    phase = next.phase;
+    phaseLabel.textContent = {
+      working: next.count + " 个本机任务进行中",
+      attention: "有任务等待确认",
+      stopped: "本机刚结束一轮任务",
+      interrupted: "本机刚中断一轮任务",
+      idle: next.connected ? "本机暂无活动任务" : "本机任务状态尚未接入",
+    }[phase];
+    dock.dataset.phase = phase;
+    chrome.dataset.pulse = phase;
+    shadow.querySelector(".connect").hidden = Boolean(next.connected);
+    if (old !== phase) {
+      renderPet();
+      playPulse();
+    }
+  }
+
+  function start() {
+    if (ready || signal.aborted) return;
+    root = document.documentElement;
+    ready = true;
+    changes.observe(root, { attributes: true, attributeFilter: ["class", "data-theme"] });
+    changes.observe(document.body, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ["data-theme", "data-app-shell-workspace-layout", "data-app-shell-right-panel-full-width", "data-app-shell-trailing-sidebar-visible"],
+    });
+    studioCount.textContent = "提问后可在这里跳转";
+    updateControls();
+    syncUsageRoute();
+    refresh();
+    renderPet();
+    setActivity({ phase: "idle", connected: false });
+  }
+
+  globalThis.__tideglassNative = {
+    setActivity,
+    usageRequest() {
+      const thread = usageRequest();
+      return thread ? { thread, revision: usageRevision } : null;
+    },
+    setUsage,
+    state() {
+      return { ready, active, enabled, hasComposer: Boolean(composer), mounted: dock.isConnected, phase, workbench: Boolean(reserved), optics: optics.state() };
+    },
+    destroy() {
+      lifecycle.abort();
+      changes.disconnect();
+      composerSize.disconnect();
+      layoutSize.disconnect();
+      for (const id of [refreshFrame, rimFrame, petFrame]) cancelAnimationFrame(id);
+      wave?.cancel();
+      stopEntrance();
+      optics.destroy();
+      setMetricsAnchor(null);
+      unreserve();
+      studio.remove();
+      dock.remove();
+      chrome.remove();
+      if (root) clearSkinSettings();
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== sheets[0]);
+      delete globalThis.__tideglassNative;
+    },
+  };
+
+  if (document.body) start();
+  else listen(document, "DOMContentLoaded", start, { once: true });
+}
+
+module.exports = installRenderer;

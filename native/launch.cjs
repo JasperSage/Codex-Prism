@@ -1,0 +1,321 @@
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { setTimeout: wait } = require("node:timers/promises");
+const { launchStoreApp } = require("./devtools.cjs");
+const installRenderer = require("./renderer.cjs");
+const createOpticalField = require("./optics.cjs");
+const createUsageView = require("./usage-view.cjs");
+const { createUsageReader } = require("./usage.cjs");
+const world = "tideglass-native-2026";
+const binding = "tideglassNativeAction";
+
+function isNativePage(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "app:" && parsed.hostname === "-" && parsed.pathname === "/index.html";
+  } catch { return false; }
+}
+
+function getActivity() {
+  const directory = path.join(process.env.LOCALAPPDATA || "", "Tideglass", "activity");
+  const idle = { connected: false, phase: "idle", count: 0 };
+  if (!process.env.LOCALAPPDATA) return idle;
+  let latest = 0;
+  let attention = false;
+  const now = Date.now();
+  try {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (!entry.isFile() || !/^[a-f0-9]{24}\.json$/i.test(entry.name)) continue;
+      const file = path.join(directory, entry.name);
+      try {
+        if (fs.statSync(file).size > 1024) continue;
+        const item = JSON.parse(fs.readFileSync(file, "utf8"));
+        if (!Number.isFinite(item.at) || now < item.at - 5000 ||
+            !["idle", "working", "attention", "stopped", "interrupted"].includes(item.phase)) continue;
+        idle.connected = true;
+        if (now - item.at <= 30 * 60 * 1000 && ["working", "attention"].includes(item.phase)) {
+          idle.count++;
+          attention ||= item.phase === "attention";
+        }
+        if (now - item.at <= 18000 && item.at > latest) {
+          latest = item.at;
+          idle.phase = item.phase;
+        }
+      } catch {}
+    }
+  } catch {}
+  if (idle.count) idle.phase = attention ? "attention" : "working";
+  return idle;
+}
+
+function openAction(payload) {
+  if (typeof payload !== "string" || payload.length > 3000) return;
+  let action;
+  try { action = JSON.parse(payload); } catch { return; }
+  if (!action || typeof action !== "object") return;
+
+  let uri;
+  if (action.kind === "draft" && typeof action.text === "string") {
+    const prompt = action.text.trim();
+    if (!prompt || prompt.length > 360) return;
+    uri = "codex://new?" + new URLSearchParams({ prompt }).toString();
+  } else if (action.kind === "connect") {
+    const marketplacePath = path.resolve(__dirname, "..", ".agents", "plugins", "marketplace.json");
+    if (!fs.existsSync(marketplacePath)) return;
+    uri = "codex://plugins/tideglass-activity?" + new URLSearchParams({ marketplacePath }).toString();
+  }
+  if (!uri) return;
+
+  const systemPowerShell = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const processUri = spawn(systemPowerShell, ["-NoProfile", "-NonInteractive", "-Command", "Start-Process -FilePath $env:TIDEGLASS_OPEN_URI"], {
+    windowsHide: true,
+    env: { ...process.env, TIDEGLASS_OPEN_URI: uri },
+    stdio: "ignore",
+  });
+  processUri.on("error", () => {});
+}
+
+function rendererSource(options) {
+  const skin = fs.readFileSync(path.join(__dirname, "skin.css"), "utf8");
+  const companionCss = fs.readFileSync(path.join(__dirname, "companion.css"), "utf8");
+  const companionHtml = fs.readFileSync(path.join(__dirname, "companion.html"), "utf8");
+  return "(" + installRenderer.toString() + ")(" + JSON.stringify({ skin, companionCss, companionHtml, ...options }) + "," +
+    createOpticalField.toString() + "," + createUsageView.toString() + ");";
+}
+
+function createBridge(app, { smoke }) {
+  const targets = new Map();
+  const sessions = new Map();
+  const source = rendererSource({ smoke, launchId: Date.now().toString(36) });
+  const readUsage = smoke ? null : createUsageReader();
+  const readState = "globalThis.__tideglassNative?.state()";
+  const onEvent = app.onEvent(({ method, params, sessionId }) => {
+    if (!params) return;
+    if (method === "Target.detachedFromTarget") {
+      const record = sessions.get(params.sessionId);
+      if (record) targets.delete(record.targetId);
+      sessions.delete(params.sessionId);
+      return;
+    }
+    const record = sessions.get(sessionId);
+    if (!record) return;
+    if (method === "Page.frameNavigated" && !params.frame.parentId) {
+      record.frameId = params.frame.id;
+      record.native = isNativePage(params.frame.url);
+      record.needsSync = record.native;
+    }
+    if (method === "Runtime.executionContextCreated" && params.context.name === world &&
+        params.context.auxData?.frameId === record.frameId && record.native) {
+      record.contextId = params.context.id;
+      record.lastActivity = "";
+      record.lastUsage = "";
+    }
+    if (method === "Runtime.executionContextsCleared" ||
+        (method === "Runtime.executionContextDestroyed" && params.executionContextId === record.contextId)) {
+      record.contextId = null;
+      record.lastActivity = "";
+      record.lastUsage = "";
+      record.needsSync = record.native;
+    }
+    if (method === "Runtime.bindingCalled" && !smoke && record.contextId === params.executionContextId &&
+        params.name === binding && record.native) openAction(params.payload);
+  });
+
+  async function evaluate(record, expression) {
+    if (!record.native || !record.contextId) return undefined;
+    const response = await app.call("Runtime.evaluate", {
+      expression,
+      contextId: record.contextId,
+      returnByValue: true,
+    }, record.sessionId);
+    if (response.exceptionDetails) {
+      const description = response.exceptionDetails.exception?.description || "";
+      throw new Error("The renderer script raised " + (description.match(/^[\w ]{1,45}(?=:)/)?.[0] || "an error") + ".");
+    }
+    return response.result.value;
+  }
+
+  async function attach(target) {
+    const { sessionId } = await app.call("Target.attachToTarget", { targetId: target.targetId, flatten: true });
+    const record = { sessionId, targetId: target.targetId, contextId: null, native: false, needsSync: true, lastActivity: "", lastUsage: "" };
+    sessions.set(sessionId, record);
+    try {
+      const command = (method, params) => app.call(method, params, sessionId);
+      await command("Page.enable");
+      await command("Runtime.enable");
+      await command("Runtime.addBinding", { name: binding, executionContextName: world });
+      await command("Page.addScriptToEvaluateOnNewDocument", { source, worldName: world });
+      await ensureCurrentWorld(record);
+      targets.set(target.targetId, record);
+      return record;
+    } catch (error) {
+      sessions.delete(sessionId);
+      await app.call("Target.detachFromTarget", { sessionId }).catch(() => {});
+      throw error;
+    }
+  }
+
+  async function ensureCurrentWorld(record) {
+    const { frameTree } = await app.call("Page.getFrameTree", {}, record.sessionId);
+    record.native = isNativePage(frameTree.frame.url);
+    if (!record.native) {
+      record.contextId = null;
+      return;
+    }
+    record.frameId = frameTree.frame.id;
+    const { executionContextId } = await app.call("Page.createIsolatedWorld", { frameId: record.frameId, worldName: world }, record.sessionId);
+    record.contextId = executionContextId;
+    await evaluate(record, source);
+    record.lastActivity = "";
+    record.lastUsage = "";
+    record.needsSync = false;
+  }
+
+  async function scan() {
+    const response = await app.call("Target.getTargets");
+    for (const target of response.targetInfos) {
+      if (target.type !== "page" || !isNativePage(target.url)) continue;
+      const record = targets.get(target.targetId);
+      if (!record) await attach(target);
+      else if (record.needsSync || !record.contextId) await ensureCurrentWorld(record);
+    }
+    return [...targets.values()];
+  }
+
+  async function startup() {
+    const deadline = Date.now() + 28500;
+    let lastError;
+    while (Date.now() < deadline) {
+      try {
+        const records = await scan();
+        if (records.length) return records[0];
+      } catch (error) { lastError = error; }
+      if (app.exited()) throw lastError ?? new Error("Codex exited during startup.");
+      await wait(480);
+    }
+    throw lastError ?? new Error("No supported Codex renderer appeared.");
+  }
+
+  async function syncActivity(records) {
+    const payload = JSON.stringify(getActivity());
+    for (const record of records) {
+      if (record.lastActivity === payload || !record.contextId || !record.native) continue;
+      await evaluate(record, "globalThis.__tideglassNative?.setActivity(" + payload + ")");
+      record.lastActivity = payload;
+    }
+  }
+
+  async function syncUsage(records, readings) {
+    if (!readUsage) return;
+    for (const [index, record] of records.entries()) {
+      const request = readings[index]?.usage;
+      if (!request?.thread) { record.lastUsage = ""; continue; }
+      const payload = JSON.stringify({ thread: request.thread, revision: request.revision, snapshot: await readUsage(request.thread) });
+      if (record.lastUsage === payload) continue;
+      await evaluate(record, "globalThis.__tideglassNative?.setUsage(" + payload + ")");
+      record.lastUsage = payload;
+    }
+  }
+
+  return { startup, scan, readState, evaluate, syncActivity, syncUsage, dispose: onEvent };
+}
+
+async function smokeTest(app, bridge) {
+  const record = await bridge.startup();
+  async function waitForMount(reloading = false) {
+    let failure;
+    for (let i = 0; i < 24; i++) {
+      try {
+        await bridge.scan();
+        const result = await bridge.evaluate(record, "(() => { const style = getComputedStyle(document.documentElement); return { state: " + bridge.readState + ", previous: document.documentElement.hasAttribute('data-tg-old-document'), skin: document.documentElement.dataset.tideglass || '', surface: style.getPropertyValue('--color-surface').trim(), workspace: style.getPropertyValue('--tg-workspace').trim(), field: document.querySelector('[data-tg-field]') instanceof HTMLCanvasElement }; })()");
+        if (result?.state?.mounted && result.skin && result.workspace && result.surface === result.workspace && result.field && (!reloading || !result.previous)) return result;
+      } catch (error) { failure = error; }
+      await wait(350);
+    }
+    throw failure ?? new Error(reloading ? "The skin and companion did not remount after reload." : "The native renderer did not mount the skin and companion.");
+  }
+  await waitForMount();
+  await bridge.evaluate(record, "document.documentElement.setAttribute('data-tg-old-document', '1')");
+  await app.call("Page.reload", {}, record.sessionId);
+  const result = await waitForMount(true);
+  const removed = await bridge.evaluate(record, "(() => { globalThis.__tideglassNative.destroy(); return !document.querySelector('#tideglass-native-companion, #tideglass-native-workbench, [data-tg-reserve], [data-tg-chrome]') && !document.documentElement.dataset.tideglass; })()");
+  if (!removed) throw new Error("The native skin did not fully remove its runtime elements.");
+  console.log(JSON.stringify({ nativeRenderer: "app://-/index.html", skin: result.skin, surface: result.surface, fieldMounted: true, companionMounted: true, reloaded: true, actualComposerPresent: result.state.hasComposer, fullyRemoved: true }));
+}
+
+function reportLaunch(logPath, message, failed = false) {
+  if (failed) console.error(message);
+  else console.log(message);
+  if (!logPath) return;
+  try { fs.appendFileSync(logPath, `${new Date().toISOString()} [renderer] ${message}\r\n`, "utf8"); }
+  catch {}
+}
+
+async function watchRenderer(app, bridge, report) {
+  const readSkin = `(() => {
+    const state = ${bridge.readState};
+    const skin = !state?.active || !state.mounted ? "waiting" :
+      !state.enabled ? "paused" : document.documentElement.dataset.tideglass ? "mounted" : "waiting";
+    return { skin, usage: globalThis.__tideglassNative?.usageRequest() };
+  })()`;
+  let lastMessage;
+  let mounted = false;
+  while (!app.exited()) {
+    let message;
+    let failed = false;
+    try {
+      const records = await bridge.scan();
+      const states = await Promise.all(records.map((record) => bridge.evaluate(record, readSkin)));
+      if (states.some((state) => state?.skin === "mounted")) {
+        mounted = true;
+        message = "浮光皮肤已挂载。可以在 Codex 里查看棱镜光效和小鳐。";
+      } else if (states.some((state) => state?.skin === "paused")) {
+        message = "浮光皮肤已暂停。可以在小鳐面板恢复。";
+      } else {
+        message = records.length ? "已连接 Codex，正在等待工作区。" : "启动管道已接通，正在等待 Codex 窗口。";
+      }
+      await bridge.syncActivity(records).catch(() => {});
+      await bridge.syncUsage(records, states).catch(() => {});
+    } catch (error) {
+      if (app.exited()) break;
+      failed = true;
+      message = "浮光正在重试连接。" + error.message;
+    }
+    if (message !== lastMessage) {
+      report(message, failed);
+      lastMessage = message;
+    }
+    await Promise.race([app.done, wait(1200)]);
+  }
+  const code = await app.done;
+  if (!mounted) throw new Error("Codex 在浮光皮肤挂载前已退出。");
+  if (code !== 0) throw new Error(`Codex 进程异常退出（退出码 ${code ?? "未知"}）。`);
+}
+
+async function main(executable, { smoke, report }) {
+  const app = launchStoreApp(executable, { isolated: smoke });
+  const bridge = createBridge(app, { smoke });
+  try {
+    if (smoke) {
+      await app.call("Browser.getVersion", {}, undefined, 12000);
+      await smokeTest(app, bridge);
+    } else {
+      await watchRenderer(app, bridge, report);
+    }
+  } finally {
+    bridge.dispose();
+    if (smoke) await app.endIsolated();
+  }
+}
+
+if (require.main === module) {
+  const [, , executable, option] = process.argv;
+  const smoke = option === "--smoke";
+  const logPath = smoke ? undefined : option;
+  const report = (message, failed) => reportLaunch(logPath, message, failed);
+  main(executable, { smoke, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
+}
+module.exports = { rendererSource };

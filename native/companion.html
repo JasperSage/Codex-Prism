@@ -1,0 +1,72 @@
+<button class="handle" type="button" aria-label="开启小鳐，可拖动" aria-expanded="false">
+  <canvas width="112" height="90" aria-hidden="true"></canvas>
+  <span><strong>小鳐</strong><small>浮光</small></span>
+  <i aria-hidden="true" class="dot"></i>
+</button>
+
+<section class="panel" aria-labelledby="tg-panel-title" hidden>
+  <header class="panel-head">
+    <div class="panel-mark" aria-hidden="true"></div>
+    <div><h2 id="tg-panel-title">小鳐</h2><p class="phase"></p></div>
+    <button type="button" class="close" aria-label="关闭小鳐">×</button>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="小鳐面板">
+    <button type="button" id="tg-tab-chat" role="tab" aria-selected="true" aria-controls="tg-view-chat">会话</button>
+    <button type="button" id="tg-tab-usage" role="tab" aria-selected="false" aria-controls="tg-view-usage" tabindex="-1">用量</button>
+    <button type="button" id="tg-tab-effects" role="tab" aria-selected="false" aria-controls="tg-view-effects" tabindex="-1">光效</button>
+  </div>
+
+  <section class="view" id="tg-view-chat" role="tabpanel" aria-labelledby="tg-tab-chat">
+    <label class="view-heading" for="tg-draft">在 Codex 中提问</label>
+    <textarea id="tg-draft" maxlength="360" placeholder="写下你想问的问题"></textarea>
+    <div class="actions">
+      <button type="button" class="primary" disabled>打开 Codex 草稿</button>
+      <span class="status" role="status"></span>
+    </div>
+    <div class="section outline-section" hidden><strong>当前会话提问</strong><div class="outline"></div></div>
+    <button type="button" class="secondary connect">接入任务状态</button>
+  </section>
+
+  <section class="view usage" id="tg-view-usage" role="tabpanel" aria-labelledby="tg-tab-usage" hidden>
+    <label class="switch-row">
+      <span><strong>本机会话统计</strong><small>只提取当前会话的计数和时间</small></span>
+      <input class="usage-enabled" type="checkbox">
+    </label>
+    <p class="usage-state"></p>
+    <div class="usage-data" hidden>
+      <div class="context-reading">
+        <div class="reading-head"><span>上下文占用</span><strong data-reading="context">—</strong></div>
+        <div class="context-meter" role="meter" aria-label="上下文占用" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+        <small data-reading="window"></small>
+      </div>
+      <dl class="readings">
+        <div><dt>会话累计</dt><dd data-reading="total">—</dd><small>Token</small></div>
+        <div><dt>最近一轮平均</dt><dd data-reading="speed">—</dd><small>Token/s · 含工具与等待</small></div>
+      </dl>
+      <figure class="turn-figure" hidden>
+        <figcaption>最近各轮的输出量</figcaption>
+        <div class="turn-bars" aria-label="各轮输出量"></div>
+        <div class="turn-caption"><span>较早</span><output class="turn-detail"></output><span>最近</span></div>
+      </figure>
+      <p class="usage-breakdown"></p>
+    </div>
+  </section>
+
+  <section class="view effects" id="tg-view-effects" role="tabpanel" aria-labelledby="tg-tab-effects" hidden>
+    <div class="effects-grid">
+      <label>折射形态<select class="geometry"><option value="facets">棱面</option><option value="ribbon">极光</option><option value="linear">细光</option></select></label>
+      <label>棱镜光谱<select class="spectrum"><option value="ice">潮汐</option><option value="amber">琥珀</option><option value="mint">翡翠</option></select></label>
+      <label>会话布局<select class="layout"><option value="studio">光学工作台</option><option value="classic">经典布局</option></select></label>
+      <label>光场动效<select class="motion"><option value="live">动态</option><option value="still">静态</option></select></label>
+    </div>
+    <label class="slider"><span>光场强度 <output class="strength-value"></output></span><input class="strength" type="range" min="0" max="100" step="1"></label>
+    <label class="slider"><span>描边亮度 <output class="rim-value"></output></span><input class="rim-strength" type="range" min="0" max="100" step="1"></label>
+    <label class="switch-row entrance-row"><span><strong>启动折射动画</strong><small>打开浮光时播放一次</small></span><input class="entrance-enabled" type="checkbox"></label>
+    <div class="effect-actions">
+      <button type="button" class="secondary preview-entry">预览动画</button>
+      <button type="button" class="secondary reset-effects">恢复默认</button>
+      <button type="button" class="secondary toggle">暂停皮肤</button>
+    </div>
+  </section>
+</section>

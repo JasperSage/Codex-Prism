@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<meta charset="utf-8">
+<title>Codex Prism 本地演示</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.65 "Segoe UI", "Microsoft YaHei UI", sans-serif; color: var(--tg-ink); }
+  [data-app-shell-frame] { display: grid; grid-template-columns: min(23vw, 208px) minmax(0, 1fr); height: 100%; }
+  nav { padding: 24px 13px; }
+  nav strong { padding-inline: 9px; }
+  nav h2 { margin: 24px 9px 8px; font-weight: 500; font-size: 11px; }
+  nav p { margin: 0; padding: 7px 9px; font-size: 12px; }
+  [data-app-shell-main-surface] { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-inline-start: 1px solid; }
+  [data-app-shell-main-titlebar] { padding: 12px 26px; font-weight: 600; }
+  [data-app-shell-main-content-layout] { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  article { flex: 1; min-height: 0; overflow: auto; }
+  .transcript, [data-codex-composer-root] { width: min(100% - 42px, 680px); margin-inline: auto; }
+  .transcript { padding-top: clamp(24px, 11vh, 92px); }
+  [data-user-message-bubble] { width: fit-content; margin-inline-start: auto; padding: 8px 12px; }
+  [data-markdown-text-style] h2 { margin: 27px 0 0; font-size: 19px; }
+  [data-markdown-text-style] p { color: var(--tg-muted); }
+  pre { padding: 12px; overflow: auto; }
+  [data-codex-composer-root] { margin-bottom: 18px; }
+  [data-codex-composer-root][data-tg-metrics-anchor] { margin-bottom: 32px; }
+  [data-composer-body] { padding: 12px 14px; border: 1px solid var(--tg-line); }
+  textarea { width: 100%; resize: none; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }
+  .composer-tools { display: flex; justify-content: space-between; align-items: center; gap: 9px; color: var(--tg-muted); font-size: 12px; }
+  .composer-tools button { padding: 3px 10px; border: 1px solid var(--tg-line); border-radius: 6px; background: var(--tg-raised); color: var(--tg-ink); font: inherit; }
+  @media (max-width: 650px) {
+    [data-app-shell-frame] { grid-template-columns: minmax(0, 1fr); }
+    nav { display: none; }
+  }
+</style>
+<body>
+  <div data-app-shell-frame>
+    <nav data-app-shell-leading-sidebar aria-label="演示侧栏">
+      <strong>开发工作区</strong>
+      <h2 data-app-action-sidebar-section-heading>会话</h2>
+      <p data-app-action-sidebar-thread-row data-app-action-sidebar-thread-active="true">数据导入校验</p>
+      <p data-app-action-sidebar-thread-row>设计组件检索</p>
+      <p data-app-action-sidebar-thread-row>整理测试记录</p>
+    </nav>
+    <main data-app-shell-main-surface>
+      <header data-app-shell-main-titlebar>数据导入校验</header>
+      <div data-app-shell-main-content-layout>
+        <article data-thread-find-target="conversation">
+          <div class="transcript">
+            <p data-user-message-bubble>给数据导入补上字段校验和错误摘要。</p>
+            <div data-markdown-text-style="assistant-message">
+              <h2>导入结果支持逐行定位</h2>
+              <p>保留失败记录的行号与字段名。批量导入完成后，界面可以按字段汇总问题。</p>
+              <pre><code>const errors = validateRows(rows, schema);
+renderSummary(groupByField(errors));</code></pre>
+              <p>示例会话与用量只用于演示界面。</p>
+            </div>
+          </div>
+        </article>
+        <div data-codex-composer-root>
+          <div data-composer-body>
+            <textarea rows="2" aria-label="演示输入框" placeholder="继续讨论导入方案"></textarea>
+            <div class="composer-tools"><span>数据导入</span><button type="button">发送</button></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>

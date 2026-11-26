@@ -1,0 +1,330 @@
+/* Scoped to the native Codex page while Tideglass is active. */
+:root[data-tideglass="night"] {
+  --tg-canvas: #090f1b;
+  --tg-workspace: #0e192b;
+  --tg-sidebar: #0b1526;
+  --tg-raised: #14223a;
+  --tg-message: #1a2c48;
+  --tg-code: #0b1424;
+  --tg-ink: #e8f2ff;
+  --tg-muted: #a6bad6;
+  --tg-line: #304767;
+  --tg-accent: #8fe7ff;
+  --tg-spectrum: #75eadf, #66bbff, #b39aff, #e1adf0, #f6c18a;
+  --tg-haze: #4c79ed3d;
+  --tg-tail: #3679a838;
+  --tg-grid: #8caff216;
+  --tg-shadow: #02061180;
+}
+
+:root[data-tideglass="day"] {
+  --tg-canvas: #cfdef1;
+  --tg-workspace: #dae8f8;
+  --tg-sidebar: #c9dbee;
+  --tg-raised: #e3eefb;
+  --tg-message: #ccdff4;
+  --tg-code: #cfdef2;
+  --tg-ink: #1b314e;
+  --tg-muted: #40577b;
+  --tg-line: #a1b9d4;
+  --tg-accent: #005975;
+  --tg-spectrum: #349e9d, #407dc5, #7469c5, #946fc0, #b88162;
+  --tg-haze: #6484df36;
+  --tg-tail: #439dbe3b;
+  --tg-grid: #44698819;
+  --tg-shadow: #28446c25;
+}
+
+:root[data-tideglass][data-tg-spectrum="amber"] {
+  --tg-spectrum: #eaca91, #f4a97d, #cc9bdd, #83bde9, #74d6d5;
+  --tg-haze: #c8888934;
+}
+
+:root[data-tideglass][data-tg-spectrum="mint"] {
+  --tg-spectrum: #59afcf, #60dbad, #b4dc84, #f2d989, #4ea6ba;
+  --tg-haze: #49aa8d37;
+  --tg-tail: #58a38b2c;
+}
+
+:root[data-tideglass],
+:root[data-tideglass] body,
+:root[data-tideglass] [data-app-shell-frame] {
+  --color-surface: var(--tg-workspace) !important;
+  --color-surface-canvas: var(--tg-canvas) !important;
+  --color-surface-secondary: var(--tg-sidebar) !important;
+  --color-surface-tertiary: var(--tg-code) !important;
+  --color-surface-elevated: var(--tg-raised) !important;
+  --color-surface-elevated-secondary: var(--tg-message) !important;
+  --color-surface-card: var(--tg-raised) !important;
+  --color-surface-recovery: var(--tg-workspace) !important;
+  --app-color-background-surface: var(--tg-workspace) !important;
+  --app-color-background-surface-under: var(--tg-sidebar) !important;
+  --app-color-background-shell: var(--tg-canvas) !important;
+  --app-color-background-card: var(--tg-raised) !important;
+  --main-surface-primary: var(--tg-workspace) !important;
+  --main-surface-secondary: var(--tg-raised) !important;
+  --main-surface-tertiary: var(--tg-message) !important;
+  --color-token-bg-primary: var(--tg-workspace) !important;
+  --color-token-bg-secondary: var(--tg-raised) !important;
+  --color-token-bg-tertiary: var(--tg-message) !important;
+  --color-token-main-surface-primary: var(--tg-workspace) !important;
+  --color-token-sidebar-surface-primary: var(--tg-sidebar) !important;
+  --color-token-text-primary: var(--tg-ink) !important;
+  --color-token-foreground: var(--tg-ink) !important;
+  --color-token-text-secondary: var(--tg-muted) !important;
+  --color-token-text-tertiary: var(--tg-muted) !important;
+  --color-token-text-link-foreground: var(--tg-accent) !important;
+  --color-token-border-default: var(--tg-line) !important;
+  --color-token-border-light: color-mix(in srgb, var(--tg-line) 65%, transparent) !important;
+  --color-token-text-code-block-background: var(--tg-code) !important;
+  --color-border: var(--tg-line) !important;
+  --tg-rail-space: 222px;
+  background-color: var(--tg-canvas) !important;
+}
+
+:root[data-tideglass] body > #root {
+  background-color: var(--tg-canvas) !important;
+}
+
+:root[data-tideglass] [data-app-shell-frame] {
+  background-image:
+    linear-gradient(111deg, color-mix(in srgb, var(--tg-sidebar) 64%, var(--tg-canvas)), var(--tg-canvas) 65%),
+    radial-gradient(720px 160px at 74% 0, var(--tg-haze), transparent 75%) !important;
+  color: var(--tg-ink);
+}
+
+:root[data-tideglass] :is([data-app-shell-surface-backing], [data-app-shell-page-surface]:not([data-app-shell-frame])) {
+  background-color: var(--tg-workspace) !important;
+}
+
+:root[data-tideglass] [data-app-shell-main-surface] {
+  background-color: var(--tg-workspace) !important;
+  background-image:
+    radial-gradient(ellipse at 83% 1%, color-mix(in srgb, var(--tg-haze) var(--tg-field-level, 72%), transparent), transparent 61%),
+    radial-gradient(700px 250px at 2% 100%, color-mix(in srgb, var(--tg-tail) var(--tg-field-level, 72%), transparent), transparent 82%),
+    linear-gradient(90deg, var(--tg-grid) 1px, transparent 1px),
+    linear-gradient(var(--tg-grid) 1px, transparent 1px) !important;
+  background-size: auto, auto, 40px 40px, 40px 40px;
+  border-color: var(--tg-line) !important;
+}
+
+:root[data-tg-geometry="linear"] [data-app-shell-main-surface] { --tg-grid: transparent; }
+
+:root[data-tideglass] :is([data-app-shell-main-titlebar], [data-app-shell-titlebar], [data-app-shell-page-header]) {
+  background:
+    linear-gradient(100deg, var(--tg-raised), color-mix(in srgb, var(--tg-raised) 75%, var(--tg-workspace))) !important;
+  border-color: var(--tg-line) !important;
+  box-shadow: inset 0 -1px color-mix(in srgb, var(--tg-line) 72%, transparent);
+}
+
+:root[data-tideglass] [data-app-shell-unified-tab-strip] {
+  background-color: var(--tg-raised) !important;
+}
+
+:root[data-tideglass] :is([data-app-shell-leading-sidebar], [data-app-shell-left-panel-appearance], [data-app-shell-trailing-sidebar]) {
+  --color-surface: var(--tg-sidebar) !important;
+  background:
+    radial-gradient(260px 470px at -5% 0, var(--tg-haze), transparent 78%),
+    linear-gradient(152deg, color-mix(in srgb, var(--tg-raised) 57%, var(--tg-sidebar)), var(--tg-sidebar) 62%) !important;
+}
+
+:root[data-tideglass] :is([data-app-shell-leading-sidebar], [data-app-shell-left-panel-appearance]) {
+  box-shadow: inset -1px 0 var(--tg-line);
+}
+
+:root[data-tideglass] [data-app-action-sidebar-section-heading] {
+  color: var(--tg-muted);
+  letter-spacing: .04em;
+}
+
+:root[data-tideglass] [data-app-action-sidebar-thread-row] {
+  border-radius: 7px;
+}
+
+:root[data-tideglass] [data-app-action-sidebar-thread-active="true"] {
+  color: var(--tg-ink);
+  background: linear-gradient(92deg, color-mix(in srgb, var(--tg-accent) 24%, var(--tg-sidebar)), var(--tg-raised)) !important;
+  box-shadow: inset 2px 0 var(--tg-accent), inset 0 1px color-mix(in srgb, var(--tg-line) 55%, transparent);
+}
+
+:root[data-tideglass] [data-thread-find-target="conversation"] {
+  background-color: transparent;
+}
+
+:root[data-tideglass] [data-user-message-bubble] {
+  color: var(--tg-ink);
+  border: 1px solid var(--tg-line);
+  border-radius: 14px 14px 3px 14px;
+  background: linear-gradient(132deg, color-mix(in srgb, var(--tg-accent) 14%, var(--tg-message)), var(--tg-raised)) !important;
+  box-shadow: inset 0 1px color-mix(in srgb, var(--tg-ink) 12%, transparent), 0 6px 22px -17px var(--tg-shadow);
+}
+
+:root[data-tideglass] [data-markdown-text-style="assistant-message"] {
+  color: var(--tg-ink);
+}
+
+:root[data-tideglass] [data-markdown-text-style="assistant-message"] a {
+  text-underline-offset: .22em;
+}
+
+:root[data-tideglass] [data-thread-find-target="conversation"] pre {
+  background-color: var(--tg-code) !important;
+  border: 1px solid var(--tg-line);
+  border-radius: 8px;
+}
+
+/* Both native fade layers use --color-surface. Keep the transcript readable underneath. */
+:root[data-tideglass] :is([data-thread-scroll-footer], [data-thread-composer-backdrop], .footer-A8ZvKV) {
+  --color-surface: var(--tg-workspace) !important;
+  --composer-layout-surface-background: var(--tg-raised) !important;
+  --composer-layout-surface-fill: var(--tg-raised) !important;
+}
+
+:root[data-tideglass] .footer-A8ZvKV:has([data-thread-composer-backdrop] [data-composer-body])::before {
+  background: linear-gradient(to bottom, transparent, var(--tg-workspace) 82%) !important;
+}
+
+:root[data-tideglass] .footer-A8ZvKV:has([data-thread-composer-backdrop] [data-composer-body])::after {
+  background: var(--tg-workspace) !important;
+}
+
+:root[data-tideglass] [data-codex-composer-root] [data-composer-body] {
+  background:
+    linear-gradient(125deg, color-mix(in srgb, var(--tg-raised) 89%, var(--tg-accent)), var(--tg-raised) 65%) !important;
+  border-radius: 15px;
+  box-shadow: inset 0 1px color-mix(in srgb, var(--tg-ink) 19%, transparent), 0 9px 30px -17px var(--tg-shadow);
+}
+
+:root[data-tideglass] [data-codex-composer-root]:focus-within [data-composer-body] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tg-accent) 49%, var(--tg-line)),
+    0 16px 36px -23px var(--tg-shadow);
+}
+
+:root[data-tideglass] [data-tg-reserve] {
+  margin-inline-end: var(--tg-rail-space) !important;
+  max-inline-size: calc(100% - var(--tg-rail-space)) !important;
+}
+
+:root[data-tideglass] [data-tg-metrics-anchor] { margin-block-end: 31px; }
+
+[data-tg-readout] {
+  position: fixed;
+  z-index: 68;
+  display: flex;
+  gap: 7px 12px;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  white-space: nowrap;
+  height: 21px;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--tg-line) 65%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tg-workspace) 90%, var(--tg-accent));
+  color: var(--tg-ink);
+  font: 11px / 1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+[data-tg-readout][hidden] { display: none; }
+[data-tg-readout]:hover { border-color: var(--tg-accent); }
+[data-tg-readout]:focus-visible { outline: 2px solid var(--tg-accent); outline-offset: 2px; }
+[data-tg-readout] span + span { padding-inline-start: 10px; border-inline-start: 1px solid var(--tg-line); }
+
+[data-tg-chrome] {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+}
+
+[data-tg-chrome]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 5%, var(--tg-spectrum), transparent 94%);
+  opacity: .72;
+}
+
+[data-tg-chrome][data-pulse="working"]::before { opacity: 1; }
+[data-tg-chrome][data-pulse="attention"]::before { background: linear-gradient(90deg, transparent, #e4a766, transparent); }
+[data-tg-chrome][data-pulse="stopped"]::before { background: linear-gradient(90deg, transparent, #7bd7b8, transparent); }
+
+[data-tg-field] { position: absolute; display: block; }
+[data-tg-field][hidden] { display: none; }
+
+[data-tg-rim] {
+  position: absolute;
+  border-radius: 15px;
+  border: 1px solid var(--tg-line);
+}
+
+[data-tg-rim]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.65px;
+  background:
+    radial-gradient(125px 51px at var(--tg-rim-x, 50%) var(--tg-rim-y, 50%), #e7fff3 7%, transparent 83%),
+    conic-gradient(from -45deg at var(--tg-rim-x, 50%) var(--tg-rim-y, 50%), var(--tg-spectrum), transparent);
+  opacity: var(--tg-rim-power, .21);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: opacity .19s ease;
+}
+
+[data-tg-pulse] {
+  position: absolute;
+  inset: auto 9% 0 30%;
+  height: 135px;
+  opacity: 0;
+  background: radial-gradient(ellipse at 65% 100%, var(--tg-wave-color, #8fe7c444), transparent 70%);
+  transform-origin: 65% bottom;
+}
+
+[data-tg-intro] {
+  position: absolute;
+  width: min(85vw, 1050px);
+  height: min(43vh, 370px);
+  top: 9%;
+  right: 3%;
+  pointer-events: none;
+  transform-origin: 52% 52%;
+}
+
+[data-tg-intro][hidden] { display: none; }
+
+[data-tg-intro] > i {
+  position: absolute;
+  display: block;
+  inset: 0;
+}
+
+[data-tg-intro] > i:nth-child(1) {
+  background: linear-gradient(95deg, transparent, #d9fff7 42%, transparent 54%);
+  clip-path: polygon(0 39%, 55% 48%, 54% 50%, 0 42%);
+  transform-origin: 53% 49%;
+}
+
+[data-tg-intro] > i:nth-child(2) {
+  background:
+    linear-gradient(116deg, transparent 45%, #e1fff5ba 49%, transparent 55%),
+    conic-gradient(from -22deg at 49% 62%, var(--tg-spectrum));
+  clip-path: polygon(49% 18%, 61% 74%, 46% 90%, 39% 63%);
+  filter: drop-shadow(0 0 11px #e7fff590);
+}
+
+[data-tg-intro] > i:nth-child(3) {
+  background: linear-gradient(157deg, transparent 25%, var(--tg-spectrum), transparent 88%);
+  clip-path: polygon(52% 50%, 100% 18%, 100% 22%, 54% 53%, 100% 50%, 100% 55%, 54% 56%, 100% 83%, 100% 89%, 51% 57%);
+  transform-origin: 53% 51%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tg-rim]::after { transition: none; }
+}
