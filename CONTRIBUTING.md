@@ -1,33 +1,32 @@
-# 参与 Codex Prism 开发
+# Contributing to Codex Prism
 
-欢迎反馈 Windows 安装与兼容性问题，也欢迎改进光效、小鳐界面和会话用量的可读性。可以先在 Issue 说明现象或构思。 [Issues](https://github.com/JasperSage/Codex-Prism/issues)
+English · [简体中文](docs/CONTRIBUTING.zh-CN.md) · [繁體中文](docs/CONTRIBUTING.zh-TW.md) · [日本語](docs/CONTRIBUTING.ja.md) · [한국어](docs/CONTRIBUTING.ko.md)
 
-## 搭建本地开发环境
+Open an [issue](https://github.com/JasperSage/Codex-Prism/issues) to report a problem or discuss a substantial change. Fork the repository and use a branch named after the change for a pull request.
 
-1. Fork 后克隆自己的仓库，并创建一个描述改动的分支。
-2. 双击 `Start-Native-Prism.cmd` 调试启动，也可在 Windows PowerShell 中运行 `.\native\Start-Native.ps1`。
-3. 改安装器时，从源码根目录运行 `Install-Codex-Prism.cmd`。从桌面和开始菜单各试一次，正常退出后再测试更新与卸载。
+## Run the project
 
-运行浮光需要 Windows x64 和 [兼容的 Microsoft Store Codex](native/compatibility.json)。用量测试和页面预览可用 Node.js 18 或以上版本执行。
+- `Start-Native-Prism.cmd` starts Prism and prints the startup log.
+- `Install-Codex-Prism.cmd` installs the desktop and Start menu launchers for the current user.
+- [native/](native) contains the overlay, launcher, and usage reader. The optional task hook lives in [plugins/tideglass-activity/](plugins/tideglass-activity).
+- Development checks use Node.js 18 or later. Native checks also require Windows x64 and a [supported Codex build](native/compatibility.json).
 
-## 验证改动
+## Verify your changes
 
-在项目根目录执行相关检查。
+Run the relevant checks from the repository root.
 
 ```powershell
-node --test test/usage.test.cjs
+node --test test
 .\native\Start-Native.ps1 -Smoke
 node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
-- `-Smoke` 使用临时空白配置验证原生渲染目标、挂载、刷新和撤回。
-- 界面测试在隔离的 Chrome 或 Edge 中使用演示会话和用量数据，覆盖动效、滑杆、拖拽和窄窗口。末尾可加 `docs/images` 重拍预览图。
-- 改动安装行为时，验证首次安装、重复安装、窗口正常退出后的再次启动及卸载。保留 Windows 现有安全策略，使用当前用户的安装范围。
-- 新增 Codex 版本前，运行隔离验证并检查登录工作区的会话、输入区和主题。确认后再更新 `native/compatibility.json`，在 PR 中记下验证版本。
-- 修改用量时，用测试中的合成日志覆盖正常数据、缺字段和会话切换。保留手动开启的统计选项。
+The native smoke test uses a disposable Codex profile to check mounting, supported language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks interaction and layout with sample data. Run first install, update, and uninstall checks for changes to the installer.
 
-## 提交 Pull Request
+## Translate and capture
 
-说明要解决的用户问题、改动理由和跑过的验证。涉及视觉改动时请附浅色或深色截图，界面与布局改动可以附窄窗口截图。提交兼容性问题时，请提供 Windows 版本、Microsoft Store Codex 完整版本和浮光版本。
+- Edit the dictionaries in [native/locales/](native/locales). Keep the same keys and named placeholders as `en.json`. Test changes after switching Codex's display language and at a narrow window width.
+- To add a language, register its dictionary in `native/i18n.cjs` and include it in `native/Install-Native.ps1`. Add a language case to the tests and a link to its translated docs.
+- Pass `docs/images` as the final argument to the preview command to regenerate the public screenshots. The demo thread and Prism UI in those images use English.
 
-提交诊断日志前，请检查用户名、项目路径和会话标识等信息。预览可使用 `renderer-probe/fixture.html` 中的演示会话。提交的源码按 [MIT License](LICENSE) 分发。
+For a pull request, explain the user-facing change and list the checks you ran. Include the Windows and Codex versions for compatibility reports. Review screenshots and logs for private details before attaching them. Contributions are distributed under the [MIT License](LICENSE).

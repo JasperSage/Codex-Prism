@@ -1,18 +1,19 @@
 ---
-name: 问题反馈
-about: 报告安装、启动、界面或用量问题
+name: Bug report
+about: Report a problem with installation, startup, the overlay, or usage
 ---
 
-## 现象与复现步骤
+## Reproduction
 
-说明你如何打开 Codex Prism、进行了什么操作，以及预期呈现的结果。
+How did you open Codex Prism? What did you do, and what did you expect to see?
 
-## 版本
+## Versions
 
-- Windows 版本
-- Microsoft Store Codex 版本
-- Codex Prism 版本
+- Windows
+- Microsoft Store Codex
+- Codex Prism
+- Codex display language, if relevant
 
-## 截图或启动日志
+## Screenshot or startup log
 
-可附与问题相关的截图或 `%LOCALAPPDATA%\Tideglass\native-launch.log` 末尾几行。上传前请遮盖会话内容、本机路径和账号信息。
+You can attach a screenshot or the relevant lines from `%LOCALAPPDATA%\Tideglass\native-launch.log`. Remove chat text, local paths, and account details before posting.

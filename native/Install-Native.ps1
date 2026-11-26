@@ -21,12 +21,18 @@ $files = @(
     'native\companion.css'
     'native\companion.html'
     'native\devtools.cjs'
+    'native\i18n.cjs'
     'native\launch.cjs'
     'native\optics.cjs'
     'native\renderer.cjs'
     'native\skin.css'
     'native\usage.cjs'
     'native\usage-view.cjs'
+    'native\locales\en.json'
+    'native\locales\ja.json'
+    'native\locales\ko.json'
+    'native\locales\zh-CN.json'
+    'native\locales\zh-TW.json'
     '.agents\plugins\marketplace.json'
     'plugins\tideglass-activity\.codex-plugin\plugin.json'
     'plugins\tideglass-activity\hooks\hooks.json'
@@ -40,6 +46,7 @@ $managedFolders = @(
     '.agents\plugins'
     'plugins'
     '.agents'
+    'native\locales'
     'native'
 )
 
@@ -47,12 +54,12 @@ function Assert-ManagedDirectory([string]$Path) {
     $absolute = [IO.Path]::GetFullPath($Path)
     if ([IO.Path]::GetDirectoryName($absolute) -ine $localRoot -or
         [IO.Path]::GetFileName($absolute) -notmatch '^(CodexPrism|\.CodexPrism-(stage|previous)-[a-f0-9]{32})$') {
-        throw '浮光安装目录不在预期位置。'
+        throw 'The Codex Prism install folder is outside the expected location.'
     }
     foreach ($folder in @($absolute) + @($managedFolders | ForEach-Object { Join-Path $absolute $_ })) {
         $item = Get-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
         if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            throw "浮光安装目录包含重定向路径。$folder"
+            throw "The Codex Prism install folder includes a redirected path. $folder"
         }
     }
 }
@@ -73,7 +80,7 @@ function Remove-ManagedFiles([string]$Directory) {
     if ([IO.Directory]::GetFileSystemEntries($Directory).Length -eq 0) {
         [IO.Directory]::Delete($Directory)
     } else {
-        Write-Host "保留目录里手动添加的文件。$Directory"
+        Write-Host "Your added files are still in $Directory."
     }
 }
 
@@ -106,42 +113,42 @@ function Show-InstallMessage([string]$Message, [string]$Icon = 'Information') {
 $created = $false
 $mutex = [Threading.Mutex]::new($true, 'Local\TideglassNativePrism', [ref]$created)
 try {
-    if (-not $created) { throw '请先从菜单退出浮光启动的 Codex，等待浮光进程结束后重试。' }
+    if (-not $created) { throw 'Quit Codex Prism from the Codex menu and retry after it closes.' }
     Assert-ManagedDirectory $installRoot
-    if (-not $desktop -or -not $programs) { throw '找不到当前用户的桌面或开始菜单目录。' }
+    if (-not $desktop -or -not $programs) { throw 'Could not find your desktop or Start menu folder.' }
     $wsh = New-Object -ComObject WScript.Shell
     $uninstallArgs = '-NoProfile -WindowStyle Hidden -File "{0}" -Uninstall -ConfirmRemoval' -f $uninstaller
     $links = @(
-        New-LinkInfo (Join-Path $desktop 'Codex Prism.lnk') $entry '' '打开原生 Codex 与浮光'
-        New-LinkInfo (Join-Path $programs 'Codex Prism.lnk') $entry '' '打开原生 Codex 与浮光'
-        New-LinkInfo (Join-Path $programs 'Uninstall Codex Prism.lnk') $shellPath $uninstallArgs '卸载浮光'
+        New-LinkInfo (Join-Path $desktop 'Codex Prism.lnk') $entry '' 'Open native Codex with Prism'
+        New-LinkInfo (Join-Path $programs 'Codex Prism.lnk') $entry '' 'Open native Codex with Prism'
+        New-LinkInfo (Join-Path $programs 'Uninstall Codex Prism.lnk') $shellPath $uninstallArgs 'Uninstall Codex Prism'
     )
     $hasInstall = Test-Path -LiteralPath $installRoot
     if ($hasInstall) {
         $marker = Join-Path $installRoot $markerName
         if (-not [IO.File]::Exists($marker) -or [IO.File]::ReadAllText($marker) -ne $expectedMarker) {
-            throw "发现同名目录，请先检查其内容。$installRoot"
+            throw "A folder with the same name already exists. Check its contents at $installRoot."
         }
     }
     if ($Uninstall) {
         if ($ConfirmRemoval) {
             Add-Type -AssemblyName System.Windows.Forms
-            $confirm = [Windows.Forms.MessageBox]::Show('确定移除浮光及它创建的快捷方式？', 'Codex Prism', 'OKCancel', 'Question')
+            $confirm = [Windows.Forms.MessageBox]::Show('Uninstall Codex Prism and remove its shortcuts?', 'Codex Prism', 'OKCancel', 'Question')
             if ($confirm -ne [Windows.Forms.DialogResult]::OK) { exit 0 }
         }
         if ($hasInstall) { Remove-ManagedFiles $installRoot }
         Remove-OwnedLinks
-        Show-InstallMessage '浮光已卸载。可通过原版 Codex 图标继续使用。'
+        Show-InstallMessage 'Codex Prism was removed. You can open Codex from its original shortcut.'
         exit 0
     }
 
     $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    if (-not [IO.File]::Exists($compiler)) { throw '找不到 Windows 的 .NET Framework C# 编译器。可先通过便携入口启动。' }
+    if (-not [IO.File]::Exists($compiler)) { throw 'The .NET Framework C# compiler was not found. Try Start-Native-Prism.cmd to launch in portable mode.' }
     $launcherSource = Join-Path $PSScriptRoot 'DesktopLauncher.cs'
-    if (-not [IO.File]::Exists($launcherSource)) { throw '找不到安装源文件。请解压完整的试用包。' }
+    if (-not [IO.File]::Exists($launcherSource)) { throw 'The installer source file is missing. Extract the complete release archive.' }
     foreach ($link in $links) {
         if ((Test-Path -LiteralPath $link.Path) -and -not (Test-OwnedLink $link)) {
-            throw "该快捷方式已被其他程序使用。$($link.Path)"
+            throw "Another application is using this shortcut. $($link.Path)"
         }
     }
 
@@ -160,7 +167,7 @@ try {
             Copy-Item -LiteralPath (Join-Path $sourceRoot $file) -Destination $target
         }
         & $compiler /nologo /target:winexe /platform:x64 /langversion:5 /codepage:65001 '/reference:System.Windows.Forms.dll' "/out:$stagedExe" $launcherSource
-        if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($stagedExe)) { throw '编译桌面启动器失败。' }
+        if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($stagedExe)) { throw 'Could not compile the desktop launcher.' }
         [IO.File]::WriteAllText((Join-Path $stage $markerName), $expectedMarker)
 
         if ($hasInstall) { [IO.Directory]::Move($installRoot, $previous) }
@@ -188,7 +195,7 @@ try {
         Remove-ManagedFiles $stage
         if ($installed) { Remove-ManagedFiles $previous }
     }
-    Show-InstallMessage '安装完成。以后从桌面或开始菜单打开 Codex Prism。'
+    Show-InstallMessage 'Installation complete. Open Codex Prism from the desktop or Start menu.'
 } catch {
     if ($ConfirmRemoval) { Show-InstallMessage $_.Exception.Message 'Error' }
     else { [Console]::Error.WriteLine($_.Exception.Message) }

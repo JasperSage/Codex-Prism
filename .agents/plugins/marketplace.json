@@ -1,7 +1,7 @@
 {
   "name": "tideglass-local",
   "interface": {
-    "displayName": "浮光本地插件"
+    "displayName": "Codex Prism Local Plugins"
   },
   "plugins": [
     {

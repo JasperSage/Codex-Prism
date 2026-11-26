@@ -8,6 +8,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { setTimeout: wait } = require("node:timers/promises");
 const { connectPipe } = require("../native/devtools.cjs");
+const { catalogs } = require("../native/i18n.cjs");
 const { rendererSource } = require("../native/launch.cjs");
 
 async function run(browserPath, outputDir) {
@@ -71,12 +72,24 @@ async function run(browserPath, outputDir) {
     const resize = (width, height) => cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     async function capture(name) {
       if (!outputDir) return;
+      assert.equal(await evaluate("document.documentElement.lang"), "en");
+      assert.equal(await evaluate("a.state().locale"), "en");
+      const containsCjk = await evaluate("/[\\u3000-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]/u.test(document.body.textContent + s.textContent + (document.querySelector('[data-tg-studio]')?.shadowRoot.textContent || ''))");
+      assert.equal(containsCjk, false, "Product screenshots use English throughout");
       const { data } = await cmd("Page.captureScreenshot", { format: "png", fromSurface: true });
       fs.mkdirSync(outputDir, { recursive: true });
       fs.writeFileSync(path.join(outputDir, name), Buffer.from(data, "base64"));
     }
 
-    await resize(1280, 760);
+    async function switchLanguage(host, locale) {
+      await evaluate("document.documentElement.lang = " + JSON.stringify(host));
+      await until("a.state().locale === " + JSON.stringify(locale));
+      const labels = await evaluate("[s.querySelector('#tg-tab-usage').textContent, s.querySelector('.geometry option').textContent, s.querySelector('.handle').getAttribute('aria-label')]");
+      const catalog = catalogs[locale];
+      assert.deepEqual(labels, [catalog["tab.usage"], catalog["effects.facets"], catalog["companion.open"]]);
+    }
+
+    await resize(1536, 864);
     await cmd("Page.enable");
     await cmd("Page.addScriptToEvaluateOnNewDocument", { source: rendererSource({ fixture: true, launchId: "preview" }) });
     await cmd("Page.navigate", { url: "http://127.0.0.1:" + port + "/#/local/" + thread });
@@ -98,6 +111,17 @@ async function run(browserPath, outputDir) {
     await capture("usage.png");
     await click(".turn-bars button");
     assert.equal(await evaluate('s.querySelector(".turn-detail").textContent.startsWith("234")'), true);
+    for (const [host, locale] of [["zh-CN", "zh-CN"], ["zh-HK", "zh-TW"], ["ja", "ja"], ["ko", "ko"], ["es-MX", "en"], ["en", "en"]]) {
+      await switchLanguage(host, locale);
+      const messages = catalogs[locale];
+      const content = await evaluate("[s.querySelector('.phase').textContent, document.querySelector('[data-tg-readout] span').textContent, s.querySelector('.turn-bars [data-selected]').getAttribute('aria-label')]");
+      assert.deepEqual(content, [
+        messages["phase.working"].replace("{count}", "1"),
+        messages["usage.footerContext"].replace("{percent}", "43%"),
+        messages["usage.turnLabel"].replace("{index}", "1").replace("{value}", messages["usage.turnValue"].replace("{output}", "234").replace("{speed}", "14.6")),
+      ]);
+      assert.equal(await evaluate("s.querySelector('.usage-enabled').checked && s.querySelector('#tg-tab-usage').getAttribute('aria-selected') === 'true'"), true);
+    }
     await click(".usage-enabled");
     await until("a.usageRequest() === null && !document.querySelector('[data-tg-readout]')");
     await click("#tg-tab-effects");
@@ -112,6 +136,11 @@ async function run(browserPath, outputDir) {
     await capture("effects.png");
     await resize(390, 640);
     await until("(() => {const r=s.querySelector('.panel').getBoundingClientRect();return !a.state().workbench && r.left >= 0 && r.right <= innerWidth;})()");
+    for (const locale of Object.keys(catalogs)) {
+      await switchLanguage(locale, locale);
+      assert.equal(await evaluate("s.querySelector('.panel').scrollWidth <= s.querySelector('.panel').clientWidth"), true, locale);
+    }
+    await switchLanguage("en", "en");
     await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await until("s.querySelector('.preview-entry').disabled");
     await click(".toggle");
@@ -133,7 +162,7 @@ async function run(browserPath, outputDir) {
     await cmd("Page.reload");
     await until("a?.state().mounted && document.documentElement.dataset.tgGeometry === 'ribbon' && document.querySelector('[data-tg-intro]').hidden");
     assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().left < " + (origin.left - 50)));
-    console.log("Verified entrance, chart, token strip, opt-in, layer settings, reduced motion, drag, narrow layout, and reload.");
+    console.log("Verified all UI languages, English fallback and previews, chart, token strip, opt-in, motion, drag, narrow layout, and reload.");
   } finally {
     server.close();
     if (!exited) await call("Browser.close", {}, undefined, 1500).catch(() => {});

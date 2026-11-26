@@ -87,7 +87,7 @@ function assertStoreExecutable(file) {
   }
 }
 
-function launchStoreApp(executable, { isolated = false } = {}) {
+function launchStoreApp(executable, { isolated = false, isolatedLocale } = {}) {
   assertStoreExecutable(executable);
   const env = { ...process.env };
   const pathKey = Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "Path";
@@ -100,6 +100,10 @@ function launchStoreApp(executable, { isolated = false } = {}) {
     const config = path.join(scratch, "codex-home");
     fs.mkdirSync(profile);
     fs.mkdirSync(config);
+    if (isolatedLocale) {
+      const locale = new Intl.Locale(isolatedLocale).baseName;
+      fs.writeFileSync(path.join(config, "config.toml"), "[desktop]\nlocaleOverride = " + JSON.stringify(locale) + "\n", "utf8");
+    }
     env.CODEX_ELECTRON_USER_DATA_PATH = profile;
     env.CODEX_HOME = config;
     for (const name of Object.keys(env)) {

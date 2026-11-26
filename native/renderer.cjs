@@ -1,10 +1,11 @@
 "use strict";
 
-function installRenderer({ skin, companionCss, companionHtml, launchId = "", fixture = false, smoke = false }, createOpticalField, createUsageView) {
+function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId = "", fixture = false, smoke = false }, createOpticalField, createUsageView, createLocalizer) {
   if (window.top !== window || (!fixture && location.protocol !== "app:")) return;
   if (globalThis.__tideglassNative) return;
 
   let root;
+  const i18n = createLocalizer(catalogs);
   const lifecycle = new AbortController();
   const signal = lifecycle.signal;
   const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -33,10 +34,11 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
   const readout = document.createElement("button");
   readout.type = "button";
   readout.setAttribute("data-tg-readout", "");
-  readout.setAttribute("aria-label", "打开小鳐用量面板");
+  readout.dir = "ltr";
   readout.hidden = true;
 
   const dock = document.createElement("div");
+  dock.dir = "ltr";
   dock.id = "tideglass-native-companion";
   dock.setAttribute("data-tg-hidden", "");
   const shadow = dock.attachShadow({ mode: "open" });
@@ -46,7 +48,7 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
   const handle = shadow.querySelector(".handle");
   const panel = shadow.querySelector(".panel");
   const tabs = [...panel.querySelectorAll('[role="tab"]')];
-  const renderUsage = createUsageView(shadow, readout);
+  const renderUsage = createUsageView(shadow, readout, i18n);
   const phaseLabel = shadow.querySelector(".phase");
   const input = shadow.querySelector("textarea");
   const ask = shadow.querySelector(".primary");
@@ -56,13 +58,14 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
   const canvas = shadow.querySelector("canvas");
   const context = canvas.getContext("2d");
   const studio = document.createElement("aside");
+  studio.dir = "ltr";
   studio.id = "tideglass-native-workbench";
   studio.setAttribute("data-tg-studio", "");
   studio.setAttribute("data-tg-hidden", "");
   const studioShadow = studio.attachShadow({ mode: "open" });
   studioShadow.adoptedStyleSheets = [sheets[1]];
-  studioShadow.innerHTML = '<section class="studio-card" aria-label="会话索引">' +
-    '<header><div><h2>会话索引</h2><p class="studio-count"></p></div><button type="button" class="close" aria-label="收起会话索引">×</button></header>' +
+  studioShadow.innerHTML = '<section class="studio-card" data-i18n-aria-label="outline.title">' +
+    '<header><div><h2 data-i18n="outline.title"></h2><p class="studio-count"></p></div><button type="button" class="close" data-i18n-aria-label="outline.close">×</button></header>' +
     '<div class="studio-outline"></div></section>';
   const studioList = studioShadow.querySelector(".studio-outline");
   const studioCount = studioShadow.querySelector(".studio-count");
@@ -103,7 +106,8 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
   let surface = null;
   let reserved = null;
   let lastOutline = [];
-  let phase = "idle";
+  let activity = { phase: "idle", connected: false, count: 0 };
+  let draftStatus = "";
   let position = Number.isFinite(stored.position?.x) && Number.isFinite(stored.position?.y) ? stored.position : null;
   let drag = null;
   let clickWasDrag = false;
@@ -164,15 +168,15 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
     context.stroke();
 
     context.fillStyle = "#102337";
-    const height = phase === "idle" ? 3 : 8;
+    const height = activity.phase === "idle" ? 3 : 8;
     context.beginPath();
     context.ellipse(47, 48, 3, height / 2, 0, 0, Math.PI * 2);
     context.ellipse(62, 48, 3, height / 2, 0, 0, Math.PI * 2);
     context.fill();
 
-    if (sparkle > 0 || phase === "attention") {
+    if (sparkle > 0 || activity.phase === "attention") {
       const s = 4 + sparkle * 4;
-      context.strokeStyle = phase === "attention" ? "#ffd49b" : "#d0fff2";
+      context.strokeStyle = activity.phase === "attention" ? "#ffd49b" : "#d0fff2";
       context.lineWidth = 1.6;
       context.beginPath();
       context.moveTo(86 - s, 17);
@@ -188,10 +192,10 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
     if (!active || !enabled || !allowMotion() || document.hidden) return;
     if (composer?.isConnected) {
       const rect = composer.getBoundingClientRect();
-      optics.ripple(rect.left + rect.width * .74, rect.top + 4, phase === "attention" ? 1 : 3);
+      optics.ripple(rect.left + rect.width * .74, rect.top + 4, activity.phase === "attention" ? 1 : 3);
     }
     wave?.cancel();
-    const tint = phase === "attention" ? "#eab87e55" : phase === "interrupted" ? "#e8878955" : "#8fe7c455";
+    const tint = activity.phase === "attention" ? "#eab87e55" : activity.phase === "interrupted" ? "#e8878955" : "#8fe7c455";
     pulseLayer.style.setProperty("--tg-wave-color", tint);
     wave = pulseLayer.animate([{ opacity: .8, transform: "scale(.76)" }, { opacity: 0, transform: "scale(1.35)" }], {
       duration: 1050,
@@ -399,6 +403,7 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
   function refresh() {
     refreshFrame = 0;
     if (!document.body || signal.aborted) return;
+    syncLanguage();
     const scene = document.querySelector(selectors.scene);
     const editor = scene?.querySelector(selectors.body) || scene?.querySelector(selectors.composer);
     const before = active;
@@ -467,7 +472,7 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
     outline.replaceChildren();
     studioList.replaceChildren();
     outlineSection.hidden = items.length === 0;
-    studioCount.textContent = items.length ? items.length + " 条提问" : "提问后可在这里跳转";
+    updateOutlineCount();
     for (const [index, { message, label }] of items.entries()) {
       for (const list of [outline, studioList]) {
         const link = document.createElement("button");
@@ -478,6 +483,11 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
         list.append(link);
       }
     }
+  }
+
+  function updateOutlineCount() {
+    const count = lastOutline.length;
+    studioCount.textContent = count ? i18n.text("outline.count", { count: i18n.number(count) }) : i18n.text("outline.empty");
   }
 
   function togglePanel(open) {
@@ -502,11 +512,16 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
 
   function bridge(kind, text) {
     if (typeof globalThis.tideglassNativeAction !== "function") {
-      status.textContent = "本地入口不可用";
+      setDraftStatus("draft.unavailable");
       return false;
     }
     globalThis.tideglassNativeAction(JSON.stringify({ kind, text }));
     return true;
+  }
+
+  function setDraftStatus(key) {
+    draftStatus = key;
+    status.textContent = key ? i18n.text(key) : "";
   }
 
   listen(handle, "pointerdown", (event) => {
@@ -567,11 +582,11 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
     togglePanel(true);
     tab.focus();
   });
-  listen(input, "input", () => { ask.disabled = !input.value.trim(); status.textContent = ""; });
+  listen(input, "input", () => { ask.disabled = !input.value.trim(); setDraftStatus(""); });
   listen(ask, "click", (event) => {
     const text = input.value.trim();
     if (!event.isTrusted || !text) return;
-    if (bridge("draft", text)) status.textContent = "草稿请在 Codex 里确认";
+    if (bridge("draft", text)) setDraftStatus("draft.confirm");
   });
   listen(shadow.querySelector(".connect"), "click", (event) => { if (event.isTrusted) bridge("connect"); });
   const selects = { tone: ".spectrum", layout: ".layout", motion: ".motion", geometry: ".geometry" };
@@ -580,10 +595,13 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
   const entranceControl = shadow.querySelector(".entrance-enabled");
   const previewEntrance = shadow.querySelector(".preview-entry");
   const usageControl = shadow.querySelector(".usage-enabled");
+  const toggle = shadow.querySelector(".toggle");
 
   function updateControls() {
     for (const [key, selector] of Object.entries({ ...selects, ...ranges })) shadow.querySelector(selector).value = preferences[key];
-    for (const [key, selector] of Object.entries(rangeLabels)) shadow.querySelector(selector).value = preferences[key] + "%";
+    for (const [key, selector] of Object.entries(rangeLabels)) {
+      shadow.querySelector(selector).value = i18n.number(preferences[key] / 100, "percent");
+    }
     entranceControl.checked = preferences.entrance;
     usageControl.checked = usageEnabled;
   }
@@ -624,9 +642,9 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
     syncUsageRoute();
     scheduleRefresh();
   });
-  listen(shadow.querySelector(".toggle"), "click", (event) => {
+  listen(toggle, "click", () => {
     enabled = !enabled;
-    event.currentTarget.textContent = enabled ? "暂停皮肤" : "恢复皮肤";
+    updateToggleLabel();
     scheduleRefresh();
   });
 
@@ -648,6 +666,7 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
     queueRim();
   });
   listen(systemPalette, "change", scheduleRefresh);
+  listen(window, "languagechange", syncLanguage);
   listen(media, "change", () => {
     if (!allowMotion()) {
       wave?.cancel();
@@ -673,24 +692,44 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
   });
 
   const changes = new MutationObserver((batch) => {
+    if (batch.some(({ target, attributeName }) => target === root && attributeName === "lang")) syncLanguage();
     if (batch.some(({ target }) => !dock.contains(target) && !chrome.contains(target) && !studio.contains(target) && !readout.contains(target))) scheduleRefresh();
   });
 
+  function updateActivityLabel() {
+    const key = activity.phase === "idle" && !activity.connected ? "phase.disconnected" : "phase." + activity.phase;
+    phaseLabel.textContent = i18n.text(key, { count: i18n.number(activity.count) });
+  }
+
+  function updateToggleLabel() {
+    toggle.textContent = i18n.text(enabled ? "effects.pause" : "effects.resume");
+  }
+
+  function syncLanguage() {
+    if (!root || !i18n.setLocale(root.lang || navigator.language)) return;
+    for (const element of [dock, studio, readout]) element.lang = i18n.locale;
+    i18n.apply(shadow);
+    i18n.apply(studioShadow);
+    readout.setAttribute("aria-label", i18n.text("usage.footerOpen"));
+    updateActivityLabel();
+    updateOutlineCount();
+    updateToggleLabel();
+    updateControls();
+    setDraftStatus(draftStatus);
+    renderUsage(usageEnabled, usageThread, usageSnapshot);
+    updatePosition(position);
+  }
+
   function setActivity(next) {
     if (!next || !["idle", "working", "attention", "stopped", "interrupted"].includes(next.phase)) return;
-    const old = phase;
-    phase = next.phase;
-    phaseLabel.textContent = {
-      working: next.count + " 个本机任务进行中",
-      attention: "有任务等待确认",
-      stopped: "本机刚结束一轮任务",
-      interrupted: "本机刚中断一轮任务",
-      idle: next.connected ? "本机暂无活动任务" : "本机任务状态尚未接入",
-    }[phase];
-    dock.dataset.phase = phase;
-    chrome.dataset.pulse = phase;
+    const old = activity.phase;
+    activity = next;
+    if (!ready) return;
+    updateActivityLabel();
+    dock.dataset.phase = next.phase;
+    chrome.dataset.pulse = next.phase;
     shadow.querySelector(".connect").hidden = Boolean(next.connected);
-    if (old !== phase) {
+    if (old !== next.phase) {
       renderPet();
       playPulse();
     }
@@ -700,17 +739,14 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
     if (ready || signal.aborted) return;
     root = document.documentElement;
     ready = true;
-    changes.observe(root, { attributes: true, attributeFilter: ["class", "data-theme"] });
+    changes.observe(root, { attributes: true, attributeFilter: ["class", "data-theme", "lang"] });
     changes.observe(document.body, {
       childList: true, subtree: true, attributes: true,
       attributeFilter: ["data-theme", "data-app-shell-workspace-layout", "data-app-shell-right-panel-full-width", "data-app-shell-trailing-sidebar-visible"],
     });
-    studioCount.textContent = "提问后可在这里跳转";
-    updateControls();
-    syncUsageRoute();
     refresh();
     renderPet();
-    setActivity({ phase: "idle", connected: false });
+    setActivity(activity);
   }
 
   globalThis.__tideglassNative = {
@@ -721,7 +757,8 @@ function installRenderer({ skin, companionCss, companionHtml, launchId = "", fix
     },
     setUsage,
     state() {
-      return { ready, active, enabled, hasComposer: Boolean(composer), mounted: dock.isConnected, phase, workbench: Boolean(reserved), optics: optics.state() };
+      return { ready, active, enabled, hasComposer: Boolean(composer), mounted: dock.isConnected,
+        phase: activity.phase, locale: i18n.locale, workbench: Boolean(reserved), optics: optics.state() };
     },
     destroy() {
       lifecycle.abort();

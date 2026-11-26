@@ -1,11 +1,11 @@
-## 要解决的问题
+## User-facing change
 
-用户遇到了什么问题，或希望多做什么？
+What problem does this solve?
 
-## 改动
+## Changes
 
-说明关键改动。界面改动可以附演示截图。
+Describe the main changes. For UI changes, include an English demo screenshot when useful.
 
-## 验证
+## Verification
 
-记录已运行的检查和测试使用的 Codex 版本。
+List the checks you ran, the Codex version, and the languages you checked when relevant.

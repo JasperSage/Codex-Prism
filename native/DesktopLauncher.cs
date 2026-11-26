@@ -19,7 +19,7 @@ internal static class DesktopLauncher
 
         try
         {
-            if (!File.Exists(script)) throw new FileNotFoundException("找不到浮光的启动文件。请重新运行安装包。");
+            if (!File.Exists(script)) throw new FileNotFoundException("A startup file is missing. Run the Codex Prism installer again.");
             var start = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -File \"" + script + "\"" +
                 (smoke ? " -Smoke" : " -Shortcut"))
             {
@@ -33,8 +33,8 @@ internal static class DesktopLauncher
                 int status = launcher.ExitCode;
                 if (status != 0 && !smoke)
                 {
-                    string reason = status == 2 ? "等待 Codex 退出超时。请正常退出后，再打开 Codex Prism。"
-                        : "浮光启动失败（退出码 " + status + "）。请查看启动日志，或用安装包里的 Start-Native-Prism.cmd 排查。";
+                    string reason = status == 2 ? "Timed out waiting for Codex to close. Quit Codex and open Codex Prism again."
+                        : "Codex Prism could not start (exit code " + status + "). Check the startup log or run Start-Native-Prism.cmd.";
                     MessageBox.Show(reason + Environment.NewLine + log, Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return status;

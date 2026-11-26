@@ -9,6 +9,7 @@ const installRenderer = require("./renderer.cjs");
 const createOpticalField = require("./optics.cjs");
 const createUsageView = require("./usage-view.cjs");
 const { createUsageReader } = require("./usage.cjs");
+const { catalogs, createLocalizer } = require("./i18n.cjs");
 const world = "tideglass-native-2026";
 const binding = "tideglassNativeAction";
 
@@ -82,8 +83,8 @@ function rendererSource(options) {
   const skin = fs.readFileSync(path.join(__dirname, "skin.css"), "utf8");
   const companionCss = fs.readFileSync(path.join(__dirname, "companion.css"), "utf8");
   const companionHtml = fs.readFileSync(path.join(__dirname, "companion.html"), "utf8");
-  return "(" + installRenderer.toString() + ")(" + JSON.stringify({ skin, companionCss, companionHtml, ...options }) + "," +
-    createOpticalField.toString() + "," + createUsageView.toString() + ");";
+  return "(" + installRenderer.toString() + ")(" + JSON.stringify({ skin, companionCss, companionHtml, catalogs, ...options }) + "," +
+    createOpticalField.toString() + "," + createUsageView.toString() + "," + createLocalizer.toString() + ");";
 }
 
 function createBridge(app, { smoke }) {
@@ -223,7 +224,7 @@ function createBridge(app, { smoke }) {
   return { startup, scan, readState, evaluate, syncActivity, syncUsage, dispose: onEvent };
 }
 
-async function smokeTest(app, bridge) {
+async function smokeTest(app, bridge, configuredLocale) {
   const record = await bridge.startup();
   async function waitForMount(reloading = false) {
     let failure;
@@ -238,12 +239,59 @@ async function smokeTest(app, bridge) {
     throw failure ?? new Error(reloading ? "The skin and companion did not remount after reload." : "The native renderer did not mount the skin and companion.");
   }
   await waitForMount();
+  const languageUpdates = [
+    ["en-GB", "en"], ["zh-Hans-CN", "zh-CN"], ["zh-Hant-HK", "zh-TW"],
+    ["ja-JP", "ja"], ["ko-KR", "ko"], ["fr-FR", "en"],
+  ];
+  const readLanguage = "(() => { const dock = document.getElementById('tideglass-native-companion'); " +
+    "if (!dock) return; const panel = dock.shadowRoot; return { host: document.documentElement.lang, locale: dock.lang, " +
+    "labels: [...panel.querySelectorAll('[data-i18n]')].map(element => [element.dataset.i18n, element.textContent]), " +
+    "open: panel.querySelector('.handle').getAttribute('aria-label'), " +
+    "placeholder: panel.querySelector('#tg-draft').placeholder, " +
+    "pause: panel.querySelector('.toggle').textContent, phase: panel.querySelector('.phase').textContent }; })()";
+  async function verifyLanguage(locale, hostMatches, description) {
+    const messages = catalogs[locale];
+    const expected = {
+      open: messages["companion.open"], placeholder: messages["draft.placeholder"],
+      pause: messages["effects.pause"], phase: messages["phase.disconnected"],
+    };
+    let translated;
+    let mismatches = [];
+    for (let i = 0; i < 40; i++) {
+      translated = await bridge.evaluate(record, readLanguage);
+      if (translated?.locale === locale && hostMatches(translated.host)) {
+        mismatches = translated.labels.filter(([key, value]) => messages[key] !== value).map(([key]) => key);
+        for (const [key, value] of Object.entries(expected)) if (translated[key] !== value) mismatches.push(key);
+        if (translated.labels.length >= 30 && !mismatches.length) return translated.host;
+      }
+      await wait(180);
+    }
+    throw new Error("Native UI did not translate " + description + ". " + JSON.stringify({
+      host: translated?.host, locale: translated?.locale, labels: translated?.labels?.length, mismatches,
+    }));
+  }
+
+  let configuredHost;
+  if (configuredLocale) {
+    const detector = createLocalizer(catalogs);
+    configuredHost = await verifyLanguage(configuredLocale, (host) => {
+      detector.setLocale(host);
+      return detector.locale === configuredLocale && (configuredLocale !== "en" || /^en(?:-|$)/i.test(host));
+    }, "the isolated Codex display preference " + configuredLocale);
+  }
+  for (const [host, locale] of languageUpdates) {
+    await bridge.evaluate(record, "document.documentElement.lang = " + JSON.stringify(host));
+    await verifyLanguage(locale, (current) => current === host, "the Codex language signal " + host);
+  }
   await bridge.evaluate(record, "document.documentElement.setAttribute('data-tg-old-document', '1')");
   await app.call("Page.reload", {}, record.sessionId);
   const result = await waitForMount(true);
   const removed = await bridge.evaluate(record, "(() => { globalThis.__tideglassNative.destroy(); return !document.querySelector('#tideglass-native-companion, #tideglass-native-workbench, [data-tg-reserve], [data-tg-chrome]') && !document.documentElement.dataset.tideglass; })()");
   if (!removed) throw new Error("The native skin did not fully remove its runtime elements.");
-  console.log(JSON.stringify({ nativeRenderer: "app://-/index.html", skin: result.skin, surface: result.surface, fieldMounted: true, companionMounted: true, reloaded: true, actualComposerPresent: result.state.hasComposer, fullyRemoved: true }));
+  console.log(JSON.stringify({ nativeRenderer: "app://-/index.html", skin: result.skin, surface: result.surface,
+    fieldMounted: true, companionMounted: true, reloaded: true, actualComposerPresent: result.state.hasComposer,
+    languages: languageUpdates.map(([host, locale]) => host + " → " + locale),
+    ...(configuredLocale && { configuredLocale, configuredHost }), fullyRemoved: true }));
 }
 
 function reportLaunch(logPath, message, failed = false) {
@@ -271,18 +319,18 @@ async function watchRenderer(app, bridge, report) {
       const states = await Promise.all(records.map((record) => bridge.evaluate(record, readSkin)));
       if (states.some((state) => state?.skin === "mounted")) {
         mounted = true;
-        message = "浮光皮肤已挂载。可以在 Codex 里查看棱镜光效和小鳐。";
+        message = "Prism is active. Look for Ray in the Codex window.";
       } else if (states.some((state) => state?.skin === "paused")) {
-        message = "浮光皮肤已暂停。可以在小鳐面板恢复。";
+        message = "Prism is paused. Resume it from Ray's Effects tab.";
       } else {
-        message = records.length ? "已连接 Codex，正在等待工作区。" : "启动管道已接通，正在等待 Codex 窗口。";
+        message = records.length ? "Connected to Codex. Waiting for the workspace." : "Startup pipe connected. Waiting for the Codex window.";
       }
       await bridge.syncActivity(records).catch(() => {});
       await bridge.syncUsage(records, states).catch(() => {});
     } catch (error) {
       if (app.exited()) break;
       failed = true;
-      message = "浮光正在重试连接。" + error.message;
+      message = "Prism is retrying the connection. " + error.message;
     }
     if (message !== lastMessage) {
       report(message, failed);
@@ -291,17 +339,18 @@ async function watchRenderer(app, bridge, report) {
     await Promise.race([app.done, wait(1200)]);
   }
   const code = await app.done;
-  if (!mounted) throw new Error("Codex 在浮光皮肤挂载前已退出。");
-  if (code !== 0) throw new Error(`Codex 进程异常退出（退出码 ${code ?? "未知"}）。`);
+  if (!mounted) throw new Error("Codex closed before Prism could load.");
+  if (code !== 0) throw new Error(`Codex exited with code ${code ?? "unknown"}.`);
 }
 
-async function main(executable, { smoke, report }) {
-  const app = launchStoreApp(executable, { isolated: smoke });
+async function main(executable, { smoke, smokeLocale, report }) {
+  if (smokeLocale && !Object.hasOwn(catalogs, smokeLocale)) throw new Error("Unknown smoke test locale.");
+  const app = launchStoreApp(executable, { isolated: smoke, isolatedLocale: smokeLocale });
   const bridge = createBridge(app, { smoke });
   try {
     if (smoke) {
       await app.call("Browser.getVersion", {}, undefined, 12000);
-      await smokeTest(app, bridge);
+      await smokeTest(app, bridge, smokeLocale);
     } else {
       await watchRenderer(app, bridge, report);
     }
@@ -312,10 +361,10 @@ async function main(executable, { smoke, report }) {
 }
 
 if (require.main === module) {
-  const [, , executable, option] = process.argv;
+  const [, , executable, option, locale] = process.argv;
   const smoke = option === "--smoke";
   const logPath = smoke ? undefined : option;
   const report = (message, failed) => reportLaunch(logPath, message, failed);
-  main(executable, { smoke, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
+  main(executable, { smoke, smokeLocale: smoke ? locale : undefined, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
 }
 module.exports = { rendererSource };

@@ -1,9 +1,7 @@
 "use strict";
 
-function createUsageView(shadow, footer) {
-  const format = new Intl.NumberFormat("zh-CN");
-  const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
-  const number = (value) => value == null ? "—" : format.format(value);
+function createUsageView(shadow, footer, i18n) {
+  const { number, text } = i18n;
   const readings = Object.fromEntries([...shadow.querySelectorAll("[data-reading]")].map((el) => [el.dataset.reading, el]));
   const message = shadow.querySelector(".usage-state");
   const data = shadow.querySelector(".usage-data");
@@ -13,28 +11,33 @@ function createUsageView(shadow, footer) {
   const bars = shadow.querySelector(".turn-bars");
   const detail = shadow.querySelector(".turn-detail");
   let historyKey = "";
+  let chartLocale;
+  let selectedIndex = -1;
 
   function chart(history) {
     const key = JSON.stringify(history);
-    if (key === historyKey) return;
+    if (key === historyKey && chartLocale === i18n.locale) return;
+    if (key !== historyKey) selectedIndex = history.length - 1;
     historyKey = key;
+    chartLocale = i18n.locale;
     graph.hidden = history.length === 0;
     const scale = Math.max(1, ...history.map((turn) => turn.output));
     const points = history.map(({ output, seconds }, index) => {
       const point = document.createElement("button");
-      const label = number(output) + " Token · " + (output / seconds).toFixed(1) + " Token/s";
+      const label = text("usage.turnValue", { output: number(output), speed: number(output / seconds, "decimal") });
       point.type = "button";
       point.style.setProperty("--tg-bar", Math.max(3, output / scale * 100) + "%");
       point.title = label;
-      point.setAttribute("aria-label", "第 " + (index + 1) + " 项 · " + label);
+      point.setAttribute("aria-label", text("usage.turnLabel", { index: number(index + 1), value: label }));
       const select = () => {
+        selectedIndex = index;
         detail.textContent = label;
         bars.querySelector("[data-selected]")?.removeAttribute("data-selected");
         point.setAttribute("data-selected", "");
       };
       point.addEventListener("focus", select);
       point.addEventListener("click", select);
-      if (index === history.length - 1) {
+      if (index === selectedIndex) {
         detail.textContent = label;
         point.setAttribute("data-selected", "");
       }
@@ -47,38 +50,39 @@ function createUsageView(shadow, footer) {
     message.hidden = Boolean(snapshot);
     data.hidden = !snapshot;
     if (!snapshot) {
-      message.textContent = !enabled ? "开启后，这里和输入框下方会显示用量。"
-        : thread ? "正在等待这个会话的 Token 数据。" : "打开一个本机会话后查看用量。";
-      footer.textContent = "用量 · 等待会话数据";
+      message.textContent = text(!enabled ? "usage.disabled" : thread ? "usage.waiting" : "usage.openThread");
+      footer.textContent = text("usage.footerWaiting");
       chart([]);
       return;
     }
     const { total, input, output, cached, context, capacity, history } = snapshot;
     const ratio = context != null && capacity ? Math.round(context / capacity * 100) : null;
+    const percentage = ratio == null ? null : number(ratio / 100, "percent");
     const last = history.at(-1);
-    const speed = last && (last.output / last.seconds).toFixed(1);
+    const speed = last ? number(last.output / last.seconds, "decimal") : null;
     readings.total.textContent = number(total);
-    readings.context.textContent = ratio == null ? "—" : ratio + "%";
-    readings.window.textContent = ratio == null ? "会话未提供上下文容量" : number(context) + " / " + number(capacity) + " Token · 最近一次模型调用";
+    readings.context.textContent = percentage ?? "—";
+    readings.window.textContent = ratio == null ? text("usage.windowMissing")
+      : text("usage.window", { used: number(context), capacity: number(capacity) });
     readings.speed.textContent = speed ?? "—";
     meter.hidden = ratio == null;
     if (ratio != null) {
       const stop = Math.min(100, ratio);
       meter.setAttribute("aria-valuenow", String(stop));
-      meter.setAttribute("aria-valuetext", ratio + "%");
+      meter.setAttribute("aria-valuetext", percentage);
       meter.style.setProperty("--tg-context", stop + "%");
     }
-    breakdown.textContent = ["输入 " + number(input), "输出 " + number(output), "缓存输入 " + number(cached)].join(" · ");
+    breakdown.textContent = text("usage.breakdown", { input: number(input), output: number(output), cached: number(cached) });
     footer.replaceChildren(...[
-      ratio == null ? null : "上下文 " + ratio + "%",
-      total == null ? null : compact.format(total) + " Token",
-      speed == null ? null : "平均 " + speed + " T/s",
+      percentage == null ? null : text("usage.footerContext", { percent: percentage }),
+      total == null ? null : text("usage.footerTotal", { total: number(total, "compact") }),
+      speed == null ? null : text("usage.footerSpeed", { speed }),
     ].filter(Boolean).map((label) => {
       const item = document.createElement("span");
       item.textContent = label;
       return item;
     }));
-    if (!footer.childNodes.length) footer.textContent = "查看会话用量";
+    if (!footer.childNodes.length) footer.textContent = text("usage.footerOpen");
     chart(history);
   };
 }

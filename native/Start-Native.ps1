@@ -1,10 +1,12 @@
 ﻿[CmdletBinding()]
 param(
     [switch]$Smoke,
+    [ValidateSet('en', 'zh-CN', 'zh-TW', 'ja', 'ko')][string]$SmokeLocale,
     [switch]$Shortcut,
     [ValidateRange(1, 600)][int]$WaitSeconds = 120
 )
 $ErrorActionPreference = 'Stop'
+$isolated = $Smoke -or [bool]$SmokeLocale
 $logPath = $null
 
 function Write-LaunchStatus {
@@ -15,7 +17,7 @@ function Write-LaunchStatus {
         try {
             [IO.File]::AppendAllText($logPath, ('{0:o} [launcher] {1}{2}' -f [DateTimeOffset]::Now, $Message, [Environment]::NewLine))
         } catch {
-            [Console]::Error.WriteLine('无法写入浮光启动日志。')
+            [Console]::Error.WriteLine('Could not write the Codex Prism startup log.')
         }
     }
 }
@@ -39,16 +41,16 @@ function Wait-CodexExit {
             $wasClear = $false
             if (-not $waiting) {
                 $processIds = $live.ProcessId -join ', '
-                Write-LaunchStatus "正在等待 Codex 退出（PID $processIds，最多 $WaitSeconds 秒）。"
+                Write-LaunchStatus "Waiting up to $WaitSeconds seconds for Codex to exit (PID $processIds)."
                 if ($Shortcut) {
                     Add-Type -AssemblyName System.Windows.Forms
                     $choice = [Windows.Forms.MessageBox]::Show(
-                        "请先保存工作。按确定后，从 Codex 菜单正常退出。浮光会等待 $WaitSeconds 秒并自动重开。",
+                        "Save your work first. Then click OK and quit from the Codex menu. Prism will wait up to $WaitSeconds seconds and reopen Codex.",
                         'Codex Prism', [Windows.Forms.MessageBoxButtons]::OKCancel, [Windows.Forms.MessageBoxIcon]::Information)
                     if ($choice -eq [Windows.Forms.DialogResult]::Cancel) { return 'cancelled' }
                     $timer.Restart()
                 } else {
-                    Write-Host '请保存当前工作，从 Codex 菜单正常退出。保持此窗口打开，浮光会自动重新打开 Codex。'
+                    Write-Host 'Save your work and quit from the Codex menu. Leave this window open so Prism can reopen Codex.'
                 }
                 $waiting = $true
             }
@@ -61,20 +63,20 @@ function Wait-CodexExit {
 $created = $false
 $mutex = $null
 try {
-    if (-not $Smoke) {
+    if (-not $isolated) {
         $mutex = [Threading.Mutex]::new($true, 'Local\TideglassNativePrism', [ref]$created)
         if (-not $created) {
             if ($Shortcut) { exit 0 }
-            throw '浮光启动器已在运行。请查看原来的启动器窗口。'
+            throw 'Codex Prism is already running. Check the existing launcher window.'
         }
         $logDirectory = Join-Path $env:LOCALAPPDATA 'Tideglass'
         try {
             [void][IO.Directory]::CreateDirectory($logDirectory)
             $logPath = Join-Path $logDirectory 'native-launch.log'
         } catch {
-            [Console]::Error.WriteLine('无法创建浮光启动日志目录。')
+            [Console]::Error.WriteLine('Could not create the Codex Prism startup log folder.')
         }
-        Write-LaunchStatus '浮光启动器已运行。'
+        Write-LaunchStatus 'Codex Prism launcher started.'
     }
 
     $compatibility = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'compatibility.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -83,18 +85,18 @@ try {
         $_.Architecture -eq 'X64' -and $_.PackageFamilyName -eq $packageFamily
     } | Sort-Object Version -Descending | Select-Object -First 1
     if (-not $package -or $package.Version.ToString() -notin $compatibility.versions) {
-        throw ('本版浮光支持 Microsoft Store 的 Windows x64 Codex {0}。' -f ($compatibility.versions -join '、'))
+        throw ('This release supports Microsoft Store Codex on Windows x64, versions {0}.' -f ($compatibility.versions -join ', '))
     }
     $executable = Join-Path $package.InstallLocation 'app\ChatGPT.exe'
-    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw '找不到原生 Codex 可执行文件。' }
+    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw 'The native Codex executable was not found.' }
     $node = Join-Path $package.InstallLocation 'app\resources\cua_node\bin\node.exe'
     if (-not (Test-Path -LiteralPath $node -PathType Leaf)) {
         $node = (Get-Command node.exe -ErrorAction SilentlyContinue).Source
     }
-    if (-not $node) { throw '找不到 Codex 自带的 Node 运行时。请修复 Codex 安装或安装 Node.js。' }
+    if (-not $node) { throw 'No Node runtime was found. Repair the Codex installation or install Node.js.' }
     $runner = Join-Path $PSScriptRoot 'launch.cjs'
-    if ($Smoke) {
-        & $node $runner $executable --smoke
+    if ($isolated) {
+        & $node $runner $executable --smoke $SmokeLocale
         exit $LASTEXITCODE
     }
 
@@ -102,14 +104,14 @@ try {
     $wait = Wait-CodexExit
     if ($wait -eq 'cancelled') { exit 0 }
     if ($wait -eq 'timeout') {
-        Write-LaunchStatus '等待超时。请在 Codex 退出后重新打开浮光启动器。' -Failure
+        Write-LaunchStatus 'Timed out waiting for Codex to quit. Open Codex Prism again after Codex closes.' -Failure
         exit 2
     }
-    Write-LaunchStatus '正在由浮光启动 Codex。'
+    Write-LaunchStatus 'Opening Codex with Prism.'
     & $node $runner $executable $logPath
     $result = $LASTEXITCODE
-    if ($result -eq 0) { Write-LaunchStatus 'Codex 已退出。' }
-    else { Write-LaunchStatus "浮光运行结束，退出码 $result。" -Failure }
+    if ($result -eq 0) { Write-LaunchStatus 'Codex closed.' }
+    else { Write-LaunchStatus "Codex Prism exited with code $result." -Failure }
     exit $result
 } catch {
     Write-LaunchStatus $_.Exception.Message -Failure
