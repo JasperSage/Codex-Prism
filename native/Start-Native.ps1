@@ -1,6 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [switch]$Smoke,
+    [switch]$Shortcut,
     [ValidateRange(1, 600)][int]$WaitSeconds = 120
 )
 $ErrorActionPreference = 'Stop'
@@ -32,20 +33,29 @@ function Wait-CodexExit {
     do {
         $live = @(Get-CodexMainProcess)
         if ($live.Count -eq 0) {
-            if ($wasClear) { return $true }
+            if ($wasClear) { return 'ready' }
             $wasClear = $true
         } else {
             $wasClear = $false
             if (-not $waiting) {
                 $processIds = $live.ProcessId -join ', '
                 Write-LaunchStatus "正在等待 Codex 退出（PID $processIds，最多 $WaitSeconds 秒）。"
-                Write-Host '请保存当前工作，从 Codex 菜单正常退出。保持此窗口打开，浮光会自动重新打开 Codex。'
+                if ($Shortcut) {
+                    Add-Type -AssemblyName System.Windows.Forms
+                    $choice = [Windows.Forms.MessageBox]::Show(
+                        "请先保存工作。按确定后，从 Codex 菜单正常退出。浮光会等待 $WaitSeconds 秒并自动重开。",
+                        'Codex Prism', [Windows.Forms.MessageBoxButtons]::OKCancel, [Windows.Forms.MessageBoxIcon]::Information)
+                    if ($choice -eq [Windows.Forms.DialogResult]::Cancel) { return 'cancelled' }
+                    $timer.Restart()
+                } else {
+                    Write-Host '请保存当前工作，从 Codex 菜单正常退出。保持此窗口打开，浮光会自动重新打开 Codex。'
+                }
                 $waiting = $true
             }
         }
         Start-Sleep -Milliseconds 450
     } while ($timer.Elapsed.TotalSeconds -lt $WaitSeconds)
-    return $false
+    return 'timeout'
 }
 
 $created = $false
@@ -53,7 +63,10 @@ $mutex = $null
 try {
     if (-not $Smoke) {
         $mutex = [Threading.Mutex]::new($true, 'Local\TideglassNativePrism', [ref]$created)
-        if (-not $created) { throw '浮光启动器已在运行。请查看原来的启动器窗口。' }
+        if (-not $created) {
+            if ($Shortcut) { exit 0 }
+            throw '浮光启动器已在运行。请查看原来的启动器窗口。'
+        }
         $logDirectory = Join-Path $env:LOCALAPPDATA 'Tideglass'
         try {
             [void][IO.Directory]::CreateDirectory($logDirectory)
@@ -64,9 +77,13 @@ try {
         Write-LaunchStatus '浮光启动器已运行。'
     }
 
-    $package = Get-AppxPackage -Name OpenAI.Codex | Where-Object { $_.Architecture -eq 'X64' } | Select-Object -First 1
-    if (-not $package -or $package.PackageFullName -ne 'OpenAI.Codex_26.1120.5083.0_x64__2p2nqsd0c76g0') {
-        throw '此试用版支持 Microsoft Store 的 Windows x64 Codex 26.1120.5083.0。'
+    $compatibility = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'compatibility.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $packageFamily = '{0}_{1}' -f $compatibility.package, $compatibility.publisherId
+    $package = Get-AppxPackage -Name $compatibility.package | Where-Object {
+        $_.Architecture -eq 'X64' -and $_.PackageFamilyName -eq $packageFamily
+    } | Sort-Object Version -Descending | Select-Object -First 1
+    if (-not $package -or $package.Version.ToString() -notin $compatibility.versions) {
+        throw ('本版浮光支持 Microsoft Store 的 Windows x64 Codex {0}。' -f ($compatibility.versions -join '、'))
     }
     $executable = Join-Path $package.InstallLocation 'app\ChatGPT.exe'
     if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw '找不到原生 Codex 可执行文件。' }
@@ -82,7 +99,9 @@ try {
     }
 
     $sessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
-    if (-not (Wait-CodexExit)) {
+    $wait = Wait-CodexExit
+    if ($wait -eq 'cancelled') { exit 0 }
+    if ($wait -eq 'timeout') {
         Write-LaunchStatus '等待超时。请在 Codex 退出后重新打开浮光启动器。' -Failure
         exit 2
     }

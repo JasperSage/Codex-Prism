@@ -7,7 +7,9 @@ const { spawn } = require("node:child_process");
 const { StringDecoder } = require("node:string_decoder");
 const { setTimeout: wait } = require("node:timers/promises");
 
-const SUPPORTED_PACKAGE = "OpenAI.Codex_26.1120.5083.0_x64__2p2nqsd0c76g0";
+const compatibility = require("./compatibility.json");
+const supportedPackages = new Set(compatibility.versions.map((version) =>
+  (compatibility.package + "_" + version + "_x64__" + compatibility.publisherId).toLowerCase()));
 
 function connectPipe(child) {
   const requests = new Map();
@@ -79,9 +81,9 @@ function assertStoreExecutable(file) {
   const packageFolder = path.dirname(folder);
   if (path.basename(file).toLowerCase() !== "chatgpt.exe" ||
       path.basename(folder).toLowerCase() !== "app" ||
-      path.basename(packageFolder).toLowerCase() !== SUPPORTED_PACKAGE.toLowerCase() ||
+      !supportedPackages.has(path.basename(packageFolder).toLowerCase()) ||
       path.basename(path.dirname(packageFolder)).toLowerCase() !== "windowsapps") {
-    throw new Error("This build targets Microsoft Store Codex 26.1120.5083.0.");
+    throw new Error("Supported Microsoft Store Codex versions: " + compatibility.versions.join(", "));
   }
 }
 
@@ -135,4 +137,4 @@ function launchStoreApp(executable, { isolated = false } = {}) {
   };
 }
 
-module.exports = { connectPipe, launchStoreApp, SUPPORTED_PACKAGE };
+module.exports = { connectPipe, launchStoreApp };

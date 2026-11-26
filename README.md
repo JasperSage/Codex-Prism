@@ -2,21 +2,23 @@
 
 给 Windows 原生 Codex 加上棱镜光场、可拖拽的小鳐和本机会话用量。侧栏、输入框和会话仍在原生窗口里工作。
 
-[下载 Windows 试用包](https://github.com/JasperSage/Codex-Prism/releases) · [下载源码 ZIP](https://github.com/JasperSage/Codex-Prism/archive/refs/heads/main.zip) · [反馈问题](https://github.com/JasperSage/Codex-Prism/issues) · [MIT License](LICENSE)
+[下载 Windows 安装包](https://github.com/JasperSage/Codex-Prism/releases) · [反馈问题](https://github.com/JasperSage/Codex-Prism/issues) · [参与开发](CONTRIBUTING.md) · [MIT License](LICENSE)
 
 ![暗色工作区、小鳐用量面板和输入框底部读数](docs/images/usage.png)
 
 *预览使用演示会话和示例数值。运行时读取你手动开启统计的本机会话。*
 
-## 一键上手
+## 安装一次，之后从图标打开
 
-**适用版本**为 Windows x64 上的 Microsoft Store Codex `26.1120.5083.0`。浮光优先使用 Codex 自带的 Node 运行时，跑这版通常无需安装 Node.js、npm 或 Git。
+**适用环境**为 Windows x64 和 Microsoft Store 版 Codex。已验证的版本为 `26.1120.5083.0` 和 `26.1120.6357.0`。浮光安装在当前用户目录，使用 Windows 自带的 .NET Framework 和 Codex 自带的 Node 运行时。
 
-1. 从 [Releases](https://github.com/JasperSage/Codex-Prism/releases) 下载 `Codex-Prism-Windows-x64.zip` 并完整解压。源码 ZIP 也有同一个启动入口。
-2. 在资源管理器双击解压目录里的 **Start-Native-Prism.cmd**。如果 Codex 已开着，先结束任务，再从 Codex 菜单正常退出。CMD 会等最多两分钟，然后自动重开 Codex。
-3. 等 CMD 显示 **浮光皮肤已挂载**，使用它打开的窗口。下次想用浮光，仍从这个 CMD 打开。控制台可以最小化。
+1. 从 [Releases](https://github.com/JasperSage/Codex-Prism/releases) 下载 `Codex-Prism-Windows-x64.zip` 并完整解压。也可以下载 [源码 ZIP](https://github.com/JasperSage/Codex-Prism/archive/refs/heads/main.zip)。
+2. 双击解压目录里的 **Install-Codex-Prism.cmd**。看到安装完成后，可关闭安装窗口。
+3. 双击桌面上的 **Codex Prism**，也可以在开始菜单搜索同名应用。桌面启动器会静默打开带浮光的原生 Codex。如果普通 Codex 已经开着，按提示保存工作并从 Codex 菜单退出，浮光会跟着重开。
 
 如果 Windows 因下载标记阻止运行 PowerShell 文件，可以先检查来源和源码。确认信任这个包后，在 ZIP 的 **属性 → 解除锁定** 中解除该文件的下载标记，再重新解压。
+
+想先试用，可以双击解压目录里的 `Start-Native-Prism.cmd`。这个入口会在控制台显示启动进度。
 
 ## 光效怎么调
 
@@ -54,23 +56,25 @@
 
 ## 更新、恢复与排查
 
-- **更新浮光**　解压新版到新目录，结束当前任务后，从新版 CMD 启动。
-- **恢复原生外观**　从 Codex 菜单退出，再用日常快捷方式启动。便携目录可以按需移除。
-- **界面没变化**　检查打开的是 CMD 自动启动的窗口，查看控制台和 `%LOCALAPPDATA%\Tideglass\native-launch.log` 的末尾。如果 Codex 刚自动更新，先核对支持版本。
+- **更新浮光**　正常退出浮光启动的 Codex，再用新版的 `Install-Codex-Prism.cmd` 更新。桌面和开始菜单仍使用同一个入口。
+- **切回原生外观**　从 Codex 菜单退出，再用原版 Codex 图标启动。
+- **卸载浮光**　正常退出浮光启动的 Codex，在开始菜单打开 **Uninstall Codex Prism**。卸载程序会移除 `%LOCALAPPDATA%\CodexPrism` 中的浮光程序和它创建的快捷方式。可选的任务状态 Hook 在 Codex 的插件页面管理。
+- **直接打开 `ChatGPT.exe` 会怎样**　原版 exe 和原版图标会启动普通 Codex。外观覆盖需要在启动时建立本地调试管道，日常用桌面 **Codex Prism** 图标即可。
+- **界面没变化**　检查是否从 **Codex Prism** 图标打开，查看 `%LOCALAPPDATA%\Tideglass\native-launch.log` 的末尾。如果 Codex 刚自动更新，可对照 [已验证版本](native/compatibility.json)。
 - **图表还是空白**　确认已开启统计并打开一条有本机日志的会话。至少结束一轮完整任务后，图表才有该轮耗时。
 
 ## 源码与验证
 
-浮光用应用启动时继承的本地调试管道加载自己的样式和控件。它沿用签名的应用安装与账号环境，皮肤随启动器连接生效。调试管道无需开放 TCP 端口。
+浮光用应用启动时继承的本地调试管道加载自己的样式和控件。桌面启动器沿用签名的 Codex 安装与现有账号。安装和更新在当前 Windows 用户目录内完成。
 
 | 路径 | 内容 |
 | --- | --- |
-| [native](native) | 启动器、棱镜光场、小鳐界面和用量读取 |
+| [native](native) | 桌面安装与启动、棱镜光场、小鳐界面和用量读取 |
 | [plugins/tideglass-activity](plugins/tideglass-activity) | 可选的本机任务状态 Hook |
 | [renderer-probe](renderer-probe) | 隔离验证和 README 预览的演示页面 |
 | [test](test) | 用量日志读取测试 |
 
-Windows PowerShell 可用 `native\Start-Native.ps1 -Smoke` 验证安装版本、原生皮肤加载、刷新和撤回。开发者可执行 `node --test test/usage.test.cjs` 检查用量解析。想重拍预览图，可执行 `node renderer-probe/preview.cjs <Chrome或Edge可执行文件> docs/images`。
+欢迎提交本机兼容性、无障碍和棱镜效果的改进。贡献指南包含调试入口、本机测试和提交 PR 的步骤。 [贡献指南](CONTRIBUTING.md)
 
 ## 致谢
 
