@@ -19,6 +19,7 @@ const sharedFiles = [
   "native/optics.cjs", "native/renderer.cjs", "native/skin.css", "native/usage.cjs", "native/usage-view.cjs",
   ".agents/plugins/marketplace.json", "plugins/tideglass-activity",
 ];
+const iconFile = "AppIcon.icns";
 
 function run(command, args) {
   execFileSync(command, args, { stdio: "inherit" });
@@ -59,6 +60,7 @@ function appInfo(version, release) {
   <key>CFBundleExecutable</key><string>Codex Prism</string>
   <key>CFBundleName</key><string>Codex Prism</string>
   <key>CFBundleDisplayName</key><string>Codex Prism</string>
+  <key>CFBundleIconFile</key><string>${iconFile}</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${version.split("-")[0]}</string>
   <key>CFBundleVersion</key><string>${version.split("-")[0]}</string>
@@ -92,6 +94,7 @@ function build({ output, version, release }) {
     for (const name of sharedFiles) {
       fs.cpSync(path.join(root, name), path.join(resources, name), { recursive: true });
     }
+    fs.copyFileSync(path.join(root, "native/macos", iconFile), path.join(resources, iconFile));
     const hookConfig = path.join(resources, "plugins/tideglass-activity/hooks/hooks.json");
     const config = JSON.parse(fs.readFileSync(hookConfig, "utf8"));
     // The host receives this absolute path from Prism, including launches from Finder.

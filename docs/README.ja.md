@@ -22,7 +22,7 @@ Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility
 
 ## macOS プレビュー
 
-macOS のプレビュー版はソースコードからビルドできます。Finder からの起動は、互換性一覧にある Apple Silicon 版 Codex に対応しています。[macOS プレビューの手順（英語）](USER-GUIDE.md#macos-preview) · [互換性一覧](../native/compatibility.json)
+macOS のプレビュー版はソースコードからビルドできます。Finder からの起動は、互換性一覧にある Apple Silicon 版 Codex に対応しています。[macOS プレビューの手順（英語）](USER-GUIDE.md#macos-preview) · [GitHub のプレビューパッケージ（英語）](USER-GUIDE.md#preview-builds-on-github) · [互換性一覧](../native/compatibility.json)
 
 ## 表示言語
 

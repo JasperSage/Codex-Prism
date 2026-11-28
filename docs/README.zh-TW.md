@@ -22,7 +22,7 @@
 
 ## macOS 預覽
 
-macOS 預覽版可從原始碼建置。Finder 啟動適用於相容清單中列出的 Apple Silicon Codex 版本。[macOS 預覽說明（英文）](USER-GUIDE.md#macos-preview) · [相容清單](../native/compatibility.json)
+macOS 預覽版可從原始碼建置。Finder 啟動適用於相容清單中列出的 Apple Silicon Codex 版本。[macOS 預覽說明（英文）](USER-GUIDE.md#macos-preview) · [GitHub 預覽包（英文）](USER-GUIDE.md#preview-builds-on-github) · [相容清單](../native/compatibility.json)
 
 ## 介面語言
 

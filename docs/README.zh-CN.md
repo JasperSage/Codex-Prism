@@ -2,10 +2,11 @@
 
 [English](USER-GUIDE.md) · 简体中文 · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-浮光在桌面 Codex 窗口里提供棱镜光场、可拖拽的小鳐和可选的本机会话用量。Windows 版从发布页安装，macOS 版可从源码构建本地预览。[发布页](https://github.com/JasperSage/Codex-Prism/releases) · [兼容清单](../native/compatibility.json)
+浮光在桌面 Codex 窗口里提供棱镜光场、可拖拽的小鳐和可选的本机会话用量。Windows 稳定版从发布页安装，macOS 预览版可在本机从源码构建。[发布页](https://github.com/JasperSage/Codex-Prism/releases) · [兼容清单](../native/compatibility.json)
 
 - [Windows 安装](#windows-安装)
 - [macOS 预览](#macos-预览)
+- [GitHub 预览包](#github-预览包)
 - [小鳐和光效](#小鳐和光效)
 - [本机会话用量](#本机会话用量)
 - [任务状态](#任务状态)
@@ -24,17 +25,31 @@
 
 ## macOS 预览
 
-当前 Finder 预览入口对应 Apple Silicon 上的官方 Codex **26.1120.50957（30866）**。Universal 包包含 arm64 和 x86_64，Intel 的 Codex 构建在完成原生验收后加入兼容清单。构建目标为 macOS 14 或更新版本。[兼容清单](../native/compatibility.json)
+本机试用需要 Apple Silicon Mac 和官方 Codex **26.1120.50957（30866）**。应用通常安装为 `/Applications/ChatGPT.app`。Universal 包包含 arm64 和 x86_64，Intel 的 Codex 构建在完成原生验收后加入兼容清单。构建目标为 macOS 14 或更新版本。[兼容清单](../native/compatibility.json)
 
-1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，检出包含此手册的源码。在仓库根目录运行 `node scripts/build-macos.cjs`。
-2. 打开 `dist/Codex-Prism-macOS-universal-preview.dmg`，把 **Codex Prism** 拖进「应用程序」，再从 Finder 打开。应用已附带运行时。
-3. 若 Codex 正在运行，保存工作，选择 **Wait for Codex**，然后从 Codex 菜单退出。若启动器提示构建不兼容，可以选择 **Open Original Codex** 打开官方应用。
+1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，然后在终端中运行以下命令。
+
+   ```sh
+   git clone --branch macos-universal-preview --single-branch https://github.com/JasperSage/Codex-Prism.git
+   cd Codex-Prism
+   node scripts/build-macos.cjs
+   ```
+
+2. 打开 `dist/Codex-Prism-macOS-universal-preview.dmg`，把 **Codex Prism** 拖进「应用程序」，再打开它。应用已附带运行时。浮光预览包采用开发用即席签名，建议在构建它的 Mac 上试用。
+3. 若 Codex 正在运行，保存工作，选择 **Wait for Codex**，然后从 Codex 菜单退出。浮光会重新打开 Codex。进入工作区后，窗口中的小鳐就是浮光的入口。若启动器提示构建不兼容，可以选择 **Open Original Codex** 打开官方应用。
 
 构建、冒烟测试和正式包签名见[开发指南](../CONTRIBUTING.md#macos)。
 
+## GitHub 预览包
+
+登录 GitHub 后，打开与所需提交对应的 **Verify Prism** 运行记录，在页面底部的 **Artifacts** 下载预览包。每份下载包含对应的 ZIP 或 DMG，以及一份 `SHA256SUMS.txt`。[预览分支的运行记录](https://github.com/JasperSage/Codex-Prism/actions?query=branch%3Amacos-universal-preview)
+
+- **macos-universal-preview** 包含即席签名的 Universal DMG。可在解压目录运行 `shasum -a 256 -c SHA256SUMS.txt`。如下载后的包被 macOS 拦截，请按上方步骤在本机从源码构建。
+- **windows-x64-preview** 包含 Windows 预览 ZIP。用 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64-preview.zip` 核对校验值，再完整解压其中的安装 ZIP，按 Windows 安装步骤操作。
+
 ## 小鳐和光效
 
-单击小鳐打开面板。拖拽小鳐可移动位置，也可先聚焦，再用方向键移动。按住 Shift 可加大步幅。面板有焦点时，按 Esc 可以关闭并把焦点还给小鳐。
+单击小鳐打开面板。拖拽小鳐可移动位置，也可先聚焦，再用方向键移动。按住 Shift 可加大步幅。焦点在小鳐或面板内时，按 Esc 关闭面板，焦点回到小鳐。
 
 - 在**会话**页，从「当前会话提问」跳到消息。也可写下问题后选择**打开 Codex 草稿**，到 Codex 确认内容后再发送。
 - 在**用量**页，开启**本机会话统计**，查看当前会话的 Token 和每轮输出。
@@ -42,7 +57,7 @@
 
 「会话布局」选**光学工作台**时，窗口空间充足便会在侧边显示会话索引。你也可以选**经典布局**。用**暂停皮肤**暂时撤下覆盖层，再从小鳐面板选择**恢复皮肤**。
 
-macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻盈为默认，包含短时入场折光、拖拽回弹、面板过渡、任务状态光脉冲和新用量柱过渡。浮光遵循系统的「减少动态效果」设置。
+macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻盈为默认，包含短时入场折光、拖拽回弹、面板和页签过渡、任务状态光脉冲和新用量柱过渡。浮光遵循系统的「减少动态效果」设置。
 
 小鳐、会话索引、任务提示、图表和数字格式跟随 Codex 的显示语言。支持简体中文、繁体中文、英语、日语和韩语，其他语言使用英语。
 

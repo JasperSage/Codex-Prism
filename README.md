@@ -13,7 +13,8 @@ Codex Prism adds a refracted light field, a draggable companion named Ray, and o
 ## Get started
 
 - **Windows x64** uses the ZIP installer with a supported Microsoft Store build of Codex. [Windows installation](docs/USER-GUIDE.md#windows-installation)
-- **macOS** is a source-built preview. Finder launch is available for the Apple Silicon Codex build listed in the compatibility file. [macOS preview](docs/USER-GUIDE.md#macos-preview) · [Compatibility](native/compatibility.json)
+- **macOS** is in preview. Use a local build with the Apple Silicon Codex build listed in the compatibility file. [macOS installation](docs/USER-GUIDE.md#macos-preview) · [Compatibility](native/compatibility.json)
+- **Preview packages** for macOS and Windows are attached to verification runs. [Find and verify a preview package](docs/USER-GUIDE.md#preview-builds-on-github)
 
 ## Development
 

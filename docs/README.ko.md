@@ -22,7 +22,7 @@ Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatib
 
 ## macOS 미리 보기
 
-macOS 미리 보기 버전은 소스에서 빌드할 수 있습니다. Finder 실행은 호환 목록에 있는 Apple Silicon용 Codex 빌드에서 지원됩니다. [macOS 사용 안내(영어)](USER-GUIDE.md#macos-preview) · [호환 목록](../native/compatibility.json)
+macOS 미리 보기 버전은 소스에서 빌드할 수 있습니다. Finder 실행은 호환 목록에 있는 Apple Silicon용 Codex 빌드에서 지원됩니다. [macOS 사용 안내(영어)](USER-GUIDE.md#macos-preview) · [GitHub 미리 보기 패키지(영어)](USER-GUIDE.md#preview-builds-on-github) · [호환 목록](../native/compatibility.json)
 
 ## 표시 언어
 

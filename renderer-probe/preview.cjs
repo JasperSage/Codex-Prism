@@ -72,6 +72,14 @@ async function run(browserPath, outputDir, mac) {
     }
     const resize = (width, height, deviceScaleFactor = mac ? 2 : 1) =>
       cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
+    async function assertPanelAnchor() {
+      const anchor = await evaluate(`(() => {
+        const handle = s.querySelector('.handle').getBoundingClientRect();
+        const panel = s.querySelector('.panel');
+        return [parseFloat(getComputedStyle(panel).transformOrigin), handle.left + handle.width / 2 - panel.getBoundingClientRect().left];
+      })()`);
+      assert.ok(Math.abs(anchor[0] - anchor[1]) <= 1, "The panel animation should originate from Ray");
+    }
     async function capture(name) {
       if (!outputDir) return;
       assert.equal(await evaluate("document.documentElement.lang"), "en");
@@ -116,8 +124,13 @@ async function run(browserPath, outputDir, mac) {
     if (mac) {
       assert.equal(await evaluate("s.querySelector('.panel').getAnimations().length"), 1);
       await until("s.querySelector('.panel').getAnimations().length === 0");
-    }
-    await click("#tg-tab-usage");
+      await assertPanelAnchor();
+      assert.equal(await evaluate(`(() => {
+        s.querySelector('#tg-tab-usage').click();
+        return s.querySelector('#tg-view-usage').getAnimations().length;
+      })()`), 1);
+      await until("s.querySelector('#tg-view-usage').getAnimations().length === 0");
+    } else await click("#tg-tab-usage");
     await click(".usage-enabled");
     const request = await evaluate("a.usageRequest()");
     assert.equal(request.thread, thread);
@@ -186,6 +199,11 @@ async function run(browserPath, outputDir, mac) {
     }
     await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await until("s.querySelector('.preview-entry').disabled");
+    if (mac) {
+      await click("#tg-tab-chat");
+      assert.equal(await evaluate("s.querySelector('#tg-view-chat').getAnimations().length"), 0);
+      await click("#tg-tab-effects");
+    }
     await click(".toggle");
     await until("!a.state().enabled && !document.querySelector('[data-tg-chrome]')");
     await click(".toggle");
@@ -212,8 +230,22 @@ async function run(browserPath, outputDir, mac) {
     assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().left < " + (origin.left - 50)));
     if (mac) {
       assert.equal(await evaluate("a.state().motion"), "enhanced");
-      await evaluate("(() => {const handle = s.querySelector('.handle');handle.focus();for (let i=0;i<28;i++) handle.dispatchEvent(new KeyboardEvent('keydown',{ key:'ArrowUp', shiftKey:true }));})()");
+      await evaluate(`(() => {
+        const handle = s.querySelector('.handle');
+        for (const key of ['ArrowUp', 'ArrowLeft']) {
+          for (let i = 0; i < 28; i++) handle.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: true }));
+        }
+      })()`);
       assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().top >= document.querySelector('[data-app-shell-main-titlebar]').getBoundingClientRect().bottom + 7"));
+      assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().left <= 9"));
+      await click(".handle");
+      await until("s.querySelector('.panel').hasAttribute('data-below') && s.querySelector('.panel').getAnimations().length === 0");
+      await assertPanelAnchor();
+      await evaluate("s.querySelector('.handle').focus()");
+      for (const type of ["keyDown", "keyUp"]) {
+        await cmd("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      }
+      await until("s.querySelector('.panel').hidden && s.activeElement === s.querySelector('.handle')");
       await cmd("Page.removeScriptToEvaluateOnNewDocument", { identifier });
       await evaluate("a.destroy()");
       assert.ok(await evaluate("!a && !document.querySelector('#tideglass-native-companion, [data-tg-chrome], [data-tg-reserve]')"));
@@ -221,7 +253,7 @@ async function run(browserPath, outputDir, mac) {
       await until("document.readyState === 'complete' && !a");
     }
     console.log(mac
-      ? "Verified macOS layout, Retina, motion modes, animation cancellation, usage, focus, language, reload, and teardown."
+      ? "Verified macOS layout, Retina, panel motion and keyboard focus, animation cancellation, usage, language, reload, and teardown."
       : "Verified Windows renderer languages, previews, chart, token strip, opt-in, motion, drag, narrow layout, and reload.");
   } finally {
     server.close();

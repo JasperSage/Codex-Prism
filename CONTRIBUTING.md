@@ -23,6 +23,8 @@ node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chro
 
 The native smoke test uses a disposable Codex profile to check mounting, supported language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks interaction and layout with sample data. Run first install, update, and uninstall checks for changes to the installer.
 
+**Verify Prism** runs on pull requests and pushes to `main` or `macos-universal-preview`. On a Windows runner it builds the ZIP, installs it, updates it, and uninstalls it while checking the launcher and shortcuts. On Apple Silicon and Intel runners it tests the Chromium fixture and validates the Universal DMG and bundled runtime. Preview branch pushes attach the Windows ZIP and ad-hoc-signed Universal DMG with checksums. [Preview artifacts](docs/USER-GUIDE.md#preview-builds-on-github)
+
 ## macOS
 
 With Xcode and Node.js installed, build and test from the repository root.
@@ -51,7 +53,7 @@ The build produces an ad-hoc-signed Universal app and DMG in `dist`. Set `PRISM_
 
 For a local release build, set `PRISM_MAC_SIGN_IDENTITY` to the Developer ID Application identity and `PRISM_MAC_NOTARY_PROFILE` to an existing notarytool profile. Then run `node scripts/build-macos.cjs --release --version 0.4.0-beta.1`. Try the signed, stapled DMG from Finder in a clean environment.
 
-Tagging `v*` runs the verification matrix, builds both installers, and publishes the ZIP, DMG, and SHA-256 list together. A version suffix publishes as a prerelease. GitHub Actions uses the base64 PKCS#12 certificate and App Store Connect key secrets `PRISM_MAC_CERTIFICATE` and `PRISM_NOTARY_API_KEY`. Configure `PRISM_MAC_CERTIFICATE_PASSWORD` as a secret and the identity, key ID, and issuer as `PRISM_MAC_SIGN_IDENTITY`, `PRISM_NOTARY_KEY_ID`, and `PRISM_NOTARY_ISSUER` variables.
+Tagging `v*` runs the verification matrix and builds the signed Mac installer. Publishing uses the Windows ZIP from verification and adds the notarized DMG and a shared SHA-256 list. A version suffix publishes as a prerelease. GitHub Actions uses the base64 PKCS#12 certificate and App Store Connect key secrets `PRISM_MAC_CERTIFICATE` and `PRISM_NOTARY_API_KEY`. Configure `PRISM_MAC_CERTIFICATE_PASSWORD` as a secret and the identity, key ID, and issuer as `PRISM_MAC_SIGN_IDENTITY`, `PRISM_NOTARY_KEY_ID`, and `PRISM_NOTARY_ISSUER` variables.
 
 ## Translate and capture
 

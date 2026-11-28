@@ -2,10 +2,11 @@
 
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-Prism adds refracted light, a draggable companion named Ray, and optional local thread usage to desktop Codex. The Windows installer is available from Releases. The macOS preview is built from source. [Releases](https://github.com/JasperSage/Codex-Prism/releases) · [Compatibility](../native/compatibility.json)
+Prism adds refracted light, a draggable companion named Ray, and optional local thread usage to desktop Codex. The stable Windows installer is available from Releases. Build the macOS preview locally to try it. [Releases](https://github.com/JasperSage/Codex-Prism/releases) · [Compatibility](../native/compatibility.json)
 
 - [Windows installation](#windows-installation)
 - [macOS preview](#macos-preview)
+- [Preview builds on GitHub](#preview-builds-on-github)
 - [Ray and effects](#ray-and-effects)
 - [Local thread usage](#local-thread-usage)
 - [Task activity](#task-activity)
@@ -24,17 +25,31 @@ Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without inst
 
 ## macOS preview
 
-Finder launch in the current preview is enabled for official Codex **26.1120.50957 (30866)** on Apple Silicon. The Universal package contains arm64 and x86_64 slices. Compatible Intel Codex builds are added after native testing. The build targets macOS 14 or later. [Compatibility](../native/compatibility.json)
+To try the current preview, use an Apple Silicon Mac with official Codex **26.1120.50957 (30866)**, typically installed as `/Applications/ChatGPT.app`. The Universal package contains arm64 and x86_64 slices. Compatible Intel Codex builds are added after native testing. The build targets macOS 14 or later. [Compatibility](../native/compatibility.json)
 
-1. Install Xcode and Node.js 18 or later on a Mac. Check out the source that contains this guide and run `node scripts/build-macos.cjs` from the repository root.
-2. Open `dist/Codex-Prism-macOS-universal-preview.dmg`, drag **Codex Prism** to Applications, and open it from Finder. The app bundles its runtime.
-3. If Codex is running, save your work, choose **Wait for Codex**, and quit Codex from its menu. If Prism shows a compatibility message, choose **Open Original Codex** to open the official app.
+1. Install Xcode and Node.js 18 or later on the Mac, then run these commands in Terminal.
+
+   ```sh
+   git clone --branch macos-universal-preview --single-branch https://github.com/JasperSage/Codex-Prism.git
+   cd Codex-Prism
+   node scripts/build-macos.cjs
+   ```
+
+2. Open `dist/Codex-Prism-macOS-universal-preview.dmg`, drag **Codex Prism** to Applications, and open it. The app bundles its runtime. The preview uses ad-hoc signing and is intended for testing on the Mac that built it.
+3. If Codex is running, save your work, choose **Wait for Codex**, and quit Codex from its menu. Prism reopens Codex. Look for Ray when the workspace opens. If Prism shows a compatibility message, choose **Open Original Codex** to open the official app.
 
 For smoke tests and signed distribution builds, see the [macOS development guide](../CONTRIBUTING.md#macos).
 
+## Preview builds on GitHub
+
+Sign in to GitHub and open the **Verify Prism** run for the commit you want. Download a preview from **Artifacts** at the bottom of the run. Each download contains the installer and its `SHA256SUMS.txt`. [Preview branch runs](https://github.com/JasperSage/Codex-Prism/actions?query=branch%3Amacos-universal-preview)
+
+- **macos-universal-preview** contains the ad-hoc-signed Universal DMG. Run `shasum -a 256 -c SHA256SUMS.txt` in the extracted folder. If macOS blocks the downloaded app, use the local build steps above.
+- **windows-x64-preview** contains the Windows preview ZIP. Compare `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64-preview.zip` with the checksum, then fully extract the installer ZIP and follow the Windows installation steps.
+
 ## Ray and effects
 
-Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow keys. Hold Shift to move it farther per press. Press Esc with focus inside the panel to close it and return focus to Ray.
+Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow keys. Hold Shift to move it farther per press. Press Esc with focus on Ray or inside the panel to close the panel and return focus to Ray.
 
 - **Thread** jumps to a question in the open conversation. To start a new question, write it and select **Open as a Codex draft**, then review and send it in Codex.
 - **Usage** shows token counts and output by turn after you turn on **Local thread usage**.
@@ -42,7 +57,7 @@ Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow 
 
 Choose **Workbench** under **Thread layout** to see a side outline when there is room. **Pause skin** removes the visual overlay until you select **Resume skin**.
 
-The macOS preview offers **Gentle**, **Enhanced**, and **Still** under **Light motion**. Gentle is the default. It adds a short startup refraction and brief animations for drag release, panel changes, task state, and new chart bars. Prism follows the system's reduced-motion setting.
+The macOS preview offers **Gentle**, **Enhanced**, and **Still** under **Light motion**. Gentle is the default. It adds a short startup refraction and brief animations for drag release, panel opening and tab switches, task state, and new chart bars. Prism follows the system's reduced-motion setting.
 
 Ray, the outline, task messages, chart labels, and number formats follow the display language in Codex. English, Simplified Chinese, Traditional Chinese, Japanese, and Korean are available, with English as the fallback.
 

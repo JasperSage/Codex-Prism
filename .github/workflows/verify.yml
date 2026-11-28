@@ -2,7 +2,7 @@ name: Verify Prism
 
 on:
   push:
-    branches: [main]
+    branches: [main, macos-universal-preview]
   pull_request:
   workflow_call:
 
@@ -30,6 +30,63 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
+      - name: Package and verify Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PRISM_WINDOWS_ARCHIVE: ${{ github.ref == 'refs/heads/macos-universal-preview' && 'Codex-Prism-Windows-x64-preview.zip' || 'Codex-Prism-Windows-x64.zip' }}
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP $env:PRISM_WINDOWS_ARCHIVE
+          git archive --format=zip --prefix=Codex-Prism/ "--output=$zip" HEAD -- LICENSE README.md CONTRIBUTING.md docs native `
+            Start-Native-Prism.cmd Install-Codex-Prism.cmd .agents/plugins plugins/tideglass-activity ':(exclude)native/macos'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not build the Windows ZIP.' }
+
+          $expanded = Join-Path $env:RUNNER_TEMP 'prism-extracted'
+          Expand-Archive -LiteralPath $zip -DestinationPath $expanded
+          $installer = Join-Path $expanded 'Codex-Prism\native\Install-Native.ps1'
+          $installRoot = Join-Path $env:LOCALAPPDATA 'CodexPrism'
+          $entry = Join-Path $installRoot 'Codex Prism.exe'
+          $desktop = [Environment]::GetFolderPath('DesktopDirectory')
+          $programs = [Environment]::GetFolderPath('Programs')
+          $shortcuts = @(
+            (Join-Path $desktop 'Codex Prism.lnk')
+            (Join-Path $programs 'Codex Prism.lnk')
+            (Join-Path $programs 'Uninstall Codex Prism.lnk')
+          )
+          foreach ($operation in @('install', 'update')) {
+            & powershell.exe -NoProfile -NonInteractive -File $installer
+            if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $entry -PathType Leaf)) {
+              throw "Windows $operation failed."
+            }
+            foreach ($shortcut in $shortcuts) {
+              if (!(Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw "Shortcut missing after ${operation}: $shortcut" }
+            }
+          }
+          $uninstaller = Join-Path $installRoot 'native\Install-Native.ps1'
+          & powershell.exe -NoProfile -NonInteractive -File $uninstaller -Uninstall
+          if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath $installRoot)) { throw 'Windows uninstall failed.' }
+          foreach ($shortcut in $shortcuts) {
+            if (Test-Path -LiteralPath $shortcut) { throw "Shortcut left after uninstall: $shortcut" }
+          }
+
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') -Encoding ascii -Value "$hash  $env:PRISM_WINDOWS_ARCHIVE"
+      - name: Upload Windows preview
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/macos-universal-preview'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64-preview
+          path: |
+            ${{ runner.temp }}/Codex-Prism-Windows-x64-preview.zip
+            ${{ runner.temp }}/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Upload verified Windows release ZIP
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: ${{ runner.temp }}/Codex-Prism-Windows-x64.zip
+          if-no-files-found: error
       - name: Verify macOS renderer and bundled runtime
         if: runner.os == 'macOS'
         env:
@@ -38,3 +95,15 @@ jobs:
           node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos
           node scripts/build-macos.cjs --out "$RUNNER_TEMP/prism"
           "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/node" --jitless -e 'require("node:assert/strict").equal(process.arch, process.env.PRISM_EXPECTED_ARCH)'
+          cd "$RUNNER_TEMP/prism"
+          hdiutil verify Codex-Prism-macOS-universal-preview.dmg
+          shasum -a 256 Codex-Prism-macOS-universal-preview.dmg > SHA256SUMS.txt
+      - name: Upload Universal macOS preview
+        if: runner.os == 'macOS' && matrix.arch == 'arm64' && github.event_name == 'push' && github.ref == 'refs/heads/macos-universal-preview'
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-universal-preview
+          path: |
+            ${{ runner.temp }}/prism/Codex-Prism-macOS-universal-preview.dmg
+            ${{ runner.temp }}/prism/SHA256SUMS.txt
+          if-no-files-found: error

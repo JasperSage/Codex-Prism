@@ -96,8 +96,8 @@ button { color: inherit; cursor: pointer; }
 }
 
 .panel[data-below] { top: calc(100% + 9px); bottom: auto; }
-:host([data-tg-mac]) .panel { transform-origin: right bottom; }
-:host([data-tg-mac]) .panel[data-below] { transform-origin: right top; }
+:host([data-tg-mac]) .panel { transform-origin: var(--tg-panel-origin-x, right) bottom; }
+:host([data-tg-mac]) .panel[data-below] { transform-origin: var(--tg-panel-origin-x, right) top; }
 .panel-head { display: grid; grid-template-columns: 37px minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-bottom: 14px; }
 .panel-mark {
   width: 37px;

@@ -349,6 +349,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     const panelWidth = Math.min(384, innerWidth - 16);
     const left = clamp(position.x + width - panelWidth, 8, innerWidth - panelWidth - 8);
     panel.style.setProperty("--tg-panel-left", left - position.x + "px");
+    if (mac) panel.style.setProperty("--tg-panel-origin-x", position.x + width / 2 - left + "px");
     panel.toggleAttribute("data-below", openBelow);
     panel.style.setProperty("--tg-panel-space", Math.max(72, openBelow ? below : above) + "px");
   }
@@ -596,7 +597,15 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       const selected = item === tab;
       item.tabIndex = selected ? 0 : -1;
       item.setAttribute("aria-selected", String(selected));
-      shadow.getElementById(item.getAttribute("aria-controls")).hidden = !selected;
+      const view = shadow.getElementById(item.getAttribute("aria-controls"));
+      const wasHidden = view.hidden;
+      view.hidden = !selected;
+      if (!mac) continue;
+      if (!selected) stopAnimation(view);
+      else if (wasHidden && panelOpen && canAnimate()) {
+        animate(view, [{ opacity: .6, transform: "translateY(3px)" },
+          { opacity: 1, transform: "translateY(0)" }], 135);
+      }
     }
     panel.scrollTop = 0;
   }
@@ -651,6 +660,12 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     togglePanel(!panelOpen);
   });
   listen(handle, "keydown", (event) => {
+    if (event.key === "Escape" && panelOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      togglePanel(false);
+      return;
+    }
     const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (!delta || !position) return;
     event.preventDefault();
