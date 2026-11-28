@@ -9,14 +9,15 @@
 - 使用 `Start-Native-Prism.cmd` 啟動浮光並查看啟動記錄。
 - `Install-Codex-Prism.cmd` 會為目前的 Windows 使用者建立桌面和開始功能表捷徑。
 - [native/](../native) 包含視覺覆蓋、啟動器與用量讀取程式。選用的任務 Hook 位於 [plugins/tideglass-activity/](../plugins/tideglass-activity)。
-- 開發檢查使用 Node.js 18 以上版本。原生驗證還需要 Windows x64 和[支援的 Codex 版本](../native/compatibility.json)。
+- 開發檢查使用 Node.js 18 以上版本。原生驗證需要[支援的 Codex 版本](../native/compatibility.json)。
+- [macOS 建置與驗證（英文）](../CONTRIBUTING.md#macos)涵蓋 Universal 安裝包與發佈流程。
 
 ## 驗證修改
 
 在儲存庫根目錄執行相關檢查。
 
 ```powershell
-node --test test
+node --test
 .\native\Start-Native.ps1 -Smoke
 node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```

@@ -9,14 +9,15 @@
 - `Start-Native-Prism.cmd` で Prism を実行し、起動ログを確認できます。
 - `Install-Codex-Prism.cmd` は現在のユーザー用にデスクトップとスタートメニューのショートカットを作成します。
 - [native/](../native) にオーバーレイ、ランチャー、使用量の取得処理があります。オプションのタスクフックは [plugins/tideglass-activity/](../plugins/tideglass-activity) にあります。
-- 開発時のチェックには Node.js 18 以降を使用します。ネイティブ版の確認には Windows x64 と [対応する Codex](../native/compatibility.json) が必要です。
+- 開発時のチェックには Node.js 18 以降を使用します。ネイティブ版の確認には [対応する Codex](../native/compatibility.json) が必要です。
+- Universal パッケージのビルドと検証は [macOS 開発ガイド（英語）](../CONTRIBUTING.md#macos)を参照してください。
 
 ## 変更を確認する
 
 リポジトリのルートで、変更に応じたチェックを実行します。
 
 ```powershell
-node --test test
+node --test
 .\native\Start-Native.ps1 -Smoke
 node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```

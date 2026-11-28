@@ -1,8 +1,8 @@
 # Codex Prism
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · 日本語 · [한국어](README.ko.md)
+[English](USER-GUIDE.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · 日本語 · [한국어](README.ko.md)
 
-Windows のネイティブ版 Codex に、プリズムの光、ドラッグで動かせる相棒のレイ、オプションの使用量パネルを追加するアドオンです。
+デスクトップ版 Codex に、プリズムの光、ドラッグで動かせる相棒のレイ、オプションの使用量パネルを追加するアドオンです。
 
 [Windows 版をダウンロード](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
 
@@ -10,7 +10,7 @@ Windows のネイティブ版 Codex に、プリズムの光、ドラッグで�
 
 *英語のスクリーンショットは、デモ用のスレッドとサンプルデータを使っています。*
 
-## インストールして開く
+## Windows でインストールして開く
 
 Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility.json) が必要です。Prism は Windows の .NET Framework と Codex に付属の Node ランタイムを使用します。
 
@@ -19,6 +19,10 @@ Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility
 3. デスクトップまたはスタートメニューから **Codex Prism** を開きます。Codex が開いている場合は、作業を保存し、案内に従って Codex のメニューから終了してください。Prism がネイティブウィンドウを開き直します。
 
 インストール前に試す場合は `Start-Native-Prism.cmd` を実行すると、起動の進行状況がコンソールに表示されます。Windows がダウンロードしたスクリプトをブロックする場合は、配布元を確認してください。信頼できる ZIP の **プロパティ**でブロックを解除し、再度展開します。
+
+## macOS プレビュー
+
+macOS のプレビュー版はソースコードからビルドできます。Finder からの起動は、互換性一覧にある Apple Silicon 版 Codex に対応しています。[macOS プレビューの手順（英語）](USER-GUIDE.md#macos-preview) · [互換性一覧](../native/compatibility.json)
 
 ## 表示言語
 

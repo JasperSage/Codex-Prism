@@ -1,8 +1,8 @@
 # Codex Prism
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · 한국어
+[English](USER-GUIDE.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · 한국어
 
-Windows 네이티브 Codex에 프리즘 조명, 드래그할 수 있는 동반자 레이, 선택형 로컬 사용량 패널을 추가하는 애드온입니다.
+데스크톱 Codex에 프리즘 조명, 드래그할 수 있는 동반자 레이, 선택형 로컬 사용량 패널을 추가하는 애드온입니다.
 
 [Windows용 다운로드](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
 
@@ -10,7 +10,7 @@ Windows 네이티브 Codex에 프리즘 조명, 드래그할 수 있는 동반�
 
 *영어 스크린샷에는 데모 대화와 예시 데이터가 사용됩니다.*
 
-## 설치 및 실행
+## Windows 설치 및 실행
 
 Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatibility.json)가 필요합니다. Prism은 Windows의 .NET Framework와 Codex에 포함된 Node 런타임을 사용합니다.
 
@@ -19,6 +19,10 @@ Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatib
 3. 바탕 화면 또는 시작 메뉴의 **Codex Prism**을 엽니다. Codex가 실행 중이라면 작업을 저장하고 안내에 따라 Codex 메뉴에서 종료하세요. Prism이 네이티브 창을 다시 엽니다.
 
 설치 전에 사용해 보려면 `Start-Native-Prism.cmd`를 실행하세요. 콘솔에서 시작 과정을 확인할 수 있습니다. Windows가 다운로드한 PowerShell 스크립트를 차단하는 경우 먼저 배포처를 확인하세요. 신뢰하는 ZIP의 **속성 → 차단 해제**를 선택한 뒤 압축을 다시 풉니다.
+
+## macOS 미리 보기
+
+macOS 미리 보기 버전은 소스에서 빌드할 수 있습니다. Finder 실행은 호환 목록에 있는 Apple Silicon용 Codex 빌드에서 지원됩니다. [macOS 사용 안내(영어)](USER-GUIDE.md#macos-preview) · [호환 목록](../native/compatibility.json)
 
 ## 표시 언어
 

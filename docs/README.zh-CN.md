@@ -1,63 +1,83 @@
-# Codex Prism · 浮光
+# Codex Prism 浮光使用手册
 
-[English](../README.md) · 简体中文 · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[English](USER-GUIDE.md) · 简体中文 · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-浮光是 Windows 原生 Codex 的视觉扩展，提供棱镜光场、可拖拽的小鳐和可选的本机会话用量。
+浮光在桌面 Codex 窗口里提供棱镜光场、可拖拽的小鳐和可选的本机会话用量。Windows 版从发布页安装，macOS 版可从源码构建本地预览。[发布页](https://github.com/JasperSage/Codex-Prism/releases) · [兼容清单](../native/compatibility.json)
 
-[下载 Windows 安装包](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [反馈问题](https://github.com/JasperSage/Codex-Prism/issues) · [参与开发](CONTRIBUTING.zh-CN.md)
+- [Windows 安装](#windows-安装)
+- [macOS 预览](#macos-预览)
+- [小鳐和光效](#小鳐和光效)
+- [本机会话用量](#本机会话用量)
+- [任务状态](#任务状态)
+- [更新、恢复和卸载](#更新恢复和卸载)
+- [故障排查](#故障排查)
 
-![暗色工作区、小鳐用量面板和输入框下方的 Token 读数](images/usage.png)
+## Windows 安装
 
-*英文截图使用演示会话和示例数据。*
+需要 Windows x64 和兼容的 Microsoft Store 版 Codex。启动器使用 Windows 的 .NET Framework，优先使用 Codex 随附的 Node 运行时。[支持的 Codex 版本](../native/compatibility.json)
 
-## 安装与启动
-
-需要 Windows x64 和[受支持的 Microsoft Store 版 Codex](../native/compatibility.json)。浮光使用 Windows 自带的 .NET Framework 和 Codex 附带的 Node 运行时。
-
-1. 下载并完整解压 Windows ZIP。也可以使用[源码 ZIP](https://github.com/JasperSage/Codex-Prism/archive/refs/heads/main.zip)中的同一个安装器。
+1. [下载 Windows 安装包](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip)并完整解压。发布页提供 SHA-256 时，可以用 PowerShell 的 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip` 核对。
 2. 双击解压目录里的 **Install-Codex-Prism.cmd**。
-3. 从桌面或开始菜单打开 **Codex Prism**。如果 Codex 已在运行，先保存工作，再按提示从 Codex 菜单退出。浮光会自动打开原生窗口。
+3. 从桌面或开始菜单打开 **Codex Prism**。若 Codex 正在运行，先保存工作，再按提示从 Codex 菜单退出。浮光会重新打开 Codex。
 
-想先试用，可双击 `Start-Native-Prism.cmd` 查看启动进度。如果 Windows 拦截下载的 PowerShell 脚本，请先核对来源。确认信任后，在 ZIP 的**属性 → 解除锁定**中解除下载标记，再重新解压。
+想试用时，可以从解压目录运行 `Start-Native-Prism.cmd`，在控制台查看启动进度。
 
-## 界面语言
+## macOS 预览
 
-浮光跟随 Codex 设置里的显示语言。Codex 应用新语言后，小鳐、会话索引、任务提示、图表和数字格式会一起更新。支持简体中文、繁体中文、英语、日语和韩语。其他语言使用英文。Windows 安装器、启动提示和可选插件的目录条目采用英文。
+当前 Finder 预览入口对应 Apple Silicon 上的官方 Codex **26.1120.50957（30866）**。Universal 包包含 arm64 和 x86_64，Intel 的 Codex 构建在完成原生验收后加入兼容清单。构建目标为 macOS 14 或更新版本。[兼容清单](../native/compatibility.json)
 
-## 光效与布局
+1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，检出包含此手册的源码。在仓库根目录运行 `node scripts/build-macos.cjs`。
+2. 打开 `dist/Codex-Prism-macOS-universal-preview.dmg`，把 **Codex Prism** 拖进「应用程序」，再从 Finder 打开。应用已附带运行时。
+3. 若 Codex 正在运行，保存工作，选择 **Wait for Codex**，然后从 Codex 菜单退出。若启动器提示构建不兼容，可以选择 **Open Original Codex** 打开官方应用。
 
-单击小鳐打开面板。可以拖动，也可以聚焦后按方向键移动。在**光效**页选择折射形态和光谱，分别调节光场强度与描边亮度，还可以预览启动动画。浮光遵守系统的减少动态效果设置。空间充足时，**光学工作台**会显示会话索引。选择**暂停皮肤**即可暂时撤下视觉覆盖。
+构建、冒烟测试和正式包签名见[开发指南](../CONTRIBUTING.md#macos)。
 
-![启动时的棱镜折射动画](images/startup.png)
+## 小鳐和光效
+
+单击小鳐打开面板。拖拽小鳐可移动位置，也可先聚焦，再用方向键移动。按住 Shift 可加大步幅。面板有焦点时，按 Esc 可以关闭并把焦点还给小鳐。
+
+- 在**会话**页，从「当前会话提问」跳到消息。也可写下问题后选择**打开 Codex 草稿**，到 Codex 确认内容后再发送。
+- 在**用量**页，开启**本机会话统计**，查看当前会话的 Token 和每轮输出。
+- 在**光效**页，选择折射形态或棱镜光谱，分别调整**光场强度**和**描边亮度**。可以开关启动折射动画，随时**预览动画**或**恢复默认**。
+
+「会话布局」选**光学工作台**时，窗口空间充足便会在侧边显示会话索引。你也可以选**经典布局**。用**暂停皮肤**暂时撤下覆盖层，再从小鳐面板选择**恢复皮肤**。
+
+macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻盈为默认，包含短时入场折光、拖拽回弹、面板过渡、任务状态光脉冲和新用量柱过渡。浮光遵循系统的「减少动态效果」设置。
+
+小鳐、会话索引、任务提示、图表和数字格式跟随 Codex 的显示语言。支持简体中文、繁体中文、英语、日语和韩语，其他语言使用英语。
 
 ![浅色工作区中的光效控件](images/effects.png)
 
-## 本机用量与任务状态
+*截图使用演示会话和示例数据。*
 
-打开本机会话，开启**小鳐 → 用量 → 本机会话统计**。紧凑读数会出现在输入框下方。单击**最近各轮的输出量**中的柱可查看最近最多 12 轮有完整数据的记录。
+## 本机会话用量
 
-| 读数 | 含义 |
-| --- | --- |
-| 会话累计 | Codex 记录的 Token 总量。缓存输入属于输入量。 |
-| 上下文占用 | 最近一次模型调用的 Token 数除以上下文上限。 |
-| 最近一轮平均 | 输出 Token 数除以整轮耗时，包含工具执行和等待。 |
+统计默认关闭。打开本机会话，从**小鳐 → 用量**开启**本机会话统计**。紧凑读数出现在输入框下方，点它可打开用量面板。
 
-统计默认关闭。开启后只从当前本机会话读取计数与耗时，并在内存中计算。缺少数据时会显示 **—** 或等待提示。
+- **会话累计**是 Codex 记录的 Token 总量，缓存输入包含在输入计数内。
+- **上下文占用**是最近一次模型调用使用的 Token 数除以上下文容量。
+- **最近一轮平均**是该轮输出 Token 数除以整轮耗时，计入工具执行和等待。
 
-在**会话**页可以定位提问，也可打开 Codex 草稿再确认发送。**接入任务状态**会打开可选的本地 Hook，让小鳐反映任务运行、结束、中断和等待确认的状态。
+「最近各轮的输出量」最多展示 12 轮有完整数据的记录。单击某根柱查看该轮的输出量和平均速率。未提供的读数显示为 **—**，会话数据尚未到达时显示等待提示。浮光从当前本机会话提取计数和时间，在内存中计算读数。
 
-## 更新、卸载和排查
+## 任务状态
 
-- **更新**　退出浮光打开的 Codex，再运行新版的 `Install-Codex-Prism.cmd`。快捷方式继续可用。
-- **恢复原生外观**　从 Codex 菜单退出，再用原版图标打开。
-- **卸载**　退出浮光后，从开始菜单运行 **Uninstall Codex Prism**。可选任务 Hook 在 Codex 的插件页面管理。
-- **启动问题**　查看 `%LOCALAPPDATA%\Tideglass\native-launch.log`。如果 Codex 刚更新，请对照[兼容清单](../native/compatibility.json)。
-- **图表为空**　确认在本机会话中启用了统计，并等待一轮具有完整耗时的任务结束。
+在**小鳐 → 会话**选择**接入任务状态**，按 Codex 的提示安装本地活动插件并审核 Hook。启用后，小鳐会显示本机任务运行、等待确认、完成和中断的状态。Hook 在用户目录里保存任务阶段、时间戳和散列标识。[Codex Hook 文档](https://learn.chatgpt.com/docs/hooks#plugin-bundled-hooks)
 
-## 源码与贡献
+## 更新、恢复和卸载
 
-浮光通过启动时继承的本地调试管道，把自己的界面加载到签名的 Codex 程序中。安装范围为当前 Windows 用户。详见[贡献指南](CONTRIBUTING.zh-CN.md)。
+- 在 **Windows** 上，更新前先退出 Codex，再运行新版的 `Install-Codex-Prism.cmd`。原快捷方式继续可用。要用原版外观，从 Codex 菜单退出后，通过原有 Codex 入口启动。卸载时退出浮光，再从开始菜单运行 **Uninstall Codex Prism**。
+- 在 **macOS** 上，更新前先退出浮光，再用新版应用替换「应用程序」里的浮光。要在当前 Codex 窗口恢复原版外观，从浮光的程序坞菜单选择**退出 Codex Prism**。卸载时退出浮光，再把 **Codex Prism.app** 移到废纸篓。
 
-光效、小鳐和用量面板受到 Antigravity 的 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) 启发。用量术语参考 [Codex App Server 文档](https://learn.chatgpt.com/docs/app-server)。
+在 Codex 插件页管理或移除可选的任务 Hook。
 
-[MIT 许可证](../LICENSE)
+## 故障排查
+
+- **Windows 阻止运行安装脚本。** 核对 ZIP 的发布来源和校验值。确认信任来源后，可以在原 ZIP 的**属性 → 解除锁定**中解除下载标记，再重新解压。
+- **窗口里没有小鳐。** 从 **Codex Prism** 启动，进入 Codex 工作区。若 Codex 刚更新，对照兼容清单，再查看启动日志。[兼容清单](../native/compatibility.json)
+- **用量或图表为空。** 确认当前打开的是本机会话，且已开启**本机会话统计**。等待一轮已有 Token 和耗时数据的任务完成。
+- **预览动画按钮不可用。** 恢复皮肤，选择支持动画的光场动效档。系统开启「减少动态效果」时，浮光使用静态呈现。
+- **小鳐一直显示任务状态尚未接入。** 在 Codex 插件页确认活动插件已启用，在设置的 Hook 页面完成审核，再运行一次本地任务。
+- **启动失败。** Windows 查看 `%LOCALAPPDATA%\Tideglass\native-launch.log`。macOS 查看 `~/Library/Logs/Codex Prism/native-launch.log`。反馈时附上操作系统、架构、Codex 构建号和相关日志，先移除私密内容。[反馈问题](https://github.com/JasperSage/Codex-Prism/issues)
+
+[参与开发](CONTRIBUTING.zh-CN.md) · [MIT 许可证](../LICENSE)

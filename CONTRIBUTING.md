@@ -9,19 +9,49 @@ Open an [issue](https://github.com/JasperSage/Codex-Prism/issues) to report a pr
 - `Start-Native-Prism.cmd` starts Prism and prints the startup log.
 - `Install-Codex-Prism.cmd` installs the desktop and Start menu launchers for the current user.
 - [native/](native) contains the overlay, launcher, and usage reader. The optional task hook lives in [plugins/tideglass-activity/](plugins/tideglass-activity).
-- Development checks use Node.js 18 or later. Native checks also require Windows x64 and a [supported Codex build](native/compatibility.json).
+- Development checks use Node.js 18 or later. Native checks require a [compatible Codex build](native/compatibility.json).
 
 ## Verify your changes
 
 Run the relevant checks from the repository root.
 
 ```powershell
-node --test test
+node --test
 .\native\Start-Native.ps1 -Smoke
 node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
 The native smoke test uses a disposable Codex profile to check mounting, supported language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks interaction and layout with sample data. Run first install, update, and uninstall checks for changes to the installer.
+
+## macOS
+
+With Xcode and Node.js installed, build and test from the repository root.
+
+```sh
+node --test
+node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos
+node scripts/build-macos.cjs
+"dist/Codex Prism.app/Contents/MacOS/Codex Prism" --probe
+"dist/Codex Prism.app/Contents/MacOS/Codex Prism" --smoke ja
+```
+
+The build produces an ad-hoc-signed Universal app and DMG in `dist`. Set `PRISM_NODE_CACHE` to reuse the two downloaded Node archives. The build checks both archive hashes and both architectures. The bundled runtime uses Node's interpreter for the launcher and the optional task hook.
+
+`--probe` checks the inherited pipe and top-level Codex page with a disposable profile. `--smoke` also requires a real composer. When prompted, sign in to the disposable instance and open a local Codex thread. Both checks accept `--codex-app "/path/to/ChatGPT.app"` to test another official build. Collect the build and OS version for each result.
+
+### Native acceptance before release
+
+- On real Apple Silicon and Intel Macs, record the Codex bundle version, native smoke result, and system version. Validate macOS 14 and the current supported OS for each architecture. The Chromium fixtures and Rosetta runtime checks cover separate parts of the release.
+- Exercise a fresh install, existing Codex instance and cancellation, local usage opt-in and thread switches, deep links, language changes, fullscreen, split and narrow windows, moving between displays, Finder upgrades, and uninstall.
+- Quit Prism with a Codex window open. Check that the overlay is gone, a reload keeps it gone, and Codex can continue the thread. The detached bridge keeps the inherited pipe alive until Codex quits.
+- On a 60 Hz display, compare the same 30-second input, scroll, and drag scenario with **Gentle** and **Pause skin**. The share of frame intervals longer than 25 ms may rise by at most five percentage points. After settling, confirm the optical field frame counter stays constant for ten seconds in an idle or background window. Verify Reduce Motion while effects are running.
+- Mark only native-verified builds as `verified` in the compatibility manifest. Do this for both architectures before tagging the Universal release. Verify Windows native startup and update on the supported Store builds.
+
+### Signing and distribution
+
+For a local release build, set `PRISM_MAC_SIGN_IDENTITY` to the Developer ID Application identity and `PRISM_MAC_NOTARY_PROFILE` to an existing notarytool profile. Then run `node scripts/build-macos.cjs --release --version 0.4.0-beta.1`. Try the signed, stapled DMG from Finder in a clean environment.
+
+Tagging `v*` runs the verification matrix, builds both installers, and publishes the ZIP, DMG, and SHA-256 list together. A version suffix publishes as a prerelease. GitHub Actions uses the base64 PKCS#12 certificate and App Store Connect key secrets `PRISM_MAC_CERTIFICATE` and `PRISM_NOTARY_API_KEY`. Configure `PRISM_MAC_CERTIFICATE_PASSWORD` as a secret and the identity, key ID, and issuer as `PRISM_MAC_SIGN_IDENTITY`, `PRISM_NOTARY_KEY_ID`, and `PRISM_NOTARY_ISSUER` variables.
 
 ## Translate and capture
 
@@ -29,4 +59,4 @@ The native smoke test uses a disposable Codex profile to check mounting, support
 - To add a language, register its dictionary in `native/i18n.cjs` and include it in `native/Install-Native.ps1`. Add a language case to the tests and a link to its translated docs.
 - Pass `docs/images` as the final argument to the preview command to regenerate the public screenshots. The demo thread and Prism UI in those images use English.
 
-For a pull request, explain the user-facing change and list the checks you ran. Include the Windows and Codex versions for compatibility reports. Review screenshots and logs for private details before attaching them. Contributions are distributed under the [MIT License](LICENSE).
+For a pull request, explain the user-facing change and list the checks you ran. Include the OS, architecture, and Codex versions for compatibility reports. Review screenshots and logs for private details before attaching them. Contributions are distributed under the [MIT License](LICENSE).

@@ -9,14 +9,15 @@
 - `Start-Native-Prism.cmd`는 Prism을 실행하고 시작 로그를 표시합니다.
 - `Install-Codex-Prism.cmd`는 현재 Windows 사용자의 바탕 화면과 시작 메뉴에 바로 가기를 설치합니다.
 - [native/](../native)에는 오버레이, 실행기, 사용량 읽기 코드가 있습니다. 선택형 작업 훅은 [plugins/tideglass-activity/](../plugins/tideglass-activity)에 있습니다.
-- 개발 검사에는 Node.js 18 이상을 사용합니다. 네이티브 검사에는 Windows x64와 [지원되는 Codex 빌드](../native/compatibility.json)가 필요합니다.
+- 개발 검사에는 Node.js 18 이상을 사용합니다. 네이티브 검사에는 [지원되는 Codex 빌드](../native/compatibility.json)가 필요합니다.
+- Universal 패키지 빌드와 검증은 [macOS 개발 안내(영어)](../CONTRIBUTING.md#macos)를 참고하세요.
 
 ## 변경 사항 검증
 
 저장소의 루트에서 변경과 관련된 검사를 실행합니다.
 
 ```powershell
-node --test test
+node --test
 .\native\Start-Native.ps1 -Smoke
 node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```

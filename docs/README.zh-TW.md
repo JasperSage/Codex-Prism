@@ -1,8 +1,8 @@
 # Codex Prism · 浮光
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md) · [한국어](README.ko.md)
+[English](USER-GUIDE.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-浮光為 Windows 原生 Codex 加上稜鏡光場、可拖曳的小鰩，以及可選用的本機對話用量面板。
+浮光為桌面版 Codex 加上稜鏡光場、可拖曳的小鰩，以及可選用的本機對話用量面板。
 
 [下載 Windows 安裝包](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
 
@@ -10,7 +10,7 @@
 
 *英文畫面使用示範對話與範例資料。*
 
-## 安裝與啟動
+## Windows 安裝與啟動
 
 需要 Windows x64 和[支援的 Microsoft Store 版 Codex](../native/compatibility.json)。浮光使用 Windows 隨附的 .NET Framework 和 Codex 隨附的 Node 執行環境。
 
@@ -19,6 +19,10 @@
 3. 從桌面或開始功能表開啟 **Codex Prism**。如果 Codex 已在執行，請先儲存工作，再依提示從 Codex 選單結束程式。浮光會重新開啟原生視窗。
 
 想先試用，可執行 `Start-Native-Prism.cmd` 查看啟動進度。如果 Windows 封鎖下載的 PowerShell 指令碼，請先確認來源。確定信任後，到 ZIP 的**內容 → 解除封鎖**，再重新解壓縮。
+
+## macOS 預覽
+
+macOS 預覽版可從原始碼建置。Finder 啟動適用於相容清單中列出的 Apple Silicon Codex 版本。[macOS 預覽說明（英文）](USER-GUIDE.md#macos-preview) · [相容清單](../native/compatibility.json)
 
 ## 介面語言
 
