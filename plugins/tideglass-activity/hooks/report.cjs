@@ -3,6 +3,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const activityDirectory = require("./activity-directory.cjs");
 
 const phases = new Map([
   ["UserPromptSubmit", "working"],
@@ -40,9 +41,8 @@ function pruneActivity(directory, now) {
 }
 
 async function report() {
-  const local = process.env.LOCALAPPDATA;
-  if (!local && !process.env.TIDEGLASS_ACTIVITY_DIR) return;
-  const directory = process.env.TIDEGLASS_ACTIVITY_DIR || path.join(local, "Tideglass", "activity");
+  const directory = activityDirectory();
+  if (!directory) return;
   let size = 0;
   const chunks = [];
   for await (const chunk of process.stdin) {
@@ -64,10 +64,10 @@ async function report() {
   if (message.hook_event_name === "PostToolUse" && previous?.turn === turn &&
       (previous.phase === "stopped" || previous.phase === "interrupted")) return;
 
-  fs.mkdirSync(directory, { recursive: true });
+  fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
   const temporary = file + "." + process.pid + "." + crypto.randomBytes(4).toString("hex") + ".tmp";
   try {
-    fs.writeFileSync(temporary, JSON.stringify({ phase, turn, at: now }), { flag: "wx" });
+    fs.writeFileSync(temporary, JSON.stringify({ phase, turn, at: now }), { flag: "wx", mode: 0o600 });
     fs.renameSync(temporary, file);
   } finally {
     try { fs.unlinkSync(temporary); } catch {}

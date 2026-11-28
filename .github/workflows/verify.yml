@@ -1,0 +1,40 @@
+name: Verify Prism
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} / ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64 }
+          - { os: macos-26, arch: arm64 }
+          - { os: macos-26-intel, arch: x64 }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --test
+      - name: Verify Windows renderer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
+      - name: Verify macOS renderer and bundled runtime
+        if: runner.os == 'macOS'
+        env:
+          PRISM_EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos
+          node scripts/build-macos.cjs --out "$RUNNER_TEMP/prism"
+          "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/node" --jitless -e 'require("node:assert/strict").equal(process.arch, process.env.PRISM_EXPECTED_ARCH)'

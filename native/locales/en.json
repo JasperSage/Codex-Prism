@@ -55,6 +55,8 @@
   "effects.classic": "Classic",
   "effects.motion": "Light motion",
   "effects.live": "Animated",
+  "effects.gentle": "Gentle",
+  "effects.enhanced": "Enhanced",
   "effects.still": "Still",
   "effects.strength": "Beam intensity",
   "effects.rim": "Rim brightness",

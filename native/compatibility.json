@@ -1,5 +1,14 @@
 {
   "package": "OpenAI.Codex",
   "publisherId": "2p2nqsd0c76g0",
-  "versions": ["26.1120.5083.0", "26.1120.6357.0"]
+  "versions": ["26.1120.5083.0", "26.1120.6357.0"],
+  "macOS": {
+    "bundleId": "com.openai.codex",
+    "teamId": "2DC432GLL2",
+    "minimumSystemVersion": "14.0",
+    "builds": {
+      "arm64": [{ "version": "26.1120.50957", "build": "30866", "verified": false }],
+      "x64": []
+    }
+  }
 }

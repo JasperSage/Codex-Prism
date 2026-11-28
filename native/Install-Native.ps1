@@ -36,6 +36,7 @@ $files = @(
     '.agents\plugins\marketplace.json'
     'plugins\tideglass-activity\.codex-plugin\plugin.json'
     'plugins\tideglass-activity\hooks\hooks.json'
+    'plugins\tideglass-activity\hooks\activity-directory.cjs'
     'plugins\tideglass-activity\hooks\report.cjs'
 )
 $managedFiles = @($launcherName) + $files + @($markerName)

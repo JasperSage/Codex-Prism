@@ -1,9 +1,11 @@
 "use strict";
 
-function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId = "", fixture = false, smoke = false }, createOpticalField, createUsageView, createLocalizer) {
-  if (window.top !== window || (!fixture && location.protocol !== "app:")) return;
+function installRenderer({ skin, companionCss, companionHtml, catalogs, platform, launchId = "", fixture = false, smoke = false }, createOpticalField, createUsageView, createLocalizer) {
+  if (window.top !== window || (!fixture &&
+      (location.protocol !== "app:" || location.hostname !== "-" || location.pathname !== "/index.html"))) return;
   if (globalThis.__tideglassNative) return;
 
+  const mac = platform === "darwin";
   let root;
   const i18n = createLocalizer(catalogs);
   const lifecycle = new AbortController();
@@ -16,11 +18,12 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
 
   const chrome = document.createElement("div");
   chrome.setAttribute("data-tg-chrome", "");
+  chrome.toggleAttribute("data-tg-mac", mac);
   chrome.setAttribute("aria-hidden", "true");
   const field = document.createElement("canvas");
   field.setAttribute("data-tg-field", "");
   field.hidden = true;
-  const optics = createOpticalField(field);
+  const optics = createOpticalField(field, mac);
   const rim = document.createElement("div");
   rim.setAttribute("data-tg-rim", "");
   rim.hidden = true;
@@ -41,6 +44,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   dock.dir = "ltr";
   dock.id = "tideglass-native-companion";
   dock.setAttribute("data-tg-hidden", "");
+  dock.toggleAttribute("data-tg-mac", mac);
   const shadow = dock.attachShadow({ mode: "open" });
   shadow.adoptedStyleSheets = [sheets[1]];
   shadow.innerHTML = companionHtml;
@@ -48,8 +52,9 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   const handle = shadow.querySelector(".handle");
   const panel = shadow.querySelector(".panel");
   const tabs = [...panel.querySelectorAll('[role="tab"]')];
-  const renderUsage = createUsageView(shadow, readout, i18n);
+  const renderUsage = createUsageView(shadow, readout, i18n, mac ? animateBar : null);
   const phaseLabel = shadow.querySelector(".phase");
+  if (mac) phaseLabel.setAttribute("aria-live", "polite");
   const input = shadow.querySelector("textarea");
   const ask = shadow.querySelector(".primary");
   const status = shadow.querySelector(".status");
@@ -62,6 +67,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   studio.id = "tideglass-native-workbench";
   studio.setAttribute("data-tg-studio", "");
   studio.setAttribute("data-tg-hidden", "");
+  studio.toggleAttribute("data-tg-mac", mac);
   const studioShadow = studio.attachShadow({ mode: "open" });
   studioShadow.adoptedStyleSheets = [sheets[1]];
   studioShadow.innerHTML = '<section class="studio-card" data-i18n-aria-label="outline.title">' +
@@ -88,7 +94,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   const preferences = {
     tone: ["amber", "mint"].includes(stored.tone) ? stored.tone : defaults.tone,
     layout: stored.layout === "classic" ? "classic" : defaults.layout,
-    motion: stored.motion === "still" ? "still" : defaults.motion,
+    motion: stored.motion === "still" || (mac && stored.motion === "enhanced") ? stored.motion : defaults.motion,
     geometry: ["ribbon", "linear"].includes(stored.geometry) ? stored.geometry : defaults.geometry,
     strength: percent(stored.strength, defaults.strength),
     rim: percent(stored.rim, defaults.rim),
@@ -117,11 +123,16 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   let pointer;
   let wave;
   let entered = false;
+  let panelOpen = false;
+  let focused = document.hasFocus();
+  const animations = new Map();
   const composerSize = new ResizeObserver(queueRim);
   const layoutSize = new ResizeObserver(scheduleRefresh);
   const clamp = (v, a, b) => Math.max(a, Math.min(v, Math.max(a, b)));
   const listen = (element, event, handler, options = {}) => element.addEventListener(event, handler, { ...options, signal });
-  const allowMotion = () => preferences.motion === "live" && !media.matches;
+  const allowMotion = () => preferences.motion !== "still" && !media.matches;
+  const canAnimate = () => active && enabled && !document.hidden && allowMotion() && (!mac || focused);
+  const amplitude = () => preferences.motion === "enhanced" ? 1.5 : 1;
 
   function savePreferences() {
     try {
@@ -131,6 +142,16 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
 
   function renderPet(lift = 0, sparkle = 0) {
     if (!context) return;
+    if (mac) {
+      const ratio = Math.min(3, window.devicePixelRatio || 1);
+      const width = Math.round(112 * ratio);
+      const height = Math.round(90 * ratio);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      context.setTransform(width / 112, 0, 0, height / 90, 0, 0);
+    }
     const warm = preferences.tone === "amber";
     context.clearRect(0, 0, 112, 90);
     context.save();
@@ -188,8 +209,55 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
     context.restore();
   }
 
+  function stopAnimation(element) {
+    const current = animations.get(element);
+    if (!current) return;
+    animations.delete(element);
+    current.animation.cancel();
+    current.settle?.();
+  }
+
+  function animate(element, frames, duration, settle) {
+    stopAnimation(element);
+    const animation = element.animate(frames, { duration, easing: "cubic-bezier(.2,.7,.25,1)" });
+    animations.set(element, { animation, settle });
+    animation.addEventListener("finish", () => {
+      if (animations.get(element)?.animation !== animation) return;
+      animations.delete(element);
+      settle?.();
+    }, { once: true });
+  }
+
+  function stopMotion() {
+    wave?.cancel();
+    cancelAnimationFrame(petFrame);
+    petFrame = 0;
+    stopEntrance();
+    for (const element of animations.keys()) stopAnimation(element);
+  }
+
+  function animateBar(fill) {
+    if (!canAnimate() || !panelOpen || !shadow.getElementById("tg-view-usage")?.checkVisibility()) return;
+    for (const element of animations.keys()) {
+      if (!element.isConnected) stopAnimation(element);
+    }
+    animate(fill, [{ transform: "scaleY(.6)", opacity: .35 }, { transform: "scaleY(1)" }], 180);
+  }
+
   function playPulse() {
-    if (!active || !enabled || !allowMotion() || document.hidden) return;
+    if (!canAnimate()) return;
+    if (mac) {
+      const distance = 4 * amplitude();
+      const anchor = (composer || handle).getBoundingClientRect();
+      pulseLayer.style.setProperty("--tg-wave-x", anchor.left + anchor.width * .72 + "px");
+      pulseLayer.style.setProperty("--tg-wave-y", anchor.top + anchor.height * .55 + "px");
+      const tint = activity.phase === "attention" ? "#eab87e80" : activity.phase === "interrupted" ? "#e8878975" : "#8fe7c480";
+      pulseLayer.style.setProperty("--tg-wave-color", tint);
+      animate(pulseLayer, [{ opacity: .7, transform: "scale(.72)" }, { opacity: 0, transform: "scale(1.2)" }], 260);
+      animate(canvas, [{ transform: "translateY(0)" }, { transform: "translateY(-" + distance + "px)", offset: .4 },
+        { transform: "translateY(0)" }], 240);
+      return;
+    }
     if (composer?.isConnected) {
       const rect = composer.getBoundingClientRect();
       optics.ripple(rect.left + rect.width * .74, rect.top + 4, activity.phase === "attention" ? 1 : 3);
@@ -223,25 +291,26 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   }
 
   function playEntrance() {
-    if (!active || !enabled || !allowMotion() || document.hidden) return;
+    if (!canAnimate()) return;
     stopEntrance();
     intro.hidden = false;
-    const timing = { duration: 1180, easing: "cubic-bezier(.18,.72,.22,1)" };
+    const reach = mac ? amplitude() : 1;
+    const timing = { duration: mac ? 480 : 1180, easing: "cubic-bezier(.18,.72,.22,1)" };
     const blend = intro.animate([
-      { opacity: 0, transform: "scale(.97)" },
+      { opacity: 0, transform: "scale(" + (1 - .03 * reach) + ")" },
       { opacity: .73, transform: "scale(1)", offset: .25 },
       { opacity: .48, transform: "scale(1.022)", offset: .62 },
-      { opacity: 0, transform: "scale(1.035)" },
+      { opacity: 0, transform: "scale(" + (1 + .035 * reach) + ")" },
     ], timing);
     const [incident, crystal, rays] = intro.children;
-    incident.animate([{ transform: "scaleX(.12)" }, { transform: "scaleX(1)" }], { duration: 490, easing: timing.easing });
+    incident.animate([{ transform: "scaleX(.12)" }, { transform: "scaleX(1)" }], { duration: mac ? 200 : 490, easing: timing.easing });
     crystal.animate([{ opacity: 0 }, { opacity: 1, offset: .36 }, { opacity: .66 }], timing);
     rays.animate([{ transform: "scale(.10)", opacity: .1 }, { transform: "scale(1)", opacity: 1, offset: .53 }, { transform: "scale(1.18)", opacity: 0 }], timing);
     blend.addEventListener("finish", stopEntrance, { once: true });
   }
 
   function firstEntrance() {
-    if (entered || document.hidden) return;
+    if (entered || document.hidden || (mac && !focused)) return;
     entered = true;
     let played = false;
     if (launchId) {
@@ -264,10 +333,17 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
     if (dock.hasAttribute("data-tg-hidden")) return;
     const width = handle.offsetWidth || 134;
     const height = handle.offsetHeight || 46;
+    let top = 8;
+    if (mac) {
+      const title = document.querySelector("[data-app-shell-titlebar]") ||
+        surface?.querySelector(selectors.title);
+      top = Math.min(Math.max(44, (title?.getBoundingClientRect().bottom ?? 36) + 8), Math.max(8, innerHeight - height - 8));
+      chrome.style.setProperty("--tg-safe-top", top + "px");
+    }
     const p = next ?? { x: innerWidth - width - 23, y: innerHeight - height - 25 };
-    position = { x: clamp(p.x, 8, innerWidth - width - 8), y: clamp(p.y, 8, innerHeight - height - 8) };
+    position = { x: clamp(p.x, 8, innerWidth - width - 8), y: clamp(p.y, top, innerHeight - height - 8) };
     dock.style.transform = "translate(" + position.x + "px," + position.y + "px)";
-    const above = position.y - 17;
+    const above = position.y - 17 - (top - 8);
     const below = innerHeight - position.y - height - 17;
     const openBelow = above < 410 && below > above;
     const panelWidth = Math.min(384, innerWidth - 16);
@@ -302,7 +378,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
     rim.style.top = rect.top + "px";
     rim.style.width = rect.width + "px";
     rim.style.height = rect.height + "px";
-    if (!pointer || !allowMotion() || document.hidden) {
+    if (!pointer || !canAnimate()) {
       rim.style.setProperty("--tg-rim-power", String(.34 * preferences.rim / 100));
       return;
     }
@@ -375,9 +451,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
 
   function setUsage({ thread, revision, snapshot }) {
     if (!thread || thread !== usageRequest() || revision !== usageRevision) return;
+    const hadSnapshot = Boolean(usageSnapshot);
     usageThread = thread;
     usageSnapshot = snapshot;
-    renderUsage(usageEnabled, thread, snapshot);
+    renderUsage(usageEnabled, thread, snapshot, hadSnapshot);
   }
 
   function setMetricsAnchor(next) {
@@ -437,7 +514,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
         tone: preferences.tone,
         geometry: preferences.geometry,
         strength: preferences.strength / 100,
-        motion: allowMotion(),
+        motion: allowMotion() && (!mac || focused),
       });
       setMetricsAnchor(usageThread ? editor?.closest(selectors.composer) || null : null);
       placeStudio(scene, frame?.querySelector(selectors.conversation));
@@ -453,8 +530,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
     }
     if (active && !dock.isConnected) document.body.append(dock);
     dock.toggleAttribute("data-tg-hidden", !active);
-    if (before !== active && active) updatePosition(position);
-    if (!studio.hasAttribute("data-tg-hidden") || !panel.hidden) updateOutline();
+    if (active && (before !== active || mac)) updatePosition(position);
+    if (!studio.hasAttribute("data-tg-hidden") || panelOpen) updateOutline();
     queueRim();
   }
 
@@ -491,13 +568,27 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   }
 
   function togglePanel(open) {
-    panel.hidden = !open;
+    if (open === panelOpen) return;
+    stopAnimation(panel);
+    panelOpen = open;
     handle.setAttribute("aria-expanded", String(open));
+    if (mac) panel.inert = !open;
     if (open) {
+      panel.hidden = false;
       updateOutline();
       updatePosition(position);
-      playPulse();
-    } else panel.scrollTop = 0;
+      if (!mac) playPulse();
+    }
+    const settle = () => {
+      panel.hidden = !panelOpen;
+      if (!panelOpen) panel.scrollTop = 0;
+    };
+    if (mac && canAnimate()) {
+      const offset = (panel.hasAttribute("data-below") ? -6 : 6) * amplitude();
+      const tucked = { opacity: 0, transform: "translateY(" + offset + "px) scale(.98)" };
+      const shown = { opacity: 1, transform: "translateY(0) scale(1)" };
+      animate(panel, open ? [tucked, shown] : [shown, tucked], open ? 170 : 125, settle);
+    } else settle();
   }
 
   function activateTab(tab) {
@@ -526,6 +617,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
 
   listen(handle, "pointerdown", (event) => {
     if (event.button !== 0 || !position) return;
+    stopAnimation(handle);
     clickWasDrag = false;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, origin: { ...position } };
     handle.setPointerCapture(event.pointerId);
@@ -536,12 +628,19 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
     const dy = event.clientY - drag.y;
     if (!clickWasDrag && Math.hypot(dx, dy) < 5) return;
     clickWasDrag = true;
-    if (!panel.hidden) togglePanel(false);
+    if (panelOpen) togglePanel(false);
     updatePosition({ x: drag.origin.x + dx, y: drag.origin.y + dy });
   }, { capture: true, passive: true });
   const stopDrag = (event) => {
     if (drag?.id !== event.pointerId) return;
-    if (clickWasDrag) savePreferences();
+    if (clickWasDrag) {
+      savePreferences();
+      if (mac && event.type === "pointerup" && canAnimate()) {
+        const scale = 1 - .045 * amplitude();
+        animate(handle, [{ transform: "scale(" + scale + ")" }, { transform: "scale(1.015)", offset: .62 },
+          { transform: "scale(1)" }], 180);
+      }
+    }
     drag = null;
   };
   listen(window, "pointerup", stopDrag, { capture: true });
@@ -549,7 +648,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   listen(handle, "lostpointercapture", stopDrag);
   listen(handle, "click", (event) => {
     if (clickWasDrag && event.detail !== 0) { clickWasDrag = false; return; }
-    togglePanel(panel.hidden);
+    togglePanel(!panelOpen);
   });
   listen(handle, "keydown", (event) => {
     const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
@@ -590,6 +689,14 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   });
   listen(shadow.querySelector(".connect"), "click", (event) => { if (event.isTrusted) bridge("connect"); });
   const selects = { tone: ".spectrum", layout: ".layout", motion: ".motion", geometry: ".geometry" };
+  if (mac) {
+    const live = shadow.querySelector('.motion option[value="live"]');
+    live.dataset.i18n = "effects.gentle";
+    const enhanced = document.createElement("option");
+    enhanced.value = "enhanced";
+    enhanced.dataset.i18n = "effects.enhanced";
+    live.after(enhanced);
+  }
   const ranges = { strength: ".strength", rim: ".rim-strength" };
   const rangeLabels = { strength: ".strength-value", rim: ".rim-value" };
   const entranceControl = shadow.querySelector(".entrance-enabled");
@@ -610,9 +717,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
     updateControls();
     savePreferences();
     if (!allowMotion()) {
-      wave?.cancel();
-      cancelAnimationFrame(petFrame);
-      stopEntrance();
+      stopMotion();
+      if (mac) optics.suspend(true);
     }
     renderPet();
     scheduleRefresh();
@@ -644,6 +750,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   });
   listen(toggle, "click", () => {
     enabled = !enabled;
+    if (mac && !enabled) {
+      stopMotion();
+      optics.suspend();
+    }
     updateToggleLabel();
     scheduleRefresh();
   });
@@ -651,7 +761,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   listen(window, "pointermove", (event) => {
     pointer = { x: event.clientX, y: event.clientY };
     if (active && enabled) {
-      optics.point(pointer.x, pointer.y);
+      if (canAnimate()) optics.point(pointer.x, pointer.y);
       queueRim();
     }
   }, { passive: true });
@@ -660,18 +770,37 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   }, { passive: true });
   listen(window, "resize", () => { updatePosition(position); scheduleRefresh(); });
   listen(window, "blur", () => {
+    focused = false;
     if (drag) stopDrag({ pointerId: drag.id });
     pointer = null;
-    optics.suspend(true);
+    if (mac) {
+      optics.suspend();
+      stopMotion();
+      scheduleRefresh();
+    } else optics.suspend(true);
     queueRim();
   });
+  if (mac) {
+    listen(window, "focus", () => { focused = true; scheduleRefresh(); });
+    if (window.visualViewport) {
+      listen(window.visualViewport, "resize", scheduleRefresh);
+    }
+    function watchResolution() {
+      const resolution = matchMedia("(resolution: " + window.devicePixelRatio + "dppx)");
+      listen(resolution, "change", () => {
+        renderPet();
+        scheduleRefresh();
+        watchResolution();
+      }, { once: true });
+    }
+    watchResolution();
+  }
   listen(systemPalette, "change", scheduleRefresh);
   listen(window, "languagechange", syncLanguage);
   listen(media, "change", () => {
     if (!allowMotion()) {
-      wave?.cancel();
-      cancelAnimationFrame(petFrame);
-      stopEntrance();
+      stopMotion();
+      if (mac) optics.suspend(true);
       renderPet();
     }
     scheduleRefresh();
@@ -682,10 +811,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
   listen(document, "visibilitychange", () => {
     if (document.hidden) {
       pointer = null;
-      wave?.cancel();
-      stopEntrance();
+      stopMotion();
       optics.surface(null, {});
-      cancelAnimationFrame(petFrame);
       renderPet();
     }
     scheduleRefresh();
@@ -758,16 +885,16 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, launchId
     setUsage,
     state() {
       return { ready, active, enabled, hasComposer: Boolean(composer), mounted: dock.isConnected,
-        phase: activity.phase, locale: i18n.locale, workbench: Boolean(reserved), optics: optics.state() };
+        phase: activity.phase, locale: i18n.locale, workbench: Boolean(reserved), optics: optics.state(),
+        motion: preferences.motion, animations: animations.size };
     },
     destroy() {
       lifecycle.abort();
       changes.disconnect();
       composerSize.disconnect();
       layoutSize.disconnect();
-      for (const id of [refreshFrame, rimFrame, petFrame]) cancelAnimationFrame(id);
-      wave?.cancel();
-      stopEntrance();
+      for (const id of [refreshFrame, rimFrame]) cancelAnimationFrame(id);
+      stopMotion();
       optics.destroy();
       setMetricsAnchor(null);
       unreserve();

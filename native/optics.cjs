@@ -1,6 +1,6 @@
 "use strict";
 
-function createOpticalField(canvas) {
+function createOpticalField(canvas, mac = false) {
   const context = canvas.getContext("2d");
   let area;
   let mode = "night";
@@ -17,6 +17,7 @@ function createOpticalField(canvas) {
   let destination = { x: 0, y: 0 };
   let lens = { x: 0, y: 0 };
   let waves = [];
+  const frameInterval = mac ? 15 : 22;
 
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -109,8 +110,8 @@ function createOpticalField(canvas) {
     if (!canAnimate()) return;
     if (now - cursorAt > 570) destination = { x: 0, y: 0 };
     waves = waves.filter((wave) => now - wave.at < 920);
-    if (now - lastFrame >= 22) {
-      const easing = 1 - Math.pow(.82, Math.min(3, Math.max(1, (now - lastFrame) / 22)));
+    if (now - lastFrame >= frameInterval) {
+      const easing = 1 - Math.pow(.82, Math.min(3, Math.max(1, (now - lastFrame) / frameInterval)));
       lens.x += (destination.x - lens.x) * easing;
       lens.y += (destination.y - lens.y) * easing;
       draw(now);
@@ -154,7 +155,7 @@ function createOpticalField(canvas) {
       surface(null, options);
       return;
     }
-    const ratio = Math.min(devicePixelRatio || 1, 1.5, 2048 / next.width, 1250 / next.height);
+    const ratio = Math.min(devicePixelRatio || 1, mac ? 2 : 1.5, 2048 / next.width, 1250 / next.height);
     const resized = !area || next.width !== area.width || next.height !== area.height || ratio !== dpr;
     const repaint = resized || !exposed || mode !== options.mode || tone !== options.tone ||
       motion !== options.motion || strength !== options.strength || geometry !== options.geometry;

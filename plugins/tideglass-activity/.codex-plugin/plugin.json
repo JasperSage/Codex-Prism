@@ -1,6 +1,6 @@
 {
   "name": "tideglass-activity",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Show local Codex task activity in the Codex Prism companion.",
   "hooks": "./hooks/hooks.json",
   "requires_local_executor": true,

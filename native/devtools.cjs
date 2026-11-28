@@ -29,6 +29,7 @@ function connectPipe(child) {
   child.once("exit", () => close(new Error("Codex exited.")));
   child.stdio[3].on("error", close);
   child.stdio[4].on("error", close);
+  child.stdio[4].once("end", () => close(new Error("The debug pipe closed.")));
   child.stdio[4].on("data", (chunk) => {
     if (closed) return;
     buffer += decoder.write(chunk);
@@ -72,7 +73,13 @@ function connectPipe(child) {
     listeners.add(listener);
     return () => listeners.delete(listener);
   }
-  return { call, onEvent };
+  function disconnect() {
+    close(new Error("Prism disconnected from Codex."));
+    listeners.clear();
+    child.stdio[3].destroy();
+    child.stdio[4].destroy();
+  }
+  return { call, onEvent, disconnect };
 }
 
 function assertStoreExecutable(file) {
@@ -87,27 +94,31 @@ function assertStoreExecutable(file) {
   }
 }
 
-function launchStoreApp(executable, { isolated = false, isolatedLocale } = {}) {
-  assertStoreExecutable(executable);
+function spawnHost(executable, { isolated = false, isolatedLocale } = {}) {
   const env = { ...process.env };
-  const pathKey = Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "Path";
-  env[pathKey] = [path.dirname(process.execPath), env[pathKey]].filter(Boolean).join(path.delimiter);
+  if (process.platform === "darwin") {
+    env.CODEX_PRISM_NODE = process.execPath;
+  } else {
+    const pathKey = Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "Path";
+    env[pathKey] = [path.dirname(process.execPath), env[pathKey]].filter(Boolean).join(path.delimiter);
+  }
   delete env.ELECTRON_RUN_AS_NODE;
   const args = ["--remote-debugging-pipe"];
+  let scratch;
   if (isolated) {
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tideglass-native-"));
+    const locale = isolatedLocale ? new Intl.Locale(isolatedLocale).baseName : null;
+    scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tideglass-native-"));
     const profile = path.join(scratch, "electron-profile");
     const config = path.join(scratch, "codex-home");
     fs.mkdirSync(profile);
     fs.mkdirSync(config);
-    if (isolatedLocale) {
-      const locale = new Intl.Locale(isolatedLocale).baseName;
+    if (locale) {
       fs.writeFileSync(path.join(config, "config.toml"), "[desktop]\nlocaleOverride = " + JSON.stringify(locale) + "\n", "utf8");
     }
     env.CODEX_ELECTRON_USER_DATA_PATH = profile;
     env.CODEX_HOME = config;
     for (const name of Object.keys(env)) {
-      if (/^(OPENAI_API_KEY|CODEX_API_KEY|CHATGPT_AUTH_TOKEN|CODEX_AUTH_TOKEN|OPENAI_ACCESS_TOKEN|NODE_OPTIONS)$/i.test(name)) delete env[name];
+      if (/^(OPENAI_API_KEY|CODEX_API_KEY|CHATGPT_AUTH_TOKEN|CODEX_AUTH_TOKEN|OPENAI_ACCESS_TOKEN|NODE_OPTIONS|CODEX_CLI_PATH|CODEX_EXEC_SERVER_URL)$/i.test(name)) delete env[name];
     }
     args.push("--user-data-dir=" + profile);
   }
@@ -123,22 +134,41 @@ function launchStoreApp(executable, { isolated = false, isolatedLocale } = {}) {
     child.once("exit", (code) => { finished = true; resolve(code); });
     child.once("error", () => { finished = true; resolve(1); });
   });
-  const { call, onEvent } = connectPipe(child);
+  const { call, onEvent, disconnect } = connectPipe(child);
 
   return {
     call,
     onEvent,
     done,
     exited: () => finished,
+    disconnect() {
+      disconnect();
+      child.unref();
+    },
     async endIsolated() {
       if (!isolated) throw new Error("Only an isolated test instance can be closed by the launcher.");
       if (!finished) await call("Browser.close", {}, undefined, 1000).catch(() => {});
       await Promise.race([done, wait(800)]);
       if (!finished && child.pid) child.kill();
-      child.stdio[3].destroy();
-      child.stdio[4].destroy();
+      await Promise.race([done, wait(1500)]);
+      disconnect();
+      if (finished) fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+      else child.unref();
     },
   };
 }
 
-module.exports = { connectPipe, launchStoreApp };
+function launchStoreApp(executable, options) {
+  assertStoreExecutable(executable);
+  return spawnHost(executable, options);
+}
+
+function launchMacApp(executable, options) {
+  // The AppKit entry point validates the bundle's signature and compatibility before spawning Node.
+  if (!executable || !path.isAbsolute(executable) || !/\.app\/Contents\/MacOS\/[^/]+$/.test(executable)) {
+    throw new Error("Missing the validated macOS Codex executable.");
+  }
+  return spawnHost(executable, options);
+}
+
+module.exports = { connectPipe, launchStoreApp, launchMacApp };

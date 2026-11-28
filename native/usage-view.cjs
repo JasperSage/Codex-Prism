@@ -1,6 +1,6 @@
 "use strict";
 
-function createUsageView(shadow, footer, i18n) {
+function createUsageView(shadow, footer, i18n, animateBar) {
   const { number, text } = i18n;
   const readings = Object.fromEntries([...shadow.querySelectorAll("[data-reading]")].map((el) => [el.dataset.reading, el]));
   const message = shadow.querySelector(".usage-state");
@@ -14,10 +14,12 @@ function createUsageView(shadow, footer, i18n) {
   let chartLocale;
   let selectedIndex = -1;
 
-  function chart(history) {
+  function chart(history, newSnapshot) {
     const key = JSON.stringify(history);
     if (key === historyKey && chartLocale === i18n.locale) return;
-    if (key !== historyKey) selectedIndex = history.length - 1;
+    const changed = key !== historyKey;
+    const focused = animateBar ? Array.from(bars.children).indexOf(shadow.activeElement) : -1;
+    if (changed) selectedIndex = focused < 0 ? history.length - 1 : Math.min(focused, history.length - 1);
     historyKey = key;
     chartLocale = i18n.locale;
     graph.hidden = history.length === 0;
@@ -27,6 +29,10 @@ function createUsageView(shadow, footer, i18n) {
       const label = text("usage.turnValue", { output: number(output), speed: number(output / seconds, "decimal") });
       point.type = "button";
       point.style.setProperty("--tg-bar", Math.max(3, output / scale * 100) + "%");
+      const fill = document.createElement("span");
+      fill.className = "bar-fill";
+      fill.setAttribute("aria-hidden", "true");
+      point.append(fill);
       point.title = label;
       point.setAttribute("aria-label", text("usage.turnLabel", { index: number(index + 1), value: label }));
       const select = () => {
@@ -44,9 +50,11 @@ function createUsageView(shadow, footer, i18n) {
       return point;
     });
     bars.replaceChildren(...points);
+    if (focused >= 0) points[Math.min(focused, points.length - 1)]?.focus({ preventScroll: true });
+    if (changed && newSnapshot && points.length) animateBar?.(points.at(-1).firstElementChild);
   }
 
-  return function renderUsage(enabled, thread, snapshot) {
+  return function renderUsage(enabled, thread, snapshot, newSnapshot = false) {
     message.hidden = Boolean(snapshot);
     data.hidden = !snapshot;
     if (!snapshot) {
@@ -83,7 +91,7 @@ function createUsageView(shadow, footer, i18n) {
       return item;
     }));
     if (!footer.childNodes.length) footer.textContent = text("usage.footerOpen");
-    chart(history);
+    chart(history, newSnapshot);
   };
 }
 

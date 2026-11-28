@@ -4,7 +4,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { setTimeout: wait } = require("node:timers/promises");
-const { launchStoreApp } = require("./devtools.cjs");
+const { launchStoreApp, launchMacApp } = require("./devtools.cjs");
+const activityDirectory = require("../plugins/tideglass-activity/hooks/activity-directory.cjs");
+const compatibility = require("./compatibility.json");
 const installRenderer = require("./renderer.cjs");
 const createOpticalField = require("./optics.cjs");
 const createUsageView = require("./usage-view.cjs");
@@ -12,6 +14,7 @@ const { createUsageReader } = require("./usage.cjs");
 const { catalogs, createLocalizer } = require("./i18n.cjs");
 const world = "tideglass-native-2026";
 const binding = "tideglassNativeAction";
+const mac = process.platform === "darwin";
 
 function isNativePage(url) {
   try {
@@ -21,9 +24,9 @@ function isNativePage(url) {
 }
 
 function getActivity() {
-  const directory = path.join(process.env.LOCALAPPDATA || "", "Tideglass", "activity");
+  const directory = activityDirectory();
   const idle = { connected: false, phase: "idle", count: 0 };
-  if (!process.env.LOCALAPPDATA) return idle;
+  if (!directory) return idle;
   let latest = 0;
   let attention = false;
   const now = Date.now();
@@ -70,6 +73,11 @@ function openAction(payload) {
   }
   if (!uri) return;
 
+  if (mac) {
+    const processUri = spawn("/usr/bin/open", ["-b", compatibility.macOS.bundleId, uri], { stdio: "ignore" });
+    processUri.on("error", () => {});
+    return;
+  }
   const systemPowerShell = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
   const processUri = spawn(systemPowerShell, ["-NoProfile", "-NonInteractive", "-Command", "Start-Process -FilePath $env:TIDEGLASS_OPEN_URI"], {
     windowsHide: true,
@@ -90,7 +98,7 @@ function rendererSource(options) {
 function createBridge(app, { smoke }) {
   const targets = new Map();
   const sessions = new Map();
-  const source = rendererSource({ smoke, launchId: Date.now().toString(36) });
+  const source = rendererSource({ smoke, platform: process.platform, launchId: Date.now().toString(36) });
   const readUsage = smoke ? null : createUsageReader();
   const readState = "globalThis.__tideglassNative?.state()";
   const onEvent = app.onEvent(({ method, params, sessionId }) => {
@@ -148,13 +156,13 @@ function createBridge(app, { smoke }) {
       await command("Page.enable");
       await command("Runtime.enable");
       await command("Runtime.addBinding", { name: binding, executionContextName: world });
-      await command("Page.addScriptToEvaluateOnNewDocument", { source, worldName: world });
+      const { identifier } = await command("Page.addScriptToEvaluateOnNewDocument", { source, worldName: world });
+      record.script = identifier;
       await ensureCurrentWorld(record);
       targets.set(target.targetId, record);
       return record;
     } catch (error) {
-      sessions.delete(sessionId);
-      await app.call("Target.detachFromTarget", { sessionId }).catch(() => {});
+      await clearRecord(record);
       throw error;
     }
   }
@@ -221,22 +229,47 @@ function createBridge(app, { smoke }) {
     }
   }
 
-  return { startup, scan, readState, evaluate, syncActivity, syncUsage, dispose: onEvent };
+  async function clearRecord(record) {
+    const { sessionId } = record;
+    if (record.script) {
+      await app.call("Page.removeScriptToEvaluateOnNewDocument", { identifier: record.script }, sessionId, 1200).catch(() => {});
+    }
+    await evaluate(record, "(() => { globalThis.__tideglassNative?.destroy(); delete globalThis.tideglassNativeAction; })()").catch(() => {});
+    await app.call("Runtime.removeBinding", { name: binding }, sessionId, 1200).catch(() => {});
+    await app.call("Target.detachFromTarget", { sessionId }, undefined, 1200).catch(() => {});
+    sessions.delete(sessionId);
+    targets.delete(record.targetId);
+  }
+
+  async function dispose() {
+    try {
+      if (!app.exited()) await Promise.all([...sessions.values()].map(clearRecord));
+    } finally {
+      onEvent();
+    }
+  }
+
+  return { startup, scan, readState, evaluate, syncActivity, syncUsage, dispose };
 }
 
-async function smokeTest(app, bridge, configuredLocale) {
+async function smokeTest(app, bridge, configuredLocale, report) {
   const record = await bridge.startup();
   async function waitForMount(reloading = false) {
     let failure;
-    for (let i = 0; i < 24; i++) {
+    const attempts = mac && !reloading ? 340 : 24;
+    if (mac && !reloading) report("Waiting for the composer in the disposable profile. Sign in there if prompted, then open a local Codex thread.");
+    for (let i = 0; i < attempts && !app.exited(); i++) {
       try {
         await bridge.scan();
         const result = await bridge.evaluate(record, "(() => { const style = getComputedStyle(document.documentElement); return { state: " + bridge.readState + ", previous: document.documentElement.hasAttribute('data-tg-old-document'), skin: document.documentElement.dataset.tideglass || '', surface: style.getPropertyValue('--color-surface').trim(), workspace: style.getPropertyValue('--tg-workspace').trim(), field: document.querySelector('[data-tg-field]') instanceof HTMLCanvasElement }; })()");
-        if (result?.state?.mounted && result.skin && result.workspace && result.surface === result.workspace && result.field && (!reloading || !result.previous)) return result;
+        if (result?.state?.mounted && (!mac || result.state.hasComposer) && result.skin && result.workspace &&
+            result.surface === result.workspace && result.field && (!reloading || !result.previous)) return result;
       } catch (error) { failure = error; }
       await wait(350);
     }
-    throw failure ?? new Error(reloading ? "The skin and companion did not remount after reload." : "The native renderer did not mount the skin and companion.");
+    if (failure) throw failure;
+    if (mac) throw new Error(reloading ? "The composer and skin did not remount after reload." : "No Codex composer appeared in the disposable profile.");
+    throw new Error(reloading ? "The skin and companion did not remount after reload." : "The native renderer did not mount the skin and companion.");
   }
   await waitForMount();
   const languageUpdates = [
@@ -298,11 +331,11 @@ function reportLaunch(logPath, message, failed = false) {
   if (failed) console.error(message);
   else console.log(message);
   if (!logPath) return;
-  try { fs.appendFileSync(logPath, `${new Date().toISOString()} [renderer] ${message}\r\n`, "utf8"); }
+  try { fs.appendFileSync(logPath, `${new Date().toISOString()} [renderer] ${message}\n`, { encoding: "utf8", mode: 0o600 }); }
   catch {}
 }
 
-async function watchRenderer(app, bridge, report) {
+async function watchRenderer(app, bridge, report, signal) {
   const readSkin = `(() => {
     const state = ${bridge.readState};
     const skin = !state?.active || !state.mounted ? "waiting" :
@@ -311,7 +344,7 @@ async function watchRenderer(app, bridge, report) {
   })()`;
   let lastMessage;
   let mounted = false;
-  while (!app.exited()) {
+  while (!app.exited() && !signal.aborted) {
     let message;
     let failed = false;
     try {
@@ -336,35 +369,70 @@ async function watchRenderer(app, bridge, report) {
       report(message, failed);
       lastMessage = message;
     }
-    await Promise.race([app.done, wait(1200)]);
+    await Promise.race([app.done, wait(1200, undefined, { signal }).catch((error) => {
+      if (!signal.aborted) throw error;
+    })]);
   }
+  if (signal.aborted) return;
   const code = await app.done;
   if (!mounted) throw new Error("Codex closed before Prism could load.");
   if (code !== 0) throw new Error(`Codex exited with code ${code ?? "unknown"}.`);
 }
 
-async function main(executable, { smoke, smokeLocale, report }) {
+async function probeHost(app, report) {
+  const browser = await app.call("Browser.getVersion", {}, undefined, 12000);
+  for (let i = 0; i < 24 && !app.exited(); i++) {
+    const { targetInfos } = await app.call("Target.getTargets");
+    if (targetInfos.some((target) => target.type === "page" && isNativePage(target.url))) {
+      report(JSON.stringify({ transport: "inherited pipe", architecture: process.arch, product: browser.product, nativeRenderer: true }));
+      return;
+    }
+    await wait(350);
+  }
+  throw new Error("The debug pipe answered, but no supported Codex renderer appeared.");
+}
+
+async function main(executable, { probe, smoke, smokeLocale, report }) {
   if (smokeLocale && !Object.hasOwn(catalogs, smokeLocale)) throw new Error("Unknown smoke test locale.");
-  const app = launchStoreApp(executable, { isolated: smoke, isolatedLocale: smokeLocale });
+  const launch = mac ? launchMacApp : launchStoreApp;
+  const app = launch(executable, { isolated: smoke || probe, isolatedLocale: smokeLocale });
+  if (probe) {
+    try { await probeHost(app, report); }
+    finally { await app.endIsolated(); }
+    return;
+  }
   const bridge = createBridge(app, { smoke });
+  const stop = new AbortController();
+  const onStop = () => stop.abort();
+  if (mac && !smoke) process.once("SIGTERM", onStop);
   try {
+    if (mac || smoke) await app.call("Browser.getVersion", {}, undefined, 12000);
     if (smoke) {
-      await app.call("Browser.getVersion", {}, undefined, 12000);
-      await smokeTest(app, bridge, smokeLocale);
+      await smokeTest(app, bridge, smokeLocale, report);
     } else {
-      await watchRenderer(app, bridge, report);
+      await watchRenderer(app, bridge, report, stop.signal);
     }
   } finally {
-    bridge.dispose();
+    await bridge.dispose();
     if (smoke) await app.endIsolated();
+    else if (mac) {
+      if (stop.signal.aborted && !app.exited()) {
+        // Closing the inherited pipe also closes this Codex build. Keep it open after detaching.
+        try { fs.writeSync(process.stdout.fd, "PRISM_OVERLAY_DETACHED\n"); } catch {}
+        await app.done;
+      }
+      app.disconnect();
+      process.off("SIGTERM", onStop);
+    }
   }
 }
 
 if (require.main === module) {
   const [, , executable, option, locale] = process.argv;
   const smoke = option === "--smoke";
-  const logPath = smoke ? undefined : option;
+  const probe = mac && option === "--probe";
+  const logPath = smoke || probe ? undefined : option;
   const report = (message, failed) => reportLaunch(logPath, message, failed);
-  main(executable, { smoke, smokeLocale: smoke ? locale : undefined, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
+  main(executable, { probe, smoke, smokeLocale: smoke ? locale : undefined, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
 }
 module.exports = { rendererSource };

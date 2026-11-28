@@ -11,7 +11,7 @@ const { connectPipe } = require("../native/devtools.cjs");
 const { catalogs } = require("../native/i18n.cjs");
 const { rendererSource } = require("../native/launch.cjs");
 
-async function run(browserPath, outputDir) {
+async function run(browserPath, outputDir, mac) {
   const fixture = fs.readFileSync(path.join(__dirname, "fixture.html"));
   const server = http.createServer((request, response) => {
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(fixture);
@@ -52,6 +52,7 @@ async function run(browserPath, outputDir) {
       const response = await cmd("Runtime.evaluate", {
         expression: "(() => {" + prefix + "return (" + expression + ");})()",
         returnByValue: true,
+        awaitPromise: true,
       });
       if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || "Fixture evaluation failed");
       return response.result.value;
@@ -69,7 +70,8 @@ async function run(browserPath, outputDir) {
       await cmd("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, ...point });
       await cmd("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, ...point });
     }
-    const resize = (width, height) => cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    const resize = (width, height, deviceScaleFactor = mac ? 2 : 1) =>
+      cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
     async function capture(name) {
       if (!outputDir) return;
       assert.equal(await evaluate("document.documentElement.lang"), "en");
@@ -87,19 +89,34 @@ async function run(browserPath, outputDir) {
       const labels = await evaluate("[s.querySelector('#tg-tab-usage').textContent, s.querySelector('.geometry option').textContent, s.querySelector('.handle').getAttribute('aria-label')]");
       const catalog = catalogs[locale];
       assert.deepEqual(labels, [catalog["tab.usage"], catalog["effects.facets"], catalog["companion.open"]]);
+      if (mac) {
+        assert.deepEqual(await evaluate("Array.from(s.querySelector('.motion').options, option => option.textContent)"),
+          [catalog["effects.gentle"], catalog["effects.enhanced"], catalog["effects.still"]]);
+      }
     }
 
     await resize(1536, 864);
     await cmd("Page.enable");
-    await cmd("Page.addScriptToEvaluateOnNewDocument", { source: rendererSource({ fixture: true, launchId: "preview" }) });
+    if (mac) await cmd("Emulation.setFocusEmulationEnabled", { enabled: true });
+    const { identifier } = await cmd("Page.addScriptToEvaluateOnNewDocument", {
+      source: rendererSource({ fixture: true, platform: mac ? "darwin" : "win32", launchId: "preview" }),
+    });
     await cmd("Page.navigate", { url: "http://127.0.0.1:" + port + "/#/local/" + thread });
     await until("a?.state().mounted && !document.querySelector('[data-tg-intro]').hidden");
-    await wait(320);
+    if (mac) {
+      assert.equal(await evaluate("s.querySelector('.handle canvas').width"), 224);
+      assert.equal(await evaluate("document.querySelector('[data-tg-intro]').getAnimations()[0]?.effect.getTiming().duration"), 480);
+    }
+    await wait(mac ? 180 : 320);
     await capture("startup.png");
     await until("document.querySelector('[data-tg-intro]').hidden");
     assert.equal(await evaluate("a.usageRequest()"), null);
     await evaluate('a.setActivity({phase:"working",connected:true,count:1})');
     await click(".handle");
+    if (mac) {
+      assert.equal(await evaluate("s.querySelector('.panel').getAnimations().length"), 1);
+      await until("s.querySelector('.panel').getAnimations().length === 0");
+    }
     await click("#tg-tab-usage");
     await click(".usage-enabled");
     const request = await evaluate("a.usageRequest()");
@@ -122,6 +139,18 @@ async function run(browserPath, outputDir) {
       ]);
       assert.equal(await evaluate("s.querySelector('.usage-enabled').checked && s.querySelector('#tg-tab-usage').getAttribute('aria-selected') === 'true'"), true);
     }
+    if (mac) {
+      await evaluate("s.querySelector('.turn-bars button').focus()");
+      const updated = { ...snapshot, history: [...snapshot.history, { output: 900, seconds: 20 }] };
+      await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot: updated }) + ")");
+      assert.equal(await evaluate("s.querySelector('.turn-bars button:last-child .bar-fill').getAnimations().length"), 1);
+      assert.equal(await evaluate("s.activeElement === s.querySelector('.turn-bars button')"), true);
+      const other = "00000000-0000-7000-8000-000000000002";
+      await evaluate("location.hash = " + JSON.stringify("/local/" + other));
+      await until("a.usageRequest()?.thread === " + JSON.stringify(other));
+      await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot }) + ")");
+      await until("s.querySelectorAll('.turn-bars button').length === 0");
+    }
     await click(".usage-enabled");
     await until("a.usageRequest() === null && !document.querySelector('[data-tg-readout]')");
     await click("#tg-tab-effects");
@@ -134,20 +163,38 @@ async function run(browserPath, outputDir) {
     await evaluate("(() => {const el=s.querySelector('.geometry');el.value='ribbon';el.dispatchEvent(new Event('change'));document.documentElement.dataset.theme='light';})()");
     await until("document.documentElement.dataset.tgGeometry === 'ribbon' && document.documentElement.dataset.tideglass === 'day'");
     await capture("effects.png");
-    await resize(390, 640);
+    await resize(390, 640, 1);
     await until("(() => {const r=s.querySelector('.panel').getBoundingClientRect();return !a.state().workbench && r.left >= 0 && r.right <= innerWidth;})()");
+    if (mac) await until("s.querySelector('.handle canvas').width === 112");
     for (const locale of Object.keys(catalogs)) {
       await switchLanguage(locale, locale);
       assert.equal(await evaluate("s.querySelector('.panel').scrollWidth <= s.querySelector('.panel').clientWidth"), true, locale);
     }
     await switchLanguage("en", "en");
+    if (mac) {
+      await evaluate("(() => {const el=s.querySelector('.motion');el.value='enhanced';el.dispatchEvent(new Event('change'));})()");
+      assert.equal(await evaluate("a.state().motion"), "enhanced");
+      await evaluate("a.setActivity({ phase:'stopped', connected:true, count:0 })");
+      assert.ok(await evaluate("a.state().animations > 0"));
+      await evaluate("window.dispatchEvent(new Event('blur'))");
+      await until("a.state().animations === 0 && !a.state().optics.drawing");
+      await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+      const frames = await evaluate("a.state().optics.frames");
+      await wait(130);
+      assert.equal(await evaluate("a.state().optics.frames"), frames);
+      await evaluate("window.dispatchEvent(new Event('focus'))");
+    }
     await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await until("s.querySelector('.preview-entry').disabled");
     await click(".toggle");
     await until("!a.state().enabled && !document.querySelector('[data-tg-chrome]')");
     await click(".toggle");
     await until("a.state().enabled && !!document.querySelector('[data-tg-chrome]')");
-    await click(".panel-head .close");
+    if (mac) {
+      await evaluate("(() => {const button = s.querySelector('.panel-head .close');button.focus();button.dispatchEvent(new KeyboardEvent('keydown',{ key:'Escape', bubbles:true }));})()");
+      assert.ok(await evaluate("s.querySelector('.panel').hidden && s.activeElement === s.querySelector('.handle') && a.state().animations === 0"));
+      await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+    } else await click(".panel-head .close");
     const origin = await evaluate("s.querySelector('.handle').getBoundingClientRect().toJSON()");
     const x = origin.left + origin.width / 2;
     const y = origin.top + origin.height / 2;
@@ -156,13 +203,26 @@ async function run(browserPath, outputDir) {
     await cmd("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", x, y, clickCount: 1 });
     await cmd("Input.dispatchMouseEvent", { type: "mouseMoved", button: "left", buttons: 1, x: x - 70, y: y - 60 });
     await cmd("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", x: x - 70, y: y - 60, clickCount: 1 });
+    if (mac) assert.ok(await evaluate("s.querySelector('.handle').getAnimations().length === 1"));
     await until("s.querySelector('.handle').getBoundingClientRect().left < " + (origin.left - 50)).catch(async (error) => {
       throw new Error(error.message + " " + JSON.stringify(await evaluate("window.dragTrace")));
     });
     await cmd("Page.reload");
     await until("a?.state().mounted && document.documentElement.dataset.tgGeometry === 'ribbon' && document.querySelector('[data-tg-intro]').hidden");
     assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().left < " + (origin.left - 50)));
-    console.log("Verified all UI languages, English fallback and previews, chart, token strip, opt-in, motion, drag, narrow layout, and reload.");
+    if (mac) {
+      assert.equal(await evaluate("a.state().motion"), "enhanced");
+      await evaluate("(() => {const handle = s.querySelector('.handle');handle.focus();for (let i=0;i<28;i++) handle.dispatchEvent(new KeyboardEvent('keydown',{ key:'ArrowUp', shiftKey:true }));})()");
+      assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().top >= document.querySelector('[data-app-shell-main-titlebar]').getBoundingClientRect().bottom + 7"));
+      await cmd("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+      await evaluate("a.destroy()");
+      assert.ok(await evaluate("!a && !document.querySelector('#tideglass-native-companion, [data-tg-chrome], [data-tg-reserve]')"));
+      await cmd("Page.reload");
+      await until("document.readyState === 'complete' && !a");
+    }
+    console.log(mac
+      ? "Verified macOS layout, Retina, motion modes, animation cancellation, usage, focus, language, reload, and teardown."
+      : "Verified Windows renderer languages, previews, chart, token strip, opt-in, motion, drag, narrow layout, and reload.");
   } finally {
     server.close();
     if (!exited) await call("Browser.close", {}, undefined, 1500).catch(() => {});
@@ -175,5 +235,7 @@ async function run(browserPath, outputDir) {
   }
 }
 
-if (!process.argv[2]) throw new Error("Pass the path to Chrome or Edge, followed by an optional screenshot directory.");
-run(process.argv[2], process.argv[3]).catch((error) => { console.error(error); process.exitCode = 1; });
+const options = process.argv.slice(2);
+const [browserPath, outputDir] = options.filter((value) => value !== "--macos");
+if (!browserPath) throw new Error("Pass the Chrome or Edge path, an optional screenshot directory, and --macos to exercise Mac motion.");
+run(browserPath, outputDir, options.includes("--macos")).catch((error) => { console.error(error); process.exitCode = 1; });

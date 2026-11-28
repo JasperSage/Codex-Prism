@@ -1,0 +1,98 @@
+name: Release Prism
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
+
+  windows:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Package Windows installer and resources
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist | Out-Null
+          $files = git ls-files -- LICENSE README.md CONTRIBUTING.md docs native Start-Native-Prism.cmd Install-Codex-Prism.cmd .agents/plugins plugins/tideglass-activity |
+            Where-Object { $_ -notlike 'native/macos/*' }
+          git archive --format=zip --prefix=Codex-Prism/ --output=dist/Codex-Prism-Windows-x64.zip HEAD -- @files
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/Codex-Prism-Windows-x64.zip
+          if-no-files-found: error
+
+  macos:
+    needs: verify
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build, sign, and notarize Universal DMG
+        env:
+          PRISM_MAC_SIGN_IDENTITY: ${{ vars.PRISM_MAC_SIGN_IDENTITY }}
+          PRISM_MAC_CERTIFICATE: ${{ secrets.PRISM_MAC_CERTIFICATE }}
+          PRISM_MAC_CERTIFICATE_PASSWORD: ${{ secrets.PRISM_MAC_CERTIFICATE_PASSWORD }}
+          PRISM_NOTARY_API_KEY: ${{ secrets.PRISM_NOTARY_API_KEY }}
+          PRISM_NOTARY_KEY_ID: ${{ vars.PRISM_NOTARY_KEY_ID }}
+          PRISM_NOTARY_ISSUER: ${{ vars.PRISM_NOTARY_ISSUER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${PRISM_MAC_CERTIFICATE:?Set PRISM_MAC_CERTIFICATE}"
+          : "${PRISM_NOTARY_API_KEY:?Set PRISM_NOTARY_API_KEY}"
+          : "${PRISM_NOTARY_KEY_ID:?Set PRISM_NOTARY_KEY_ID}"
+          : "${PRISM_NOTARY_ISSUER:?Set PRISM_NOTARY_ISSUER}"
+          : "${PRISM_MAC_SIGN_IDENTITY:?Set PRISM_MAC_SIGN_IDENTITY}"
+          signing_dir="$(mktemp -d "$RUNNER_TEMP/prism-signing.XXXXXX")"
+          keychain="$signing_dir/release.keychain-db"
+          keychain_password="$(openssl rand -hex 24)"
+          trap 'security delete-keychain "$keychain" >/dev/null 2>&1 || true; rm -rf "$signing_dir"' EXIT
+          umask 077
+          printf '%s' "$PRISM_MAC_CERTIFICATE" | base64 -D > "$signing_dir/certificate.p12"
+          printf '%s' "$PRISM_NOTARY_API_KEY" | base64 -D > "$signing_dir/AuthKey.p8"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security import "$signing_dir/certificate.p12" -P "$PRISM_MAC_CERTIFICATE_PASSWORD" -k "$keychain" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          xcrun notarytool store-credentials prism-release --key "$signing_dir/AuthKey.p8" \
+            --key-id "$PRISM_NOTARY_KEY_ID" --issuer "$PRISM_NOTARY_ISSUER" --keychain "$keychain"
+          PRISM_MAC_NOTARY_PROFILE=prism-release PRISM_MAC_NOTARY_KEYCHAIN="$keychain" \
+            node scripts/build-macos.cjs --release --version "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/Codex-Prism-macOS-universal.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish both installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd artifacts
+          sha256sum Codex-Prism-Windows-x64.zip Codex-Prism-macOS-universal.dmg > SHA256SUMS.txt
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" \
+            Codex-Prism-Windows-x64.zip Codex-Prism-macOS-universal.dmg SHA256SUMS.txt
