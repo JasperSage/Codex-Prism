@@ -62,7 +62,12 @@ async function run(browserPath, outputDir, mac) {
         if (await evaluate(expression)) return;
         await wait(60);
       }
-      throw new Error("Timed out waiting for " + expression);
+      const page = await evaluate(`({
+        url: location.href, ready: document.readyState, visibility: document.visibilityState,
+        focused: document.hasFocus(), reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        mounted: a?.state().mounted, introDuration: globalThis.prismPreviewIntroDuration,
+      })`);
+      throw new Error("Timed out waiting for " + expression + " " + JSON.stringify(page));
     };
     async function click(selector, inShadow = true) {
       const control = (inShadow ? "s" : "document") + ".querySelector(" + JSON.stringify(selector) + ")";
@@ -105,18 +110,36 @@ async function run(browserPath, outputDir, mac) {
 
     await resize(1536, 864);
     await cmd("Page.enable");
-    if (mac) await cmd("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await cmd("Page.bringToFront");
+    await cmd("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+    const captureTime = outputDir ? (mac ? 180 : 320) : null;
+    const observeEntrance = `new MutationObserver((records, observer) => {
+      const intro = document.querySelector('[data-tg-intro]');
+      const animation = intro?.getAnimations()[0];
+      if (!animation) return;
+      globalThis.prismPreviewIntroDuration = animation.effect.getTiming().duration;
+      if (${JSON.stringify(captureTime)} !== null) {
+        for (const item of intro.getAnimations({ subtree: true })) {
+          item.pause();
+          item.currentTime = ${JSON.stringify(captureTime)};
+        }
+      }
+      observer.disconnect();
+    }).observe(document, { childList: true, attributes: true, attributeFilter: ['hidden'], subtree: true });`;
     const { identifier } = await cmd("Page.addScriptToEvaluateOnNewDocument", {
-      source: rendererSource({ fixture: true, platform: mac ? "darwin" : "win32", launchId: "preview" }),
+      source: rendererSource({ fixture: true, platform: mac ? "darwin" : "win32", launchId: "preview" }) + "\n" + observeEntrance,
     });
     await cmd("Page.navigate", { url: "http://127.0.0.1:" + port + "/#/local/" + thread });
-    await until("a?.state().mounted && !document.querySelector('[data-tg-intro]').hidden");
+    await until("a?.state().mounted && typeof globalThis.prismPreviewIntroDuration === 'number'");
+    assert.equal(await evaluate("globalThis.prismPreviewIntroDuration"), mac ? 480 : 1180);
     if (mac) {
       assert.equal(await evaluate("s.querySelector('.handle canvas').width"), 224);
-      assert.equal(await evaluate("document.querySelector('[data-tg-intro]').getAnimations()[0]?.effect.getTiming().duration"), 480);
     }
-    await wait(mac ? 180 : 320);
-    await capture("startup.png");
+    if (outputDir) {
+      await capture("startup.png");
+      await evaluate(`document.querySelector('[data-tg-intro]').getAnimations({ subtree: true }).forEach(animation => animation.play())`);
+    }
     await until("document.querySelector('[data-tg-intro]').hidden");
     assert.equal(await evaluate("a.usageRequest()"), null);
     await evaluate('a.setActivity({phase:"working",connected:true,count:1})');
