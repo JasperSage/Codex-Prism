@@ -70,7 +70,7 @@ jobs:
           }
 
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
-          Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') -Encoding ascii -Value "$hash  $env:PRISM_WINDOWS_ARCHIVE"
+          Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') -Encoding ascii -NoNewline -Value "$hash  $env:PRISM_WINDOWS_ARCHIVE`n"
       - name: Upload Windows preview
         if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/macos-universal-preview'
         uses: actions/upload-artifact@v7

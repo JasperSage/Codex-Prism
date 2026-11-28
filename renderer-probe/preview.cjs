@@ -43,7 +43,7 @@ async function run(browserPath, outputDir, mac) {
     ],
   };
   try {
-    await call("Browser.getVersion", {}, undefined, 10000);
+    await call("Browser.getVersion", {}, undefined, 30000);
     const { targetId } = await call("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await call("Target.attachToTarget", { targetId, flatten: true });
     const cmd = (method, params) => call(method, params, sessionId, 7000);
