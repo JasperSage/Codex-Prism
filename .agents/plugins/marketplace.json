@@ -1,7 +1,7 @@
 {
   "name": "tideglass-local",
   "interface": {
-    "displayName": "Codex Prism Local Plugins"
+    "displayName": "Codex Prism · Windows and macOS Preview"
   },
   "plugins": [
     {

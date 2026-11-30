@@ -2,9 +2,9 @@
 
 [English](USER-GUIDE.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-浮光為桌面版 Codex 加上稜鏡光場、可拖曳的小鰩，以及可選用的本機對話用量面板。
+浮光是為 Windows x64 和 macOS 原生 Codex 開發的社群外掛。你可以調整工作區的稜鏡光效，把小鰩拖到手邊，也可以在輸入框旁查看本機對話用量。Windows 提供穩定版，macOS 提供 Universal 預覽版。
 
-[下載 Windows 安裝包](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
+[下載 Windows 穩定版](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [取得 macOS 預覽版](#macos-預覽) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
 
 ![深色工作區、小鰩用量面板與輸入框下方的 Token 數據](images/usage.png)
 
@@ -14,7 +14,7 @@
 
 需要 Windows x64 和[支援的 Microsoft Store 版 Codex](../native/compatibility.json)。浮光使用 Windows 隨附的 .NET Framework 和 Codex 隨附的 Node 執行環境。
 
-1. 下載並完整解壓縮 Windows ZIP。[原始碼 ZIP](https://github.com/JasperSage/Codex-Prism/archive/refs/heads/main.zip)也包含同一個安裝程式。
+1. 下載上方的 Windows 穩定版 ZIP 並完整解壓縮。如要試用最新變更，請取得 `main` 的預覽套件。[預覽套件說明（英文）](USER-GUIDE.md#preview-builds-on-github)
 2. 在解壓縮的資料夾裡按兩下 **Install-Codex-Prism.cmd**。
 3. 從桌面或開始功能表開啟 **Codex Prism**。如果 Codex 已在執行，請先儲存工作，再依提示從 Codex 選單結束程式。浮光會重新開啟原生視窗。
 
@@ -22,15 +22,25 @@
 
 ## macOS 預覽
 
-macOS 預覽版可從原始碼建置。Finder 啟動適用於相容清單中列出的 Apple Silicon Codex 版本。[macOS 預覽說明（英文）](USER-GUIDE.md#macos-preview) · [GitHub 預覽包（英文）](USER-GUIDE.md#preview-builds-on-github) · [相容清單](../native/compatibility.json)
+需要 macOS 14 或更新版本。目前 Apple Silicon 的測試對象是官方 Codex **26.1120.50957（30866）**，仍待原生環境驗收。Universal 套件含有 Intel 啟動器與執行環境，目前相容清單尚未列出可啟動的 Intel 版 Codex。[相容清單](../native/compatibility.json)
+
+登入 GitHub，從 `main` 上成功的驗證記錄下載 **macos-universal-preview**。解壓縮後執行 `shasum -a 256 -c SHA256SUMS.txt`，再打開 DMG，將 **Codex Prism** 拖入「應用程式」。預覽版採用臨時簽署（ad-hoc signing）。若 macOS 封鎖下載的應用程式，可從 `main` 的原始碼在本機建置。[下載與驗證（英文）](USER-GUIDE.md#preview-builds-on-github) · [建置步驟（英文）](USER-GUIDE.md#macos-preview)
 
 ## 介面語言
 
-浮光會跟隨 Codex 設定的顯示語言。Codex 套用後，小鰩、對話索引、任務提示、圖表和數字格式都會更新。支援繁體中文、簡體中文、英文、日文和韓文，其他語言會顯示英文。Windows 安裝程式、啟動訊息與選用外掛的目錄資訊採用英文。
+浮光會跟隨 Codex 設定的顯示語言。Codex 套用後，小鰩、對話索引、任務提示、圖表和數字格式都會更新。支援繁體中文、簡體中文、英文、日文和韓文，其他語言會顯示英文。安裝程式、啟動器訊息與選用外掛的目錄資訊採用英文。
 
 ## 光效與版面
 
 點選小鰩可開啟面板。拖曳小鰩，或將焦點移到小鰩後按方向鍵，就能移動它。在**光效**頁變更折射形態與光譜，分別調整光場強度和描邊亮度，或試播啟動動畫。浮光會依照系統的減少動態效果設定運作。空間足夠時，**光學工作台**會顯示對話索引。選擇**暫停佈景**可暫時移除視覺效果。
+
+在 `main` 預覽版開啟**小鰩 → 光效 → 工作場景**，即可切換三組設定。
+
+- **專注**採用低亮度靜態光線與經典版面，適合寫程式。
+- **審閱**搭配潮汐晶面與工作台，在寬視窗顯示對話目錄。
+- **展映**搭配明亮的琥珀極光與經典版面，適合展示。
+
+切換後可選**復原**找回先前的光效與版面。也可以繼續微調，參數與所有預設都不同時會顯示**自訂**。復原只適用於最近一次切換，有效期到手動調整場景參數或重新載入為止。Windows v0.3.0 穩定版提供各項獨立控制項。
 
 ![啟動時的稜鏡折射動畫](images/startup.png)
 
@@ -52,15 +62,15 @@ macOS 預覽版可從原始碼建置。Finder 啟動適用於相容清單中列�
 
 ## 更新、解除安裝與疑難排解
 
-- **更新**　結束浮光開啟的 Codex，再執行新版的 `Install-Codex-Prism.cmd`。原有捷徑可繼續使用。
-- **恢復原生外觀**　從 Codex 選單結束程式，再以原版圖示開啟。
-- **解除安裝**　結束浮光後，從開始功能表執行 **Uninstall Codex Prism**。選用的任務 Hook 可在 Codex 的外掛頁面管理。
-- **啟動失敗**　查看 `%LOCALAPPDATA%\Tideglass\native-launch.log`。若 Codex 剛更新，請核對[相容版本](../native/compatibility.json)。
+- **Windows x64**　結束 Codex 後執行新版 `Install-Codex-Prism.cmd` 即可更新。要恢復原生外觀，可從原版 Codex 圖示重新開啟。要解除安裝，請從開始功能表開啟 **Uninstall Codex Prism**。
+- **macOS**　結束浮光後，替換「應用程式」中的浮光即可更新。從 Dock 選單選擇 **Quit Codex Prism** 可恢復目前視窗的原生外觀。若要移除，結束浮光並將 **Codex Prism.app** 移到垃圾桶。
+- 兩個平台皆可在 Codex 外掛頁面管理選用的任務 Hook。
+- **啟動失敗**　Windows 可查看 `%LOCALAPPDATA%\Tideglass\native-launch.log`，macOS 可查看 `~/Library/Logs/Codex Prism/native-launch.log`。若 Codex 剛更新，請核對[相容版本](../native/compatibility.json)。
 - **圖表空白**　確認目前是本機對話且已開啟統計，並等待一輪具有完整耗時的任務結束。
 
 ## 原始碼與貢獻
 
-浮光透過啟動時繼承的本機偵錯管道，將自己的介面載入已簽署的 Codex 程式。安裝範圍為目前的 Windows 使用者。詳見[貢獻指南](CONTRIBUTING.zh-TW.md)。
+兩個平台都在 `main` 開發。小鰩、光效、翻譯與用量圖表共用程式碼，啟動器與安裝程式則依平台實作。[貢獻指南](CONTRIBUTING.zh-TW.md) · [設計調查（英文）](DESIGN-RESEARCH.md)
 
 光效、小鰩和用量面板的構想來自 Antigravity 的 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)。用量術語參考 [Codex App Server 文件](https://learn.chatgpt.com/docs/app-server)。
 

@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-Prism adds refracted light, a draggable companion named Ray, and optional local thread usage to desktop Codex. The stable Windows installer is available from Releases. Build the macOS preview locally to try it. [Releases](https://github.com/JasperSage/Codex-Prism/releases) · [Compatibility](../native/compatibility.json)
+Prism adds refracted light, Ray, and optional local usage charts to native Codex on Windows x64 and macOS. Choose the stable Windows ZIP or the macOS Universal preview. Both platforms develop on `main`. [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [Preview packages](#preview-builds-on-github) · [Compatibility](../native/compatibility.json)
 
 - [Windows installation](#windows-installation)
 - [macOS preview](#macos-preview)
@@ -25,12 +25,16 @@ Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without inst
 
 ## macOS preview
 
-To try the current preview, use an Apple Silicon Mac with official Codex **26.1120.50957 (30866)**, typically installed as `/Applications/ChatGPT.app`. The Universal package contains arm64 and x86_64 slices. Compatible Intel Codex builds are added after native testing. The build targets macOS 14 or later. [Compatibility](../native/compatibility.json)
+Use macOS 14 or later. The official Apple Silicon Codex **26.1120.50957 (30866)** is listed for preview testing and still awaits native acceptance. The Universal DMG includes an Intel launcher and runtime, but the launcher has no compatible Intel Codex host listed yet. [Compatibility](../native/compatibility.json)
+
+To try the prebuilt DMG, download **macos-universal-preview** from a successful verification run, check its SHA-256, then open the DMG and drag **Codex Prism** to Applications. The preview uses ad-hoc signing. If macOS blocks the download, build the same revision on your Mac. [Find and verify a package](#preview-builds-on-github)
+
+To build the current preview from source:
 
 1. Install Xcode and Node.js 18 or later on the Mac, then run these commands in Terminal.
 
    ```sh
-   git clone --branch macos-universal-preview --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch main --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
    node scripts/build-macos.cjs
    ```
@@ -42,7 +46,7 @@ For smoke tests and signed distribution builds, see the [macOS development guide
 
 ## Preview builds on GitHub
 
-Sign in to GitHub and open the **Verify Prism** run for the commit you want. Download a preview from **Artifacts** at the bottom of the run. Each download contains the installer and its `SHA256SUMS.txt`. [Preview branch runs](https://github.com/JasperSage/Codex-Prism/actions?query=branch%3Amacos-universal-preview)
+Sign in to GitHub and open a successful **Verify Prism** push run on `main` for the commit you want. Download the artifact named for your platform and unzip it. Each download contains an installer and `SHA256SUMS.txt`. If the artifact has expired, select a newer run or build locally. [Verification runs](https://github.com/JasperSage/Codex-Prism/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush)
 
 - **macos-universal-preview** contains the ad-hoc-signed Universal DMG. Run `shasum -a 256 -c SHA256SUMS.txt` in the extracted folder. If macOS blocks the downloaded app, use the local build steps above.
 - **windows-x64-preview** contains the Windows preview ZIP. Compare `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64-preview.zip` with the checksum, then fully extract the installer ZIP and follow the Windows installation steps.
@@ -55,11 +59,13 @@ Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow 
 - **Usage** shows token counts and output by turn after you turn on **Local thread usage**.
 - **Effects** adjusts refraction, spectrum, beam intensity, and rim brightness. Use **Preview animation** to replay the startup refraction or **Reset defaults** to restore the original settings.
 
+In the `main` preview, **Effects → Workspace scenes** applies a light and layout preset in one click. **Focus** uses low, still light with the Classic layout. **Review** pairs Tidal facets with a Workbench outline in wide windows. **Showcase** uses bright amber aurora light with the Classic layout. Adjust a scene to suit your workspace. A combination outside the presets appears as **Custom**. Select **Undo** to reverse the last scene switch before editing a scene setting or reloading the window. The Windows v0.3.0 stable package has the individual controls.
+
 Choose **Workbench** under **Thread layout** to see a side outline when there is room. **Pause skin** removes the visual overlay until you select **Resume skin**.
 
 The macOS preview offers **Gentle**, **Enhanced**, and **Still** under **Light motion**. Gentle is the default. It adds a short startup refraction and brief animations for drag release, panel opening and tab switches, task state, and new chart bars. Prism follows the system's reduced-motion setting.
 
-Ray, the outline, task messages, chart labels, and number formats follow the display language in Codex. English, Simplified Chinese, Traditional Chinese, Japanese, and Korean are available, with English as the fallback.
+Ray, the outline, task messages, chart labels, and number formats follow the display language in Codex. English, Simplified Chinese, Traditional Chinese, Japanese, and Korean are available, with English as the fallback. Installer text, launcher messages, and the optional plugin listing use English.
 
 ![The Effects controls in a light workspace](images/effects.png)
 

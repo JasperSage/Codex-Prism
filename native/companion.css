@@ -144,6 +144,50 @@ textarea {
 .outline button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .secondary:hover, .outline button:hover, .close:hover { background: var(--tg-widget-hover); }
 .connect { margin-top: 11px; }
+.scenes { margin-bottom: 14px; }
+.scene-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.scene-custom { color: var(--tg-widget-muted); font-size: 11px; }
+.scene-undo {
+  padding: 1px 4px; border: 0; border-radius: 3px;
+  color: var(--tg-widget-accent); background: transparent; font-size: 12px; text-decoration: underline;
+}
+.scene-undo:hover { background: var(--tg-widget-hover); }
+.scene-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.scene-choices button {
+  position: relative;
+  display: grid;
+  grid-template-rows: 25px auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--tg-widget-line);
+  border-radius: 7px;
+  background: var(--tg-widget-control);
+  text-align: start;
+}
+.scene-choices button > span { padding: 3px 7px; font-size: 12px; }
+.scene-choices button:hover { background: var(--tg-widget-hover); }
+.scene-choices button[aria-pressed="true"] { border-color: var(--tg-widget-accent); }
+.scene-choices button[aria-pressed="true"]::after {
+  position: absolute; content: "✓" / ""; top: 4px; right: 4px;
+  display: grid; place-items: center; width: 15px; height: 15px;
+  border-radius: 50%; color: #fff; background: #16313c; font: bold 10px/1 system-ui;
+}
+.scene-choices i { display: block; width: 100%; height: 100%; }
+[data-scene="focus"] i {
+  background: repeating-linear-gradient(-23deg, transparent 0 8px, #84c4b657 9px, transparent 10px),
+    linear-gradient(12deg, #37595b, #132b38);
+}
+[data-scene="review"] i {
+  background: conic-gradient(from 16deg at 46% 82%, #4786a2, #addfdb 49deg, #537799 50deg 99deg, #324e6b 100deg 193deg, #66a8bd 194deg 280deg, #29445a 281deg);
+}
+[data-scene="showcase"] i {
+  background: radial-gradient(ellipse at 85% 140%, #734f66 42%, #ffe2a4 45%, #d69376 56%, #925f85 69%, #3c345c 84%);
+}
+@media (forced-colors: active) {
+  .scene-choices button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+}
 .effects-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 9px; }
 .effects-grid label, .slider { display: grid; gap: 5px; }
 .effects-grid select {

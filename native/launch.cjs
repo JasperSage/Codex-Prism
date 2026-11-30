@@ -279,14 +279,17 @@ async function smokeTest(app, bridge, configuredLocale, report) {
   const readLanguage = "(() => { const dock = document.getElementById('tideglass-native-companion'); " +
     "if (!dock) return; const panel = dock.shadowRoot; return { host: document.documentElement.lang, locale: dock.lang, " +
     "labels: [...panel.querySelectorAll('[data-i18n]')].map(element => [element.dataset.i18n, element.textContent]), " +
+    "scene: panel.querySelector('button[data-scene][aria-pressed=true]')?.dataset.scene, " +
+    "geometry: panel.querySelector('.geometry').value, motion: panel.querySelector('.motion').value, " +
     "open: panel.querySelector('.handle').getAttribute('aria-label'), " +
     "placeholder: panel.querySelector('#tg-draft').placeholder, " +
     "pause: panel.querySelector('.toggle').textContent, phase: panel.querySelector('.phase').textContent }; })()";
-  async function verifyLanguage(locale, hostMatches, description) {
+  async function verifyLanguage(locale, hostMatches, description, scene = "review") {
     const messages = catalogs[locale];
     const expected = {
       open: messages["companion.open"], placeholder: messages["draft.placeholder"],
       pause: messages["effects.pause"], phase: messages["phase.disconnected"],
+      scene, geometry: scene === "focus" ? "linear" : "facets", motion: scene === "focus" ? "still" : "live",
     };
     let translated;
     let mismatches = [];
@@ -299,7 +302,7 @@ async function smokeTest(app, bridge, configuredLocale, report) {
       }
       await wait(180);
     }
-    throw new Error("Native UI did not translate " + description + ". " + JSON.stringify({
+    throw new Error("Native UI mismatch while checking " + description + ". " + JSON.stringify({
       host: translated?.host, locale: translated?.locale, labels: translated?.labels?.length, mismatches,
     }));
   }
@@ -312,10 +315,16 @@ async function smokeTest(app, bridge, configuredLocale, report) {
       return detector.locale === configuredLocale && (configuredLocale !== "en" || /^en(?:-|$)/i.test(host));
     }, "the isolated Codex display preference " + configuredLocale);
   }
+  const panelRoot = "document.getElementById('tideglass-native-companion').shadowRoot";
+  await bridge.evaluate(record, `(() => { const panel = ${panelRoot}; panel.querySelector('.handle').click();
+    panel.getElementById('tg-tab-effects').click(); panel.querySelector('[data-scene=focus]').click(); })()`);
   for (const [host, locale] of languageUpdates) {
     await bridge.evaluate(record, "document.documentElement.lang = " + JSON.stringify(host));
-    await verifyLanguage(locale, (current) => current === host, "the Codex language signal " + host);
+    await verifyLanguage(locale, (current) => current === host, "the Codex language signal " + host, "focus");
   }
+  await bridge.evaluate(record, `${panelRoot}.querySelector('.scene-undo').click()`);
+  const [lastHost, lastLocale] = languageUpdates.at(-1);
+  await verifyLanguage(lastLocale, (host) => host === lastHost, "undoing Focus to restore Review");
   await bridge.evaluate(record, "document.documentElement.setAttribute('data-tg-old-document', '1')");
   await app.call("Page.reload", {}, record.sessionId);
   const result = await waitForMount(true);
@@ -323,6 +332,7 @@ async function smokeTest(app, bridge, configuredLocale, report) {
   if (!removed) throw new Error("The native skin did not fully remove its runtime elements.");
   console.log(JSON.stringify({ nativeRenderer: "app://-/index.html", skin: result.skin, surface: result.surface,
     fieldMounted: true, companionMounted: true, reloaded: true, actualComposerPresent: result.state.hasComposer,
+    scenes: ["focus", "review"],
     languages: languageUpdates.map(([host, locale]) => host + " → " + locale),
     ...(configuredLocale && { configuredLocale, configuredHost }), fullyRemoved: true }));
 }
@@ -396,9 +406,16 @@ async function main(executable, { probe, smoke, smokeLocale, report }) {
   if (smokeLocale && !Object.hasOwn(catalogs, smokeLocale)) throw new Error("Unknown smoke test locale.");
   const launch = mac ? launchMacApp : launchStoreApp;
   const app = launch(executable, { isolated: smoke || probe, isolatedLocale: smokeLocale });
+  async function closeIsolated() {
+    try { await app.endIsolated(); }
+    catch (error) {
+      report("Could not clean up the isolated Codex test: " + error.message, true);
+      process.exitCode = 1;
+    }
+  }
   if (probe) {
     try { await probeHost(app, report); }
-    finally { await app.endIsolated(); }
+    finally { await closeIsolated(); }
     return;
   }
   const bridge = createBridge(app, { smoke });
@@ -414,7 +431,7 @@ async function main(executable, { probe, smoke, smokeLocale, report }) {
     }
   } finally {
     await bridge.dispose();
-    if (smoke) await app.endIsolated();
+    if (smoke) await closeIsolated();
     else if (mac) {
       if (stop.signal.aborted && !app.exited()) {
         // Closing the inherited pipe also closes this Codex build. Keep it open after detaching.

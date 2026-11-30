@@ -1,4 +1,11 @@
 {
+  "scene.undo": "元に戻す",
+  "scene.undoLabel": "シーンの変更を元に戻す",
+  "scene.title": "ワークスペースのシーン",
+  "scene.custom": "カスタム",
+  "scene.focus": "集中",
+  "scene.review": "レビュー",
+  "scene.showcase": "ショーケース",
   "companion.name": "レイ",
   "companion.brand": "Prism",
   "companion.open": "レイを開く。ドラッグで移動できます。",

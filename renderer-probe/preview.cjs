@@ -102,6 +102,9 @@ async function run(browserPath, outputDir, mac) {
       const labels = await evaluate("[s.querySelector('#tg-tab-usage').textContent, s.querySelector('.geometry option').textContent, s.querySelector('.handle').getAttribute('aria-label')]");
       const catalog = catalogs[locale];
       assert.deepEqual(labels, [catalog["tab.usage"], catalog["effects.facets"], catalog["companion.open"]]);
+      assert.deepEqual(await evaluate("Array.from(s.querySelectorAll('.scenes [data-i18n]'), el => el.textContent)"),
+        ["title", "custom", "undo", "focus", "review", "showcase"].map(key => catalog["scene." + key]));
+      assert.equal(await evaluate("s.querySelector('.scene-undo').getAttribute('aria-label')"), catalog["scene.undoLabel"]);
       if (mac) {
         assert.deepEqual(await evaluate("Array.from(s.querySelector('.motion').options, option => option.textContent)"),
           [catalog["effects.gentle"], catalog["effects.enhanced"], catalog["effects.still"]]);
@@ -190,14 +193,44 @@ async function run(browserPath, outputDir, mac) {
     await click(".usage-enabled");
     await until("a.usageRequest() === null && !document.querySelector('[data-tg-readout]')");
     await click("#tg-tab-effects");
+    const selectedScene = () => evaluate("s.querySelector('.scene-choices [aria-pressed=true]')?.dataset.scene ?? null");
+    assert.equal(await selectedScene(), "review");
+    await click(".entrance-enabled");
+    await evaluate("s.querySelector('[data-scene=focus]').focus()");
+    assert.equal(await evaluate("s.activeElement?.dataset.scene"), "focus");
+    await cmd("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+    await cmd("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    assert.equal(await selectedScene(), "focus");
+    await until("document.documentElement.dataset.tgGeometry === 'linear' && !a.state().workbench && s.querySelector('.preview-entry').disabled");
+    assert.equal(await evaluate("s.querySelector('.strength').value"), "16");
+    await click("[data-scene=review]");
+    await until("a.state().workbench && document.documentElement.dataset.tgSpectrum === 'ice' && !s.querySelector('.preview-entry').disabled");
+    assert.equal(await evaluate("!s.querySelector('.entrance-enabled').checked && !s.querySelector('.usage-enabled').checked && a.usageRequest() === null"), true);
     await evaluate("(() => {const el=s.querySelector('.strength');el.value=0;el.dispatchEvent(new Event('input'));})()");
     await until("!a.state().optics.active");
+    assert.equal(await selectedScene(), null);
+    assert.equal(await evaluate("s.querySelector('.scene-custom').hidden"), false);
     await evaluate("(() => {const el=s.querySelector('.rim-strength');el.value=14;el.dispatchEvent(new Event('input'));})()");
     await until("parseFloat(document.querySelector('[data-tg-rim]').style.getPropertyValue('--tg-rim-power')) < .15");
+    assert.equal(await evaluate("s.querySelector('.scene-undo').hidden"), true);
+    const effectsValues = () => evaluate("['.spectrum','.layout','.motion','.geometry','.strength','.rim-strength'].map(selector => s.querySelector(selector).value)");
+    const manualSettings = await effectsValues();
+    await click("[data-scene=showcase]");
+    await click("[data-scene=showcase]");
+    await click(".entrance-enabled");
+    assert.equal(await evaluate("!s.querySelector('.scene-undo').hidden"), true);
+    await click(".scene-undo");
+    assert.deepEqual(await effectsValues(), manualSettings);
+    assert.equal(await evaluate("s.querySelector('.entrance-enabled').checked && !s.querySelector('.usage-enabled').checked && s.querySelector('.scene-undo').hidden"), true);
     await click(".reset-effects");
     await until("a.state().optics.active && document.documentElement.style.getPropertyValue('--tg-field-level') === '72%'");
-    await evaluate("(() => {const el=s.querySelector('.geometry');el.value='ribbon';el.dispatchEvent(new Event('change'));document.documentElement.dataset.theme='light';})()");
-    await until("document.documentElement.dataset.tgGeometry === 'ribbon' && document.documentElement.dataset.tideglass === 'day'");
+    assert.equal(await selectedScene(), "review");
+    await click("[data-scene=showcase]");
+    await evaluate("document.documentElement.dataset.theme='light'");
+    await until("!a.state().workbench && document.documentElement.dataset.tgGeometry === 'ribbon' && document.documentElement.dataset.tgSpectrum === 'amber' && document.documentElement.dataset.tideglass === 'day'");
+    assert.equal(await selectedScene(), "showcase");
+    assert.equal(await evaluate("s.querySelector('.scene-custom').hidden && s.querySelector('.strength').value === '90' && s.querySelector('.rim-strength').value === '84'"), true);
+    await until("s.querySelector('#tg-view-effects').getAnimations().length === 0");
     await capture("effects.png");
     await resize(390, 640, 1);
     await until("(() => {const r=s.querySelector('.panel').getBoundingClientRect();return !a.state().workbench && r.left >= 0 && r.right <= innerWidth;})()");
@@ -222,6 +255,9 @@ async function run(browserPath, outputDir, mac) {
     }
     await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await until("s.querySelector('.preview-entry').disabled");
+    await click("[data-scene=focus]");
+    await click("[data-scene=showcase]");
+    assert.equal(await evaluate("s.querySelector('.preview-entry').disabled && a.state().animations === 0"), true);
     if (mac) {
       await click("#tg-tab-chat");
       assert.equal(await evaluate("s.querySelector('#tg-view-chat').getAnimations().length"), 0);
@@ -250,7 +286,16 @@ async function run(browserPath, outputDir, mac) {
     });
     await cmd("Page.reload");
     await until("a?.state().mounted && document.documentElement.dataset.tgGeometry === 'ribbon' && document.querySelector('[data-tg-intro]').hidden");
+    assert.equal(await selectedScene(), "showcase");
+    assert.equal(await evaluate("s.querySelector('.scene-undo').hidden"), true);
     assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().left < " + (origin.left - 50)));
+    await click(".handle");
+    await click("#tg-tab-effects");
+    await evaluate("(() => {const el=s.querySelector('.rim-strength');el.value=37;el.dispatchEvent(new Event('input'));})()");
+    await cmd("Page.reload");
+    await until("a?.state().mounted && s.querySelector('.panel').hidden && s.querySelector('.rim-strength').value === '37'");
+    assert.equal(await selectedScene(), null);
+    assert.equal(await evaluate("s.querySelector('.scene-custom').hidden"), false);
     if (mac) {
       assert.equal(await evaluate("a.state().motion"), "enhanced");
       await evaluate(`(() => {

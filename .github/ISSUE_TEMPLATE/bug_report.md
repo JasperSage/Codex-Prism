@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a problem with installation, startup, the overlay, or usage
+about: Report a Windows x64 or macOS preview problem with installation, startup, the overlay, or usage
 ---
 
 ## Reproduction
@@ -12,7 +12,7 @@ How did you open Codex Prism? What did you do, and what did you expect to see?
 - Operating system and version
 - Architecture (Windows x64, Apple Silicon, or Intel Mac)
 - Codex version and build
-- Codex Prism
+- Codex Prism release or preview commit
 - Codex display language, if relevant
 
 ## Screenshot or startup log

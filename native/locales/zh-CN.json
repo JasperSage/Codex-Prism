@@ -1,4 +1,11 @@
 {
+  "scene.undo": "撤销",
+  "scene.undoLabel": "撤销场景切换",
+  "scene.title": "工作场景",
+  "scene.custom": "自定义",
+  "scene.focus": "专注",
+  "scene.review": "审阅",
+  "scene.showcase": "展映",
   "companion.name": "小鳐",
   "companion.brand": "浮光",
   "companion.open": "打开小鳐，可拖动",

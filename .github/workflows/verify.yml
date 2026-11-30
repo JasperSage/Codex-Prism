@@ -34,7 +34,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          PRISM_WINDOWS_ARCHIVE: ${{ github.ref == 'refs/heads/macos-universal-preview' && 'Codex-Prism-Windows-x64-preview.zip' || 'Codex-Prism-Windows-x64.zip' }}
+          PRISM_WINDOWS_ARCHIVE: ${{ github.ref_type == 'tag' && 'Codex-Prism-Windows-x64.zip' || 'Codex-Prism-Windows-x64-preview.zip' }}
         run: |
           $zip = Join-Path $env:RUNNER_TEMP $env:PRISM_WINDOWS_ARCHIVE
           git archive --format=zip --prefix=Codex-Prism/ "--output=$zip" HEAD -- LICENSE README.md CONTRIBUTING.md docs native `
@@ -72,7 +72,7 @@ jobs:
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
           Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') -Encoding ascii -NoNewline -Value "$hash  $env:PRISM_WINDOWS_ARCHIVE`n"
       - name: Upload Windows preview
-        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/macos-universal-preview'
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_type == 'branch'
         uses: actions/upload-artifact@v7
         with:
           name: windows-x64-preview
@@ -99,7 +99,7 @@ jobs:
           hdiutil verify Codex-Prism-macOS-universal-preview.dmg
           shasum -a 256 Codex-Prism-macOS-universal-preview.dmg > SHA256SUMS.txt
       - name: Upload Universal macOS preview
-        if: runner.os == 'macOS' && matrix.arch == 'arm64' && github.event_name == 'push' && github.ref == 'refs/heads/macos-universal-preview'
+        if: runner.os == 'macOS' && matrix.arch == 'arm64' && github.event_name == 'push' && github.ref_type == 'branch'
         uses: actions/upload-artifact@v7
         with:
           name: macos-universal-preview

@@ -1,13 +1,13 @@
 {
   "name": "tideglass-activity",
   "version": "0.4.0",
-  "description": "Show local Codex task activity in the Codex Prism companion.",
+  "description": "Show local task activity in Codex Prism for Windows x64 and the macOS preview.",
   "hooks": "./hooks/hooks.json",
   "requires_local_executor": true,
   "interface": {
     "displayName": "Codex Prism · Local Activity",
     "shortDescription": "Let Ray respond to local Codex tasks.",
-    "longDescription": "Codex hooks record task states and timestamps on this computer. Codex Prism reads these states to update Ray and the window lighting.",
+    "longDescription": "On Windows x64 and the macOS preview, Codex hooks record task states and timestamps on this computer. Codex Prism uses them to update Ray and the window lighting.",
     "category": "Productivity"
   }
 }

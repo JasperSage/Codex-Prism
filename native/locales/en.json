@@ -1,4 +1,11 @@
 {
+  "scene.undo": "Undo",
+  "scene.undoLabel": "Undo scene change",
+  "scene.title": "Workspace scenes",
+  "scene.custom": "Custom",
+  "scene.focus": "Focus",
+  "scene.review": "Review",
+  "scene.showcase": "Showcase",
   "companion.name": "Ray",
   "companion.brand": "Prism",
   "companion.open": "Open Ray. Drag to move.",

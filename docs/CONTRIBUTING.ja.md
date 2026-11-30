@@ -2,19 +2,19 @@
 
 [English](../CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [繁體中文](CONTRIBUTING.zh-TW.md) · 日本語 · [한국어](CONTRIBUTING.ko.md)
 
-不具合の報告や大きな変更の相談は [Issue](https://github.com/JasperSage/Codex-Prism/issues) で受け付けています。プルリクエストを作成する場合は、リポジトリをフォークし、変更内容が分かるブランチを作成してください。
+Windows x64 と macOS Universal プレビュー版はどちらも `main` で開発しています。`main` から作業用ブランチを作成し、プルリクエストの宛先も `main` にしてください。コミュニティで見つけた案を提案するときは、改善したい操作と元の例を添えてください。[Issue](https://github.com/JasperSage/Codex-Prism/issues) · [デザイン調査（英語）](DESIGN-RESEARCH.md)
 
 ## プロジェクトを実行する
 
-- `Start-Native-Prism.cmd` で Prism を実行し、起動ログを確認できます。
+- Windows では `Start-Native-Prism.cmd` で Prism を実行し、起動ログを確認できます。
 - `Install-Codex-Prism.cmd` は現在のユーザー用にデスクトップとスタートメニューのショートカットを作成します。
-- [native/](../native) にオーバーレイ、ランチャー、使用量の取得処理があります。オプションのタスクフックは [plugins/tideglass-activity/](../plugins/tideglass-activity) にあります。
+- 両 OS で [native/](../native) の光の演出、UI、翻訳、使用量処理と、[タスクフック](../plugins/tideglass-activity)を共有しています。Windows のランチャーは `native/DesktopLauncher.cs`、Mac のランチャーは `native/macos/Launcher.swift` にあります。
 - 開発時のチェックには Node.js 18 以降を使用します。ネイティブ版の確認には [対応する Codex](../native/compatibility.json) が必要です。
-- Universal パッケージのビルドと検証は [macOS 開発ガイド（英語）](../CONTRIBUTING.md#macos)を参照してください。
+- macOS では Xcode と Node.js を用意し、ルートで `node scripts/build-macos.cjs` を実行して Universal アプリをビルドします。現在登録されている Codex は Apple Silicon のプレビュー用です。Intel パッケージの検証と Codex 実機の受け入れ確認は別々に行います。[macOS 開発ガイド（英語）](../CONTRIBUTING.md#macos)
 
 ## 変更を確認する
 
-リポジトリのルートで、変更に応じたチェックを実行します。
+`node --test` はどちらの OS でも実行できます。以下は Windows 用のチェックです。macOS のビルド、Chromium テスト、ネイティブ版の確認手順は上記のガイドを参照してください。
 
 ```powershell
 node --test
@@ -30,4 +30,4 @@ node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chro
 - 言語を追加する場合は `native/i18n.cjs` に辞書を登録し、`native/Install-Native.ps1` のインストール対象に加えます。テストケースと翻訳した文書へのリンクも追加してください。
 - プレビューコマンドの末尾に `docs/images` を指定すると、公開用のスクリーンショットを撮り直せます。デモのスレッドと Prism の UI は英語で表示します。
 
-プルリクエストには、ユーザーから見える変更と実行したチェックを記載してください。互換性の問題には Windows と Codex のバージョンを添えてください。画像やログを添付する前に、個人情報が含まれていないか確認してください。[MIT ライセンス](../LICENSE)
+プルリクエストにはユーザーから見える変更と検証結果を記載し、実際の Codex と Chromium デモのどちらで確認したかを明記してください。互換性の報告には OS、CPU アーキテクチャ、Codex のビルド番号を添えます。添付する画像やログに個人情報がないことを確認してください。[MIT ライセンス](../LICENSE)

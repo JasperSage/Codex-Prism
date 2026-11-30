@@ -54,6 +54,18 @@
   </section>
 
   <section class="view effects" id="tg-view-effects" role="tabpanel" aria-labelledby="tg-tab-effects" hidden>
+    <div class="scenes" role="group" aria-labelledby="tg-scenes-title">
+      <div class="scene-heading">
+        <strong id="tg-scenes-title" data-i18n="scene.title"></strong>
+        <span class="scene-custom" data-i18n="scene.custom" hidden></span>
+        <button type="button" class="scene-undo" data-i18n="scene.undo" data-i18n-aria-label="scene.undoLabel" hidden></button>
+      </div>
+      <div class="scene-choices">
+        <button type="button" data-scene="focus" aria-pressed="false"><i aria-hidden="true"></i><span data-i18n="scene.focus"></span></button>
+        <button type="button" data-scene="review" aria-pressed="false"><i aria-hidden="true"></i><span data-i18n="scene.review"></span></button>
+        <button type="button" data-scene="showcase" aria-pressed="false"><i aria-hidden="true"></i><span data-i18n="scene.showcase"></span></button>
+      </div>
+    </div>
     <div class="effects-grid">
       <label><span data-i18n="effects.geometry"></span><select class="geometry"><option value="facets" data-i18n="effects.facets"></option><option value="ribbon" data-i18n="effects.ribbon"></option><option value="linear" data-i18n="effects.linear"></option></select></label>
       <label><span data-i18n="effects.spectrum"></span><select class="spectrum"><option value="ice" data-i18n="effects.ice"></option><option value="amber" data-i18n="effects.amber"></option><option value="mint" data-i18n="effects.mint"></option></select></label>

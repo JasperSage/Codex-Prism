@@ -152,7 +152,8 @@ function spawnHost(executable, { isolated = false, isolatedLocale } = {}) {
       if (!finished && child.pid) child.kill();
       await Promise.race([done, wait(1500)]);
       disconnect();
-      if (finished) fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+      // The async removal handles read-only Git pack files created during Codex startup on Windows.
+      if (finished) await fs.promises.rm(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
       else child.unref();
     },
   };

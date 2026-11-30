@@ -87,7 +87,12 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   };
 
   const settingsKey = "tideglass-native-optics";
-  const defaults = { tone: "ice", layout: "studio", motion: "live", geometry: "facets", strength: 72, rim: 68, entrance: true };
+  const scenes = {
+    focus: { tone: "mint", layout: "classic", motion: "still", geometry: "linear", strength: 16, rim: 26 },
+    review: { tone: "ice", layout: "studio", motion: "live", geometry: "facets", strength: 72, rim: 68 },
+    showcase: { tone: "amber", layout: "classic", motion: mac ? "enhanced" : "live", geometry: "ribbon", strength: 90, rim: 84 },
+  };
+  const defaults = { ...scenes.review, entrance: true };
   let stored = {};
   try { stored = JSON.parse(localStorage.getItem(settingsKey)) || {}; } catch {}
   const percent = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;
@@ -718,8 +723,18 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const previewEntrance = shadow.querySelector(".preview-entry");
   const usageControl = shadow.querySelector(".usage-enabled");
   const toggle = shadow.querySelector(".toggle");
+  const sceneButtons = [...shadow.querySelectorAll("button[data-scene]")];
+  const customScene = shadow.querySelector(".scene-custom");
+  const undoScene = shadow.querySelector(".scene-undo");
+  let sceneChange = null;
 
   function updateControls() {
+    const currentScene = Object.keys(scenes).find((name) =>
+      Object.entries(scenes[name]).every(([key, value]) => preferences[key] === value));
+    if (sceneChange && sceneChange.applied !== currentScene) sceneChange = null;
+    for (const button of sceneButtons) button.setAttribute("aria-pressed", String(button.dataset.scene === currentScene));
+    customScene.hidden = Boolean(currentScene);
+    undoScene.hidden = !sceneChange;
     for (const [key, selector] of Object.entries({ ...selects, ...ranges })) shadow.querySelector(selector).value = preferences[key];
     for (const [key, selector] of Object.entries(rangeLabels)) {
       shadow.querySelector(selector).value = i18n.number(preferences[key] / 100, "percent");
@@ -739,6 +754,25 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     scheduleRefresh();
   }
 
+  for (const button of sceneButtons) {
+    listen(button, "click", () => {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      const name = button.dataset.scene;
+      const previous = Object.fromEntries(Object.keys(scenes[name]).map(key => [key, preferences[key]]));
+      sceneChange = { applied: name, previous };
+      Object.assign(preferences, scenes[name]);
+      visualsChanged();
+    });
+  }
+  listen(undoScene, "click", () => {
+    if (!sceneChange) return;
+    const { applied, previous } = sceneChange;
+    sceneChange = null;
+    Object.assign(preferences, previous);
+    visualsChanged();
+    const selected = sceneButtons.find(button => button.getAttribute("aria-pressed") === "true");
+    (selected || sceneButtons.find(button => button.dataset.scene === applied)).focus();
+  });
   for (const [key, selector] of Object.entries(selects)) {
     listen(shadow.querySelector(selector), "change", (event) => { preferences[key] = event.target.value; visualsChanged(); });
   }
@@ -755,7 +789,11 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     visualsChanged();
   });
   listen(previewEntrance, "click", playEntrance);
-  listen(shadow.querySelector(".reset-effects"), "click", () => { Object.assign(preferences, defaults); visualsChanged(); });
+  listen(shadow.querySelector(".reset-effects"), "click", () => {
+    sceneChange = null;
+    Object.assign(preferences, defaults);
+    visualsChanged();
+  });
   listen(usageControl, "change", (event) => {
     if (!event.isTrusted) { usageControl.checked = usageEnabled; return; }
     usageEnabled = usageControl.checked;

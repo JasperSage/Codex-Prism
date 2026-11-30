@@ -1,4 +1,11 @@
 {
+  "scene.undo": "실행 취소",
+  "scene.undoLabel": "장면 변경 취소",
+  "scene.title": "작업 장면",
+  "scene.custom": "사용자 지정",
+  "scene.focus": "집중",
+  "scene.review": "검토",
+  "scene.showcase": "쇼케이스",
   "companion.name": "레이",
   "companion.brand": "Prism",
   "companion.open": "레이 열기. 드래그하여 이동할 수 있습니다.",

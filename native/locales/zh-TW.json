@@ -1,4 +1,11 @@
 {
+  "scene.undo": "復原",
+  "scene.undoLabel": "復原場景切換",
+  "scene.title": "工作場景",
+  "scene.custom": "自訂",
+  "scene.focus": "專注",
+  "scene.review": "審閱",
+  "scene.showcase": "展映",
   "companion.name": "小鰩",
   "companion.brand": "浮光",
   "companion.open": "開啟小鰩，可拖曳移動",

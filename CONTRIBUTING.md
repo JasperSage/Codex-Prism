@@ -2,13 +2,13 @@
 
 English · [简体中文](docs/CONTRIBUTING.zh-CN.md) · [繁體中文](docs/CONTRIBUTING.zh-TW.md) · [日本語](docs/CONTRIBUTING.ja.md) · [한국어](docs/CONTRIBUTING.ko.md)
 
-Open an [issue](https://github.com/JasperSage/Codex-Prism/issues) to report a problem or discuss a substantial change. Fork the repository and use a branch named after the change for a pull request.
+Windows x64 and the macOS Universal preview share `main`. Start a feature branch from `main` and target it when opening a pull request. When suggesting a community idea, describe the task it helps with and link an example if possible. [Issues](https://github.com/JasperSage/Codex-Prism/issues) · [Design research](docs/DESIGN-RESEARCH.md)
 
 ## Run the project
 
-- `Start-Native-Prism.cmd` starts Prism and prints the startup log.
-- `Install-Codex-Prism.cmd` installs the desktop and Start menu launchers for the current user.
-- [native/](native) contains the overlay, launcher, and usage reader. The optional task hook lives in [plugins/tideglass-activity/](plugins/tideglass-activity).
+- On Windows, `Start-Native-Prism.cmd` starts Prism with a console log. `Install-Codex-Prism.cmd` installs the desktop and Start menu launchers for the current user. The Windows entry points use `native/DesktopLauncher.cs` and `native/Install-Native.ps1`.
+- On macOS, build the Universal app with `node scripts/build-macos.cjs`. The Finder launcher is in `native/macos/Launcher.swift`. [macOS checks](#macos)
+- For shared UI changes, start in `native/renderer.cjs`, `native/companion.html`, `native/companion.css`, and `native/optics.cjs`. Both platforms use the same usage reader, dictionaries, and optional activity hook. [Shared source](native) · [Activity hook](plugins/tideglass-activity)
 - Development checks use Node.js 18 or later. Native checks require a [compatible Codex build](native/compatibility.json).
 
 ## Verify your changes
@@ -21,9 +21,9 @@ node --test
 node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
-The native smoke test uses a disposable Codex profile to check mounting, supported language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks interaction and layout with sample data. Run first install, update, and uninstall checks for changes to the installer.
+The native smoke test uses a disposable Codex profile to check mounting, scene selection and undo, language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks interaction and layout with sample data. Run first install, update, and uninstall checks for changes to the installer.
 
-**Verify Prism** runs on pull requests and pushes to `main` or `macos-universal-preview`. On a Windows runner it builds the ZIP, installs it, updates it, and uninstalls it while checking the launcher and shortcuts. On Apple Silicon and Intel runners it tests the Chromium fixture and validates the Universal DMG and bundled runtime. Preview branch pushes attach the Windows ZIP and ad-hoc-signed Universal DMG with checksums. [Preview artifacts](docs/USER-GUIDE.md#preview-builds-on-github)
+**Verify Prism** runs on pull requests and pushes to `main` or `macos-universal-preview`. On a Windows runner it builds the ZIP, installs it, updates it, and uninstalls it while checking the launcher and shortcuts. On Apple Silicon and Intel runners it tests the Chromium fixture and validates the Universal DMG and bundled runtime. Successful push runs on `main` attach both preview installers with checksums. Native Codex acceptance is tracked separately for each Mac host build. [Preview artifacts](docs/USER-GUIDE.md#preview-builds-on-github)
 
 ## macOS
 

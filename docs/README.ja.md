@@ -2,9 +2,9 @@
 
 [English](USER-GUIDE.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · 日本語 · [한국어](README.ko.md)
 
-デスクトップ版 Codex に、プリズムの光、ドラッグで動かせる相棒のレイ、オプションの使用量パネルを追加するアドオンです。
+Codex Prism は Windows x64 と macOS のネイティブ Codex 向けに開発しているコミュニティ製アドオンです。光の強さを整えたり、相棒のレイを作業のそばに置いたり、長いスレッドの使用量を手元で確認したりできます。Windows は安定版、macOS は Universal プレビュー版を提供しています。
 
-[Windows 版をダウンロード](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
+[Windows 安定版を入手](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS プレビュー](#macos-プレビュー) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
 
 ![ダークテーマのワークスペース、レイの使用量パネル、入力欄の下のトークン情報](images/usage.png)
 
@@ -14,7 +14,7 @@
 
 Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility.json) が必要です。Prism は Windows の .NET Framework と Codex に付属の Node ランタイムを使用します。
 
-1. Windows 用の ZIP をダウンロードして、すべて展開します。[ソースコードの ZIP](https://github.com/JasperSage/Codex-Prism/archive/refs/heads/main.zip) にも同じインストーラーが含まれています。
+1. 上記の安定版 Windows ZIP をダウンロードし、すべて展開します。最新版を試す場合は `main` のプレビューパッケージを使います。[プレビューの入手方法（英語）](USER-GUIDE.md#preview-builds-on-github)
 2. 展開先の **Install-Codex-Prism.cmd** をダブルクリックします。
 3. デスクトップまたはスタートメニューから **Codex Prism** を開きます。Codex が開いている場合は、作業を保存し、案内に従って Codex のメニューから終了してください。Prism がネイティブウィンドウを開き直します。
 
@@ -22,15 +22,25 @@ Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility
 
 ## macOS プレビュー
 
-macOS のプレビュー版はソースコードからビルドできます。Finder からの起動は、互換性一覧にある Apple Silicon 版 Codex に対応しています。[macOS プレビューの手順（英語）](USER-GUIDE.md#macos-preview) · [GitHub のプレビューパッケージ（英語）](USER-GUIDE.md#preview-builds-on-github) · [互換性一覧](../native/compatibility.json)
+対象は macOS 14 以降です。現在、Apple Silicon では公式 Codex **26.1120.50957 (30866)** をプレビュー対象としており、実機での受け入れ確認は未完了です。Universal パッケージには Intel 用ランチャーも含まれていますが、互換性一覧にはまだ Intel 版 Codex が登録されていません。[互換性一覧](../native/compatibility.json)
+
+GitHub にサインインし、`main` の検証に成功した実行から **macos-universal-preview** を取得します。展開後に `shasum -a 256 -c SHA256SUMS.txt` を実行し、DMG を開いて **Codex Prism** を「アプリケーション」にドラッグします。プレビュー版にはアドホック署名を使用しています。ダウンロードしたアプリがブロックされた場合は `main` のソースからビルドできます。[パッケージの入手方法（英語）](USER-GUIDE.md#preview-builds-on-github) · [ビルド手順（英語）](USER-GUIDE.md#macos-preview)
 
 ## 表示言語
 
-Prism は Codex の設定で選んだ表示言語に従います。Codex が設定を適用すると、レイ、スレッドの目次、タスクの通知、グラフ、数値表記が切り替わります。日本語、英語、簡体字中国語、繁体字中国語、韓国語に対応しています。その他の言語では英語が表示されます。Windows インストーラー、起動メッセージ、オプションのプラグイン一覧は英語です。
+Prism は Codex の設定で選んだ表示言語に従います。Codex が設定を適用すると、レイ、スレッドの目次、タスクの通知、グラフ、数値表記が切り替わります。日本語、英語、簡体字中国語、繁体字中国語、韓国語に対応しています。その他の言語では英語が表示されます。インストーラーの表示、ランチャーのメッセージ、オプションのプラグイン一覧は英語です。
 
 ## 光の演出とレイアウト
 
 レイをクリックするとパネルが開きます。ドラッグするか、レイにフォーカスして矢印キーを押すと移動できます。**光の演出**では屈折の形や配色を選択し、光の強さと縁の明るさを別々に調整できます。起動アニメーションも試せます。システムの動きを減らす設定が優先されます。幅に余裕があると、**ワークベンチ**にスレッドの目次が表示されます。**スキンを一時停止**で光学エフェクトを一時的に解除できます。
+
+`main` のプレビュー版で **レイ → 光の演出 → ワークスペースのシーン**を開くと、照明とレイアウトをまとめて切り替えられます。
+
+- **集中**は、控えめな静止光とクラシックなレイアウトで作業できます。
+- **レビュー**は潮色のプリズムを使い、幅に余裕があるときにスレッドの目次を表示します。
+- **ショーケース**は、クラシックなレイアウトを琥珀色のオーロラで彩ります。
+
+**元に戻す**を選ぶと、最後の切り替え前の光とレイアウトに戻ります。調整した設定がどのシーンにも一致しない場合は**カスタム**と表示されます。シーンの設定を手動で変更したり、ウィンドウを再読み込みしたりすると、切り替えを元に戻す操作は使えなくなります。Windows 安定版 v0.3.0 では各項目を個別に設定できます。
 
 ![起動時の屈折アニメーション](images/startup.png)
 
@@ -52,15 +62,15 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 
 ## 更新、アンインストール、トラブル対処
 
-- **更新**　Prism で開いた Codex を終了し、新しい `Install-Codex-Prism.cmd` を実行します。既存のショートカットを引き続き使用できます。
-- **元の外観に戻す**　Codex のメニューから終了して、元のアイコンで開きます。
-- **アンインストール**　Prism を閉じてからスタートメニューの **Uninstall Codex Prism** を開きます。オプションのフックは Codex のプラグイン画面で管理できます。
-- **起動に失敗した場合**　`%LOCALAPPDATA%\Tideglass\native-launch.log` を確認します。Codex を更新した場合は [対応バージョン](../native/compatibility.json) も確認してください。
+- **Windows x64** では、Codex を終了して新しい `Install-Codex-Prism.cmd` を実行すると更新できます。通常の外観に戻すときは元の Codex アイコンから開き直します。削除はスタートメニューの **Uninstall Codex Prism** から行います。
+- **macOS** では、Prism を終了して「アプリケーション」内のアプリを置き換えると更新できます。Dock メニューの **Quit Codex Prism** で元の外観に戻ります。削除するには終了後に **Codex Prism.app** をゴミ箱へ移します。
+- オプションのタスクフックはどちらの OS でも Codex のプラグイン画面で管理できます。
+- **起動に失敗した場合**　Windows は `%LOCALAPPDATA%\Tideglass\native-launch.log`、macOS は `~/Library/Logs/Codex Prism/native-launch.log` を確認してください。Codex を更新したときは [対応バージョン](../native/compatibility.json) も確認します。
 - **グラフが空の場合**　ローカルスレッドで使用量をオンにします。所要時間が記録されたターンが完了するとグラフに表示されます。
 
 ## ソースコードと開発への参加
 
-Prism は起動時に継承するローカルデバッグパイプを通じて、署名済みの Codex アプリに自分の UI を読み込ませます。インストールの範囲は現在の Windows ユーザーです。詳しくは [コントリビューションガイド](CONTRIBUTING.ja.md) をご覧ください。
+両プラットフォームの開発先は `main` です。レイ、光、使用量表示、翻訳は共通の実装を使い、起動とインストールは各 OS に合わせています。[コントリビューションガイド](CONTRIBUTING.ja.md) · [デザイン調査（英語）](DESIGN-RESEARCH.md)
 
 光の演出、相棒、使用量パネルは、Antigravity 向けの [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) から着想を得ています。用語は [Codex App Server のドキュメント](https://learn.chatgpt.com/docs/app-server) を参照しています。
 
