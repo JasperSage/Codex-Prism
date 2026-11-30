@@ -1,5 +1,5 @@
 {
-  "description": "Write only local task phase and timestamp for the Tideglass desktop companion.",
+  "description": "Record task phase, completion time and hashed turn identifiers locally for Codex Prism.",
   "hooks": {
     "UserPromptSubmit": [
       {

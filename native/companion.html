@@ -18,6 +18,15 @@
   </div>
 
   <section class="view" id="tg-view-chat" role="tabpanel" aria-labelledby="tg-tab-chat">
+    <section class="task-recap" aria-labelledby="tg-recap-title" hidden>
+      <div class="recap-heading">
+        <strong id="tg-recap-title" data-i18n="recap.title"></strong>
+        <time class="recap-time"></time>
+      </div>
+      <p class="recap-metrics" hidden></p>
+      <button type="button" class="secondary recap-jump" data-i18n="recap.jump" disabled></button>
+      <p class="recap-state" data-i18n="recap.unavailable" hidden></p>
+    </section>
     <label class="view-heading" for="tg-draft" data-i18n="draft.label"></label>
     <textarea id="tg-draft" maxlength="360" data-i18n-placeholder="draft.placeholder"></textarea>
     <div class="actions">
@@ -66,6 +75,34 @@
         <button type="button" data-scene="showcase" aria-pressed="false"><i aria-hidden="true"></i><span data-i18n="scene.showcase"></span></button>
       </div>
     </div>
+    <details class="scene-rules">
+      <summary><span data-i18n="rules.title"></span><span class="rule-summary" aria-hidden="true"></span></summary>
+      <div class="rule-rows"></div>
+      <p class="rule-state" role="status"></p>
+    </details>
+    <details class="scene-recipe">
+      <summary data-i18n="recipe.title"></summary>
+      <label class="view-heading" for="tg-scene-recipe" data-i18n="recipe.text"></label>
+      <textarea id="tg-scene-recipe" spellcheck="false" dir="ltr" aria-describedby="tg-recipe-status"></textarea>
+      <div class="recipe-buttons">
+        <button type="button" class="secondary recipe-copy" data-i18n="recipe.copy"></button>
+        <button type="button" class="secondary recipe-check" data-i18n="recipe.check" disabled></button>
+      </div>
+      <div class="recipe-preview" hidden>
+        <div class="recipe-swatch" aria-hidden="true"><i></i></div>
+        <dl class="recipe-values">
+          <div><dt data-i18n="effects.geometry"></dt><dd data-recipe-value="geometry"></dd></div>
+          <div><dt data-i18n="effects.spectrum"></dt><dd data-recipe-value="tone"></dd></div>
+          <div><dt data-i18n="effects.layout"></dt><dd data-recipe-value="layout"></dd></div>
+          <div><dt data-i18n="effects.motion"></dt><dd data-recipe-value="motion"></dd></div>
+          <div><dt data-i18n="effects.strength"></dt><dd data-recipe-value="strength"></dd></div>
+          <div><dt data-i18n="effects.rim"></dt><dd data-recipe-value="rim"></dd></div>
+        </dl>
+        <p class="recipe-motion-note" data-i18n="recipe.motionAdjusted" hidden></p>
+        <button type="button" class="primary recipe-apply" data-i18n="recipe.apply"></button>
+      </div>
+      <p id="tg-recipe-status" class="recipe-status" role="status"></p>
+    </details>
     <div class="effects-grid">
       <label><span data-i18n="effects.geometry"></span><select class="geometry"><option value="facets" data-i18n="effects.facets"></option><option value="ribbon" data-i18n="effects.ribbon"></option><option value="linear" data-i18n="effects.linear"></option></select></label>
       <label><span data-i18n="effects.spectrum"></span><select class="spectrum"><option value="ice" data-i18n="effects.ice"></option><option value="amber" data-i18n="effects.amber"></option><option value="mint" data-i18n="effects.mint"></option></select></label>

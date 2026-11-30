@@ -1,6 +1,6 @@
 "use strict";
 
-function installRenderer({ skin, companionCss, companionHtml, catalogs, platform, launchId = "", fixture = false, smoke = false }, createOpticalField, createUsageView, createLocalizer) {
+function installRenderer({ skin, companionCss, companionHtml, catalogs, platform, launchId = "", fixture = false, smoke = false }, createOpticalField, createUsageView, createLocalizer, createSceneRecipes) {
   if (window.top !== window || (!fixture &&
       (location.protocol !== "app:" || location.hostname !== "-" || location.pathname !== "/index.html"))) return;
   if (globalThis.__tideglassNative) return;
@@ -60,6 +60,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const status = shadow.querySelector(".status");
   const outline = shadow.querySelector(".outline");
   const outlineSection = shadow.querySelector(".outline-section");
+  const recap = shadow.querySelector(".task-recap");
+  const recapTime = recap.querySelector("time");
+  const recapMetrics = recap.querySelector(".recap-metrics");
+  const recapJump = recap.querySelector(".recap-jump");
+  const recapState = recap.querySelector(".recap-state");
+  const turnHashes = new Map();
+  let recapScan = 0;
   const canvas = shadow.querySelector("canvas");
   const context = canvas.getContext("2d");
   const studio = document.createElement("aside");
@@ -105,6 +112,14 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     rim: percent(stored.rim, defaults.rim),
     entrance: stored.entrance !== false,
   };
+  const rulePhases = ["working", "attention", "stopped"];
+  const rules = Object.fromEntries(rulePhases.map((phase) => [
+    phase, typeof stored.rules?.[phase] === "string" && Object.hasOwn(scenes, stored.rules[phase]) ? stored.rules[phase] : "",
+  ]));
+  let lighting = preferences;
+  let rulePreview = "";
+  let ruleThread = null;
+  let manualStage = "";
   let usageEnabled = stored.usage === true;
   let usageThread = null;
   let usageRevision = 0;
@@ -135,13 +150,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const layoutSize = new ResizeObserver(scheduleRefresh);
   const clamp = (v, a, b) => Math.max(a, Math.min(v, Math.max(a, b)));
   const listen = (element, event, handler, options = {}) => element.addEventListener(event, handler, { ...options, signal });
-  const allowMotion = () => preferences.motion !== "still" && !media.matches;
+  const allowMotion = () => lighting.motion !== "still" && !media.matches;
   const canAnimate = () => active && enabled && !document.hidden && allowMotion() && (!mac || focused);
-  const amplitude = () => preferences.motion === "enhanced" ? 1.5 : 1;
+  const amplitude = () => lighting.motion === "enhanced" ? 1.5 : 1;
 
   function savePreferences() {
     try {
-      localStorage.setItem(settingsKey, JSON.stringify({ ...preferences, usage: usageEnabled, position }));
+      localStorage.setItem(settingsKey, JSON.stringify({ ...preferences, usage: usageEnabled, position, rules }));
     } catch {}
   }
 
@@ -157,7 +172,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       }
       context.setTransform(width / 112, 0, 0, height / 90, 0, 0);
     }
-    const warm = preferences.tone === "amber";
+    const warm = lighting.tone === "amber";
     context.clearRect(0, 0, 112, 90);
     context.save();
     context.translate(2, -lift);
@@ -385,7 +400,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     rim.style.width = rect.width + "px";
     rim.style.height = rect.height + "px";
     if (!pointer || !canAnimate()) {
-      rim.style.setProperty("--tg-rim-power", String(.34 * preferences.rim / 100));
+      rim.style.setProperty("--tg-rim-power", String(.34 * lighting.rim / 100));
       return;
     }
     const x = pointer.x - rect.left;
@@ -393,7 +408,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     const near = x >= -38 && x <= rect.width + 38 && y >= -34 && y <= rect.height + 34;
     rim.style.setProperty("--tg-rim-x", clamp(x, 0, rect.width) + "px");
     rim.style.setProperty("--tg-rim-y", clamp(y, 0, rect.height) + "px");
-    rim.style.setProperty("--tg-rim-power", String((near ? 1 : .34) * preferences.rim / 100));
+    rim.style.setProperty("--tg-rim-power", String((near ? 1 : .34) * lighting.rim / 100));
   }
 
   function queueRim() {
@@ -435,14 +450,18 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     studio.style.top = top + "px";
     studio.style.maxHeight = Math.max(172, Math.min(outer.bottom, innerHeight) - top - 24) + "px";
     studio.dataset.mode = dock.dataset.mode;
-    studio.dataset.tone = preferences.tone;
+    studio.dataset.tone = lighting.tone;
     if (!studio.isConnected) document.body.append(studio);
     studio.removeAttribute("data-tg-hidden");
   }
 
-  function usageRequest() {
-    if (!active || !usageEnabled) return null;
+  function localThread() {
+    if (!active) return null;
     return /^#\/local\/([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})(?:[/?#]|$)/i.exec(location.hash)?.[1]?.toLowerCase() ?? null;
+  }
+
+  function usageRequest() {
+    return usageEnabled ? localThread() : null;
   }
 
   function syncUsageRoute() {
@@ -453,6 +472,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       usageSnapshot = null;
     }
     renderUsage(usageEnabled, usageThread, usageSnapshot);
+    updateRecap();
   }
 
   function setUsage({ thread, revision, snapshot }) {
@@ -461,6 +481,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     usageThread = thread;
     usageSnapshot = snapshot;
     renderUsage(usageEnabled, thread, snapshot, hadSnapshot);
+    updateRecap();
   }
 
   function setMetricsAnchor(next) {
@@ -505,21 +526,21 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       if (surface) layoutSize.observe(surface);
     }
     dock.dataset.mode = readMode();
-    dock.dataset.tone = preferences.tone;
+    dock.dataset.tone = lighting.tone;
     previewEntrance.disabled = !enabled || !allowMotion();
     if (!allowMotion()) stopEntrance();
     if (active && enabled) {
       if (!document.adoptedStyleSheets.includes(sheets[0])) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheets[0]];
       root.dataset.tideglass = dock.dataset.mode;
-      root.dataset.tgSpectrum = preferences.tone;
-      root.dataset.tgGeometry = preferences.geometry;
-      root.style.setProperty("--tg-field-level", preferences.strength + "%");
+      root.dataset.tgSpectrum = lighting.tone;
+      root.dataset.tgGeometry = lighting.geometry;
+      root.style.setProperty("--tg-field-level", lighting.strength + "%");
       if (!chrome.isConnected) document.body.append(chrome);
       optics.surface((frame || scene || document.documentElement).getBoundingClientRect(), {
         mode: dock.dataset.mode,
-        tone: preferences.tone,
-        geometry: preferences.geometry,
-        strength: preferences.strength / 100,
+        tone: lighting.tone,
+        geometry: lighting.geometry,
+        strength: lighting.strength / 100,
         motion: allowMotion() && (!mac || focused),
       });
       setMetricsAnchor(usageThread ? editor?.closest(selectors.composer) || null : null);
@@ -545,8 +566,100 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (!refreshFrame) refreshFrame = requestAnimationFrame(refresh);
   }
 
+  function latestCompletion() {
+    const completed = activity.completed;
+    return completed?.thread === localThread() ? completed : null;
+  }
+
+  function hashTurn(value) {
+    if (!turnHashes.has(value)) {
+      if (turnHashes.size >= 128) turnHashes.delete(turnHashes.keys().next().value);
+      const hash = crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))
+        .then((bytes) => [...new Uint8Array(bytes, 0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join(""))
+        .catch(() => null);
+      turnHashes.set(value, hash);
+    }
+    return turnHashes.get(value);
+  }
+
+  function questionTurn(anchor, region) {
+    const marker = anchor.closest("[data-content-search-turn-key], [data-turn-key]");
+    if (!marker || !region.contains(marker)) return null;
+    const key = marker.dataset.contentSearchTurnKey || marker.dataset.turnKey;
+    return key && key.length <= 128 && !key.startsWith("turn-index-") ? key : null;
+  }
+
+  async function locateQuestion(completed) {
+    if (!crypto.subtle) return null;
+    const region = surface?.querySelector(selectors.conversation);
+    if (!region) return null;
+    const selector = '[data-local-conversation-user-anchor="true"]';
+    const anchors = region.querySelectorAll(selector);
+    if (anchors.length > 128) return null;
+    const keys = new Set([...anchors].map((anchor) => questionTurn(anchor, region)).filter(Boolean));
+    const digests = new Map(await Promise.all([...keys].map(async (key) => [key, await hashTurn(key)])));
+    if (region !== surface?.querySelector(selectors.conversation)) return null;
+    const current = region.querySelectorAll(selector);
+    if (current.length > 128) return null;
+    let question = null;
+    for (const anchor of current) {
+      const key = questionTurn(anchor, region);
+      if (key && !digests.has(key)) return null;
+      if (digests.get(key) !== completed.turn || anchor.closest('[hidden], [inert], [aria-hidden="true"]') ||
+          !anchor.getClientRects().length) continue;
+      if (question) return null;
+      question = anchor;
+    }
+    return question;
+  }
+
+  function updateRecap() {
+    const scan = ++recapScan;
+    const completed = latestCompletion();
+    recap.hidden = !completed;
+    if (!completed) {
+      recapJump.disabled = true;
+      recapMetrics.textContent = "";
+      recapMetrics.hidden = true;
+      return;
+    }
+    const stamp = new Date(completed.at).toISOString();
+    if (recapTime.dateTime !== stamp || recapTime.lang !== i18n.locale) {
+      recapTime.lang = i18n.locale;
+      recapTime.dateTime = stamp;
+      recapTime.textContent = new Intl.DateTimeFormat(i18n.locale, { dateStyle: "short", timeStyle: "short" }).format(completed.at);
+    }
+    const readings = usageEnabled && usageThread === completed.thread
+      ? usageSnapshot?.history?.filter(({ turn }) => turn === completed.turn) : null;
+    const metrics = readings?.length === 1 ? readings[0] : null;
+    recapMetrics.hidden = !metrics;
+    recapMetrics.textContent = metrics ? i18n.text("recap.metrics", {
+      output: i18n.number(metrics.output), seconds: i18n.number(metrics.seconds, "decimal"),
+    }) : "";
+    if (!panelOpen || recap.parentElement.hidden) return;
+    locateQuestion(completed).then((question) => {
+      if (scan !== recapScan || signal.aborted) return;
+      recapJump.disabled = !question;
+      recapState.hidden = Boolean(question);
+    });
+  }
+
+  listen(recapJump, "click", async () => {
+    const completed = latestCompletion();
+    if (!completed) return;
+    const question = await locateQuestion(completed);
+    if (question && latestCompletion()?.turn === completed.turn && localThread() === completed.thread) {
+      togglePanel(false);
+      handle.focus({ preventScroll: true });
+      question.scrollIntoView({ block: "center", behavior: allowMotion() ? "smooth" : "auto" });
+    } else {
+      updateRecap();
+    }
+  });
+
   function updateOutline() {
     const region = surface?.querySelector(selectors.conversation);
+    if (panelOpen && !recap.parentElement.hidden) updateRecap();
     const items = [...(region?.querySelectorAll("[data-user-message-bubble]") ?? [])].slice(-12)
       .map((message) => ({ message, label: message.textContent.trim().replace(/\s+/g, " ").slice(0, 84) }))
       .filter(({ label }) => label);
@@ -577,6 +690,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (open === panelOpen) return;
     stopAnimation(panel);
     panelOpen = open;
+    if (!open && rulePreview) {
+      rulePreview = "";
+      updateLiveScene();
+    }
     handle.setAttribute("aria-expanded", String(open));
     if (mac) panel.inert = !open;
     if (open) {
@@ -598,6 +715,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   function activateTab(tab) {
+    if (tab.id !== "tg-tab-effects" && rulePreview) {
+      rulePreview = "";
+      updateLiveScene();
+    }
     for (const item of tabs) {
       const selected = item === tab;
       item.tabIndex = selected ? 0 : -1;
@@ -613,6 +734,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       }
     }
     panel.scrollTop = 0;
+    updateRecap();
   }
 
   function bridge(kind, text) {
@@ -723,15 +845,150 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const previewEntrance = shadow.querySelector(".preview-entry");
   const usageControl = shadow.querySelector(".usage-enabled");
   const toggle = shadow.querySelector(".toggle");
+  const rulePanel = shadow.querySelector(".scene-rules");
+  const ruleRows = shadow.querySelector(".rule-rows");
+  const ruleSummary = shadow.querySelector(".rule-summary");
+  const ruleStatus = shadow.querySelector(".rule-state");
+  const ruleControls = rulePhases.map((phase) => {
+    const row = document.createElement("div");
+    row.className = "rule-row";
+    row.dataset.rulePhase = phase;
+    const label = document.createElement("label");
+    label.htmlFor = "tg-rule-" + phase;
+    const phaseKey = "rules." + phase;
+    label.dataset.i18n = phaseKey;
+    const select = document.createElement("select");
+    select.id = label.htmlFor;
+    for (const scene of ["", ...Object.keys(scenes)]) {
+      const option = document.createElement("option");
+      option.value = scene;
+      option.dataset.i18n = scene ? "scene." + scene : "rules.keep";
+      select.append(option);
+    }
+    select.value = rules[phase];
+    const preview = document.createElement("button");
+    preview.type = "button";
+    preview.className = "secondary rule-preview";
+    row.append(label, select, preview);
+    ruleRows.append(row);
+    listen(select, "change", () => {
+      rules[phase] = select.value;
+      if (!select.value && rulePreview === phase) rulePreview = "";
+      if (taskStage()?.phase === phase) manualStage = "";
+      savePreferences();
+      updateLiveScene();
+    });
+    listen(preview, "click", () => {
+      rulePreview = rulePreview === phase ? "" : phase;
+      updateLiveScene();
+    });
+    return { phase, phaseKey, row, preview };
+  });
+  listen(rulePanel, "toggle", () => {
+    if (!rulePanel.open && rulePreview) {
+      rulePreview = "";
+      updateLiveScene();
+    }
+  });
+
+  function taskStage() {
+    const current = activity.current;
+    return current?.thread === localThread() && Object.hasOwn(rules, current?.phase) ? current : null;
+  }
+
+  function stageKey(stage) {
+    return stage ? [stage.thread, stage.phase, stage.turn ?? ""].join("/") : "";
+  }
+
+  function updateLiveScene() {
+    const thread = localThread();
+    if (ruleThread !== thread) {
+      ruleThread = thread;
+      rulePreview = "";
+    }
+    const stage = taskStage();
+    const currentStage = stageKey(stage);
+    if (manualStage !== currentStage) manualStage = "";
+    const phase = enabled ? rulePreview || (!manualStage && stage?.phase) : "";
+    const scene = rules[phase];
+    const next = scenes[scene] || preferences;
+    if (lighting !== next) {
+      lighting = next;
+      if (!allowMotion()) stopMotion();
+      renderPet();
+      scheduleRefresh();
+    }
+    const sceneKey = scene && ("scene." + scene);
+    const sceneName = sceneKey ? i18n.text(sceneKey) : "";
+    ruleSummary.textContent = sceneName;
+    const message = scene ? (rulePreview ? "rules.previewState" : "rules.liveState") :
+      (manualStage ? "rules.manual" : activity.connected ? "rules.help" : "rules.connect");
+    const text = i18n.text(message, { scene: sceneName });
+    if (ruleStatus.textContent !== text) ruleStatus.textContent = text;
+    for (const control of ruleControls) {
+      const previewing = control.phase === rulePreview;
+      control.row.toggleAttribute("data-active", Boolean(scene) && control.phase === phase);
+      control.preview.disabled = !enabled || !rules[control.phase];
+      control.preview.setAttribute("aria-pressed", String(previewing));
+      control.preview.textContent = previewing ? "■" : "▷";
+      control.preview.setAttribute("aria-label", i18n.text(previewing ? "rules.endPreview" : "rules.preview",
+        { phase: i18n.text(control.phaseKey) }));
+    }
+  }
   const sceneButtons = [...shadow.querySelectorAll("button[data-scene]")];
   const customScene = shadow.querySelector(".scene-custom");
   const undoScene = shadow.querySelector(".scene-undo");
+  const recipes = createSceneRecipes(mac);
+  const recipeText = shadow.getElementById("tg-scene-recipe");
+  const recipeSummary = shadow.querySelector(".scene-recipe summary");
+  const recipeCheck = shadow.querySelector(".recipe-check");
+  const recipePreview = shadow.querySelector(".recipe-preview");
+  const recipeSwatch = shadow.querySelector(".recipe-swatch");
+  const recipeValues = [...shadow.querySelectorAll("[data-recipe-value]")];
+  const recipeApply = shadow.querySelector(".recipe-apply");
+  const recipeStatus = shadow.querySelector(".recipe-status");
+  recipeText.maxLength = recipes.maxLength + 1;
   let sceneChange = null;
+  let checkedRecipe = null;
+  let recipeStatusKey = "";
+
+  function setRecipeStatus(key) {
+    recipeStatusKey = key;
+    recipeStatus.textContent = key ? i18n.text(key) : "";
+  }
+
+  function renderRecipePreview() {
+    recipePreview.hidden = !checkedRecipe;
+    if (!checkedRecipe) return;
+    const { settings, motionAdjusted } = checkedRecipe;
+    const { geometry, tone, layout, strength, rim } = settings;
+    Object.assign(recipeSwatch.dataset, { geometry, tone, layout });
+    recipeSwatch.style.setProperty("--tg-recipe-strength", String(strength / 100));
+    recipeSwatch.style.setProperty("--tg-recipe-rim", rim + "%");
+    for (const output of recipeValues) {
+      const key = output.dataset.recipeValue;
+      const value = settings[key];
+      if (Object.hasOwn(selects, key)) {
+        const option = [...shadow.querySelector(selects[key]).options].find(item => item.value === value);
+        output.textContent = i18n.text(option.dataset.i18n);
+      } else {
+        output.textContent = i18n.number(value / 100, "percent");
+      }
+    }
+    shadow.querySelector(".recipe-motion-note").hidden = !motionAdjusted;
+  }
+
+  function resetRecipeCheck() {
+    checkedRecipe = null;
+    recipeText.removeAttribute("aria-invalid");
+    recipeCheck.disabled = !recipeText.value.trim();
+    renderRecipePreview();
+    setRecipeStatus("");
+  }
 
   function updateControls() {
-    const currentScene = Object.keys(scenes).find((name) =>
-      Object.entries(scenes[name]).every(([key, value]) => preferences[key] === value));
-    if (sceneChange && sceneChange.applied !== currentScene) sceneChange = null;
+    const currentScene = Object.keys(scenes).find(name => recipes.same(preferences, scenes[name]));
+    if (sceneChange && !recipes.same(preferences, sceneChange.applied)) sceneChange = null;
     for (const button of sceneButtons) button.setAttribute("aria-pressed", String(button.dataset.scene === currentScene));
     customScene.hidden = Boolean(currentScene);
     undoScene.hidden = !sceneChange;
@@ -743,7 +1000,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     usageControl.checked = usageEnabled;
   }
 
-  function visualsChanged() {
+  function visualsChanged({ manual = true } = {}) {
+    if (manual) {
+      rulePreview = "";
+      const stage = taskStage();
+      if (rules[stage?.phase]) manualStage = stageKey(stage);
+    }
+    updateLiveScene();
     updateControls();
     savePreferences();
     if (!allowMotion()) {
@@ -754,24 +1017,60 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     scheduleRefresh();
   }
 
+  function applyScene(settings, source) {
+    if (!recipes.same(preferences, settings)) {
+      sceneChange = { applied: settings, previous: recipes.settingsOf(preferences), source };
+      Object.assign(preferences, settings);
+    }
+    visualsChanged();
+  }
+
   for (const button of sceneButtons) {
-    listen(button, "click", () => {
-      if (button.getAttribute("aria-pressed") === "true") return;
-      const name = button.dataset.scene;
-      const previous = Object.fromEntries(Object.keys(scenes[name]).map(key => [key, preferences[key]]));
-      sceneChange = { applied: name, previous };
-      Object.assign(preferences, scenes[name]);
-      visualsChanged();
-    });
+    listen(button, "click", () => applyScene(scenes[button.dataset.scene], button));
   }
   listen(undoScene, "click", () => {
     if (!sceneChange) return;
-    const { applied, previous } = sceneChange;
+    const { previous, source } = sceneChange;
     sceneChange = null;
     Object.assign(preferences, previous);
     visualsChanged();
     const selected = sceneButtons.find(button => button.getAttribute("aria-pressed") === "true");
-    (selected || sceneButtons.find(button => button.dataset.scene === applied)).focus();
+    (selected || source).focus();
+  });
+  listen(recipeText, "input", resetRecipeCheck);
+  listen(shadow.querySelector(".recipe-copy"), "click", async (event) => {
+    if (!event.isTrusted) return;
+    const text = recipes.encode(preferences);
+    recipeText.value = text;
+    resetRecipeCheck();
+    try {
+      await navigator.clipboard.writeText(text);
+      if (!signal.aborted && recipeText.value === text && !recipeStatusKey) setRecipeStatus("recipe.copied");
+    } catch {
+      if (signal.aborted || recipeText.value !== text || recipeStatusKey) return;
+      if (!panel.hidden && recipeSummary.parentElement.open &&
+          !shadow.getElementById("tg-view-effects").hidden) {
+        recipeText.focus();
+        recipeText.select();
+        setRecipeStatus("recipe.select");
+      }
+    }
+  });
+  listen(recipeCheck, "click", () => {
+    checkedRecipe = recipes.decode(recipeText.value);
+    if (checkedRecipe) recipeText.removeAttribute("aria-invalid");
+    else recipeText.setAttribute("aria-invalid", "true");
+    setRecipeStatus(checkedRecipe ? "" : "recipe.invalid");
+    renderRecipePreview();
+    if (checkedRecipe) recipeApply.focus();
+  });
+  listen(recipeApply, "click", () => {
+    if (!checkedRecipe) return;
+    applyScene(checkedRecipe.settings, recipeSummary);
+    checkedRecipe = null;
+    recipeSummary.focus();
+    renderRecipePreview();
+    setRecipeStatus("recipe.applied");
   });
   for (const [key, selector] of Object.entries(selects)) {
     listen(shadow.querySelector(selector), "change", (event) => { preferences[key] = event.target.value; visualsChanged(); });
@@ -786,7 +1085,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   listen(entranceControl, "change", (event) => {
     preferences.entrance = event.target.checked;
     if (!preferences.entrance) stopEntrance();
-    visualsChanged();
+    visualsChanged({ manual: false });
   });
   listen(previewEntrance, "click", playEntrance);
   listen(shadow.querySelector(".reset-effects"), "click", () => {
@@ -803,6 +1102,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   });
   listen(toggle, "click", () => {
     enabled = !enabled;
+    rulePreview = "";
+    updateLiveScene();
     if (mac && !enabled) {
       stopMotion();
       optics.suspend();
@@ -858,7 +1159,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     }
     scheduleRefresh();
   });
-  listen(window, "hashchange", () => { syncUsageRoute(); scheduleRefresh(); });
+  listen(window, "hashchange", () => { syncUsageRoute(); updateLiveScene(); scheduleRefresh(); });
   listen(document, "scroll", queueRim, { capture: true, passive: true });
   listen(document, "focusin", queueRim);
   listen(document, "visibilitychange", () => {
@@ -895,8 +1196,12 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     updateOutlineCount();
     updateToggleLabel();
     updateControls();
+    setRecipeStatus(recipeStatusKey);
+    renderRecipePreview();
+    updateLiveScene();
     setDraftStatus(draftStatus);
     renderUsage(usageEnabled, usageThread, usageSnapshot);
+    updateRecap();
     updatePosition(position);
   }
 
@@ -905,6 +1210,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     const old = activity.phase;
     activity = next;
     if (!ready) return;
+    updateLiveScene();
+    updateRecap();
     updateActivityLabel();
     dock.dataset.phase = next.phase;
     chrome.dataset.pulse = next.phase;
@@ -922,7 +1229,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     changes.observe(root, { attributes: true, attributeFilter: ["class", "data-theme", "lang"] });
     changes.observe(document.body, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ["data-theme", "data-app-shell-workspace-layout", "data-app-shell-right-panel-full-width", "data-app-shell-trailing-sidebar-visible"],
+      attributeFilter: ["data-theme", "data-app-shell-workspace-layout", "data-app-shell-right-panel-full-width",
+        "data-app-shell-trailing-sidebar-visible", "data-content-search-turn-key", "data-turn-key", "data-local-conversation-user-anchor"],
     });
     refresh();
     renderPet();
@@ -931,6 +1239,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
 
   globalThis.__tideglassNative = {
     setActivity,
+    localThread,
     usageRequest() {
       const thread = usageRequest();
       return thread ? { thread, revision: usageRevision } : null;

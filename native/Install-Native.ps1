@@ -25,6 +25,7 @@ $files = @(
     'native\launch.cjs'
     'native\optics.cjs'
     'native\renderer.cjs'
+    'native\scene-recipes.cjs'
     'native\skin.css'
     'native\usage.cjs'
     'native\usage-view.cjs'

@@ -35,18 +35,26 @@ In the Windows and macOS preview builds from `main`, open **Ray → Effects → 
 
 Ray applies the settings together. You can undo a scene switch or adjust individual controls to make a custom combination. Choosing a scene keeps local usage collection under the separate opt-in on the Usage tab. The stable Windows v0.3.0 package predates this experiment.
 
-## What to test before investing further
+## Task-aware lighting and sharing
 
-| Next experiment | First deliverable | Evidence worth gathering |
-| --- | --- | --- |
-| Share a scene | Export/import a small versioned file with visual settings, a preview and creator credit. Preview it locally and offer undo. | Two contributors exchange a recipe between Windows and macOS. Highlighted controls, motion and layout should round-trip. A malformed file should leave their settings intact. |
-| Review a finished task with Ray | In Review, offer a shortcut from a completed task to its question in the outline and any available turn statistics. Build on the optional activity hook and local usage panel. | With usage disabled, the question link should still work. With usage enabled, compare the selected turn to the local record. Ask people to find a previous slow turn using each workflow. |
-| Showcase with readable controls | Evaluate sample scenes in dark and light workspaces that contain code diffs, buttons, a narrow composer and a long transcript. | Gather side-by-side screenshots on both platforms and keyboard-only feedback. Check reduced motion, text contrast and whether the companion covers the next action. |
+VS Code lets users associate profiles with workspaces and inspect what they are importing. Prism applies that idea to six appearance settings and gives the recipient a swatch and an undo action. [VS Code Profiles](https://code.visualstudio.com/docs/configure/profiles)
 
-These three experiments are proposals for contributors. The current release and preview installation paths are in the [user guide](USER-GUIDE.md).
+Hammerspoon distinguishes application lifecycle events, and Karabiner applies a clear priority when several rules could match. Prism has one optical scene per task stage. The open conversation determines which event applies. Manual light controls can take over for the current stage. [Hammerspoon application watcher](https://www.hammerspoon.org/docs/hs.application.watcher.html) · [Karabiner rule order](https://karabiner-elements.pqrs.org/docs/json/complex-modifications-manipulator-evaluation-priority/)
+
+CodePet combines task notifications with a way to return to a conversation. CodeStatus uses lifecycle hooks to tell waiting for approval from active work. Prism brings both signals into the native window. The light can show which stage needs attention, and Ray can take the user to the question from a completed turn. [CodePet](https://github.com/nokryong/CodePet#features) · [CodeStatus](https://github.com/henriquegpb/codestatus#how-it-works)
+
+## What to validate with contributors
+
+| Trial | Success criterion |
+| --- | --- |
+| Exchange scene recipes between Windows and macOS | The six settings transfer, the recipient understands any motion adjustment, and the previous scene can be restored. |
+| Use a three-stage lighting setup during a real Codex task | Users can tell working from waiting for approval at a glance. Moving to another conversation restores its saved appearance. |
+| Return to a completed turn in a long thread | Users can find the question faster using Ray. With opt-in usage enabled, the numbers match that exact turn. |
+
+Try the three workflows from the Windows and macOS preview packages. [User guide](USER-GUIDE.md)
 
 ## 中文摘要
 
 四个项目里，Codex Styler 的撤销与可读性检查、Dream Skin 的跨平台主题包、HeiGe 的阅读增强、Dynamic Skin 的动态壁纸库，分别解决了不同问题。最值得 Prism 先做的是降低切换工作状态的成本。在对话里打开小鳐，可以用「专注」安静读代码，用「审阅」借助大纲找回之前的问题，再用「展映」向同事展示结果。切换后可以撤销，也能继续微调。Windows 与 macOS 预览共用这套实现。
 
-下一步值得试验的是让两位贡献者跨系统交换一份场景配方，再让使用者从小鳐的一次任务完成提示跳回对应问题。有多少人愿意保留别人的场景、能否更快找回耗时的一轮对话，比单纯增加壁纸数量更能说明投入价值。[简体中文使用手册](README.zh-CN.md)
+现在可以跨平台分享场景配方，自选运行、等待审批和完成时的光效，并在小鳐里回到完成轮次的对应提问。可以请两位贡献者交换配方，在真实任务里观察他们是否愿意保留新场景，是否能更快发现待审批状态、找回先前的一轮对话。[简体中文使用手册](README.zh-CN.md)

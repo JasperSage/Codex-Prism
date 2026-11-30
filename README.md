@@ -2,13 +2,11 @@
 
 [English guide](docs/USER-GUIDE.md) · [简体中文使用手册](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
 
-Codex Prism is a community-built add-on for native Codex on **Windows x64** and **macOS (Universal preview)**. Tune the refracted light around your conversation, drag Ray beside a long-running task, or open its panel to see how much context your thread has used. Usage statistics are opt-in and stay on your computer.
+Codex Prism brings task-aware lighting, a draggable companion named Ray, and optional local usage to native Codex on **Windows x64** and **macOS (Universal preview)**.
 
 [Download Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [Get the macOS preview](docs/USER-GUIDE.md#macos-preview) · [Report an issue](https://github.com/JasperSage/Codex-Prism/issues)
 
-![Prism's dark workspace with Ray's usage panel and token totals below the composer](docs/images/usage.png)
-
-*The screenshot uses a demo thread and sample data.*
+![Ray’s Live scenes panel with amber lighting while a task awaits approval](docs/images/live-scenes.png)
 
 ## Get started
 
@@ -19,11 +17,13 @@ Codex Prism is a community-built add-on for native Codex on **Windows x64** and 
 
 To try changes on `main` before a stable release, use the preview package for your platform. [Preview downloads and checksums](docs/USER-GUIDE.md#preview-builds-on-github)
 
-## Workspace scenes in the preview
+## Live scenes in the preview
 
-Open **Ray → Effects → Workspace scenes** to change the light and layout together. **Focus** keeps the light low and still while you write. **Review** adds a thread outline in a wide window. **Showcase** frames the conversation with bright amber light. You can fine-tune a scene afterward. **Undo** restores the light and layout you used before switching scenes. Try scenes in a `main` preview or source build. The Windows v0.3.0 stable package has the individual controls.
+- **Respond to task stages.** Set **Live scenes** to keep the light still while Codex works, turn amber when it awaits approval, and use cool facets just after a task finishes. Try a rule with the preview button. [Configure Live scenes](docs/USER-GUIDE.md#live-scenes)
+- **Share your scene.** Copy your saved lighting and layout as a recipe. The recipient can preview it, apply it, and undo the change. [Share a scene](docs/USER-GUIDE.md#share-a-scene)
+- **Return to the finished turn.** Open **Ray → Thread** to jump to the last completed task’s question when it is available in the conversation. Turn on local usage to see the matching output and duration. [Task recap](docs/USER-GUIDE.md#task-activity-and-recap)
 
-![Ray’s Effects panel with three workspace scenes](docs/images/effects.png)
+These features are in the `main` previews for Windows and macOS. The Windows v0.3.0 stable package offers individual lighting controls and local usage.
 
 ## Development
 

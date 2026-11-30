@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -44,7 +45,7 @@ test("reads only the selected session and updates when a partial usage line comp
   assert.equal(await read("../26"), null);
   assert.deepEqual(await read(thread), {
     total: 1000, input: 900, output: 100, cached: 200, context: 700, capacity: 4000,
-    history: [{ output: 72, seconds: 4 }],
+    history: [{ turn: createHash("sha256").update("turn-a").digest("hex").slice(0, 16), output: 72, seconds: 4 }],
   });
   fs.appendFileSync(log, "\n");
   await wait(1800);

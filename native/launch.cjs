@@ -1,6 +1,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const { createHash } = require("node:crypto");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { setTimeout: wait } = require("node:timers/promises");
@@ -10,6 +11,7 @@ const compatibility = require("./compatibility.json");
 const installRenderer = require("./renderer.cjs");
 const createOpticalField = require("./optics.cjs");
 const createUsageView = require("./usage-view.cjs");
+const createSceneRecipes = require("./scene-recipes.cjs");
 const { createUsageReader } = require("./usage.cjs");
 const { catalogs, createLocalizer } = require("./i18n.cjs");
 const world = "tideglass-native-2026";
@@ -23,13 +25,18 @@ function isNativePage(url) {
   } catch { return false; }
 }
 
-function getActivity() {
-  const directory = activityDirectory();
-  const idle = { connected: false, phase: "idle", count: 0 };
-  if (!directory) return idle;
+function getActivity(threads, directory = activityDirectory(), now = Date.now()) {
+  const summary = { connected: false, phase: "idle", count: 0 };
+  const scoped = new Map();
+  if (!directory) return { summary, scoped };
+  const matchingThreads = new Map();
+  for (const thread of new Set(threads)) {
+    if (typeof thread !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(thread)) continue;
+    const file = createHash("sha256").update(thread).digest("hex").slice(0, 24) + ".json";
+    matchingThreads.set(file, thread);
+  }
   let latest = 0;
   let attention = false;
-  const now = Date.now();
   try {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       if (!entry.isFile() || !/^[a-f0-9]{24}\.json$/i.test(entry.name)) continue;
@@ -37,22 +44,33 @@ function getActivity() {
       try {
         if (fs.statSync(file).size > 1024) continue;
         const item = JSON.parse(fs.readFileSync(file, "utf8"));
-        if (!Number.isFinite(item.at) || now < item.at - 5000 ||
+        if (!Number.isSafeInteger(item.at) || now < item.at - 5000 ||
             !["idle", "working", "attention", "stopped", "interrupted"].includes(item.phase)) continue;
-        idle.connected = true;
-        if (now - item.at <= 30 * 60 * 1000 && ["working", "attention"].includes(item.phase)) {
-          idle.count++;
+        const age = now - item.at;
+        const running = ["working", "attention"].includes(item.phase) && age <= 30 * 60 * 1000;
+        summary.connected = true;
+        if (running) {
+          summary.count++;
           attention ||= item.phase === "attention";
         }
-        if (now - item.at <= 18000 && item.at > latest) {
+        if (age <= 18000 && item.at > latest) {
           latest = item.at;
-          idle.phase = item.phase;
+          summary.phase = item.phase;
         }
+        const thread = matchingThreads.get(entry.name);
+        if (!thread) continue;
+        const finished = item.completed ?? (item.phase === "stopped" ? { turn: item.turn, at: item.at } : null);
+        const completed = finished && typeof finished.turn === "string" && /^[a-f0-9]{16}$/.test(finished.turn) &&
+          Number.isSafeInteger(finished.at) && now - finished.at <= 2 * 86400000 && finished.at <= now + 5000
+          ? { thread, turn: finished.turn, at: finished.at } : null;
+        const turn = typeof item.turn === "string" && /^[a-f0-9]{16}$/.test(item.turn) ? item.turn : null;
+        const current = running || age <= 18000 ? { thread, phase: item.phase, at: item.at, turn } : null;
+        scoped.set(thread, { current, completed });
       } catch {}
     }
   } catch {}
-  if (idle.count) idle.phase = attention ? "attention" : "working";
-  return idle;
+  if (summary.count) summary.phase = attention ? "attention" : "working";
+  return { summary, scoped };
 }
 
 function openAction(payload) {
@@ -92,7 +110,8 @@ function rendererSource(options) {
   const companionCss = fs.readFileSync(path.join(__dirname, "companion.css"), "utf8");
   const companionHtml = fs.readFileSync(path.join(__dirname, "companion.html"), "utf8");
   return "(" + installRenderer.toString() + ")(" + JSON.stringify({ skin, companionCss, companionHtml, catalogs, ...options }) + "," +
-    createOpticalField.toString() + "," + createUsageView.toString() + "," + createLocalizer.toString() + ");";
+    createOpticalField.toString() + "," + createUsageView.toString() + "," + createLocalizer.toString() + "," +
+    createSceneRecipes.toString() + ");";
 }
 
 function createBridge(app, { smoke }) {
@@ -208,9 +227,10 @@ function createBridge(app, { smoke }) {
     throw lastError ?? new Error("No supported Codex renderer appeared.");
   }
 
-  async function syncActivity(records) {
-    const payload = JSON.stringify(getActivity());
-    for (const record of records) {
+  async function syncActivity(records, readings) {
+    const { summary, scoped } = getActivity(readings.map((state) => state?.thread));
+    for (const [index, record] of records.entries()) {
+      const payload = JSON.stringify({ ...summary, ...scoped.get(readings[index]?.thread) });
       if (record.lastActivity === payload || !record.contextId || !record.native) continue;
       await evaluate(record, "globalThis.__tideglassNative?.setActivity(" + payload + ")");
       record.lastActivity = payload;
@@ -350,7 +370,7 @@ async function watchRenderer(app, bridge, report, signal) {
     const state = ${bridge.readState};
     const skin = !state?.active || !state.mounted ? "waiting" :
       !state.enabled ? "paused" : document.documentElement.dataset.tideglass ? "mounted" : "waiting";
-    return { skin, usage: globalThis.__tideglassNative?.usageRequest() };
+    return { skin, thread: globalThis.__tideglassNative?.localThread(), usage: globalThis.__tideglassNative?.usageRequest() };
   })()`;
   let lastMessage;
   let mounted = false;
@@ -368,7 +388,7 @@ async function watchRenderer(app, bridge, report, signal) {
       } else {
         message = records.length ? "Connected to Codex. Waiting for the workspace." : "Startup pipe connected. Waiting for the Codex window.";
       }
-      await bridge.syncActivity(records).catch(() => {});
+      await bridge.syncActivity(records, states).catch(() => {});
       await bridge.syncUsage(records, states).catch(() => {});
     } catch (error) {
       if (app.exited()) break;
@@ -452,4 +472,4 @@ if (require.main === module) {
   const report = (message, failed) => reportLaunch(logPath, message, failed);
   main(executable, { probe, smoke, smokeLocale: smoke ? locale : undefined, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
 }
-module.exports = { rendererSource };
+module.exports = { getActivity, rendererSource };

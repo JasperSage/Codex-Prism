@@ -1,6 +1,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const { createHash } = require("node:crypto");
 const os = require("node:os");
 const path = require("node:path");
 
@@ -33,7 +34,7 @@ function consumeLine(summary, line) {
   }
   if (row.type !== "event_msg") return;
 
-  if (item.type === "task_started" && typeof item.turn_id === "string") {
+  if (item.type === "task_started" && typeof item.turn_id === "string" && item.turn_id) {
     summary.turn = { id: item.turn_id, started: Date.parse(row.timestamp), before: latest?.output, output: null };
   } else if (item.type === "token_count" && item.info?.total_token_usage) {
     const { total_token_usage: total, last_token_usage: recent, model_context_window: capacity } = item.info;
@@ -51,7 +52,8 @@ function consumeLine(summary, line) {
     const elapsed = count(item.duration_ms) ?? (Date.parse(row.timestamp) - turn.started);
     const output = turn.output ?? (latest?.output != null && turn.before != null ? latest.output - turn.before : null);
     if (output != null && output >= 0 && elapsed > 0 && Number.isFinite(elapsed)) {
-      history.push({ output, seconds: elapsed / 1000 });
+      const tag = createHash("sha256").update(turn.id).digest("hex").slice(0, 16);
+      history.push({ turn: tag, output, seconds: elapsed / 1000 });
       if (history.length > 12) history.shift();
     }
     summary.turn = null;

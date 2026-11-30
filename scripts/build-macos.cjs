@@ -16,7 +16,7 @@ const runtimeDigests = {
 const sharedFiles = [
   "LICENSE", "native/companion.css", "native/companion.html", "native/compatibility.json",
   "native/devtools.cjs", "native/i18n.cjs", "native/launch.cjs", "native/locales",
-  "native/optics.cjs", "native/renderer.cjs", "native/skin.css", "native/usage.cjs", "native/usage-view.cjs",
+  "native/optics.cjs", "native/renderer.cjs", "native/scene-recipes.cjs", "native/skin.css", "native/usage.cjs", "native/usage-view.cjs",
   ".agents/plugins/marketplace.json", "plugins/tideglass-activity",
 ];
 const iconFile = "AppIcon.icns";

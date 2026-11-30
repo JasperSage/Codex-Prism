@@ -34,9 +34,7 @@ function pruneActivity(directory, now) {
     const candidate = path.join(directory, item.name);
     try {
       if (fs.lstatSync(candidate).mtimeMs < cutoff) fs.unlinkSync(candidate);
-    } catch {
-      // A simultaneous session may have already replaced or removed the file.
-    }
+    } catch {}
   }
 }
 
@@ -52,22 +50,29 @@ async function report() {
   }
   const message = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   const phase = phases.get(message?.hook_event_name);
-  if (!phase || typeof message.session_id !== "string" || !message.session_id) return;
+  if (!phase || message.agent_id || typeof message.session_id !== "string" || !message.session_id) return;
 
   const now = Date.now();
-  const file = path.join(directory, tag(message.session_id, 24) + ".json");
-  const turn = typeof message.turn_id === "string" ? tag(message.turn_id, 16) : null;
+  const session = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(message.session_id)
+    ? message.session_id.toLowerCase() : message.session_id;
+  const file = path.join(directory, tag(session, 24) + ".json");
+  const turn = typeof message.turn_id === "string" && message.turn_id ? tag(message.turn_id, 16) : null;
   const previous = readPrevious(file);
   const starting = message.hook_event_name === "UserPromptSubmit";
   const closingSession = message.hook_event_name === "SessionEnd";
   if (!starting && !closingSession && turn && previous?.turn && turn !== previous.turn) return;
   if (message.hook_event_name === "PostToolUse" && previous?.turn === turn &&
       (previous.phase === "stopped" || previous.phase === "interrupted")) return;
+  let completed = previous?.completed ?? (previous?.phase === "stopped" ? { turn: previous.turn, at: previous.at } : null);
+  if (phase === "stopped" && turn) completed = { turn, at: now };
+  if (phase === "interrupted" && completed?.turn === turn) completed = null;
+  if (!completed || typeof completed.turn !== "string" || !/^[a-f0-9]{16}$/.test(completed.turn) || !Number.isSafeInteger(completed.at) ||
+      now - completed.at > 2 * 86400000 || completed.at > now) completed = null;
 
   fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
   const temporary = file + "." + process.pid + "." + crypto.randomBytes(4).toString("hex") + ".tmp";
   try {
-    fs.writeFileSync(temporary, JSON.stringify({ phase, turn, at: now }), { flag: "wx", mode: 0o600 });
+    fs.writeFileSync(temporary, JSON.stringify({ phase, turn, at: now, ...(completed && { completed }) }), { flag: "wx", mode: 0o600 });
     fs.renameSync(temporary, file);
   } finally {
     try { fs.unlinkSync(temporary); } catch {}
@@ -75,5 +80,4 @@ async function report() {
   if (starting) pruneActivity(directory, now);
 }
 
-// An optional visual signal must never affect the outcome of the Codex turn.
 report().catch(() => {});

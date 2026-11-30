@@ -9,7 +9,9 @@ Prism adds refracted light, Ray, and optional local usage charts to native Codex
 - [Preview builds on GitHub](#preview-builds-on-github)
 - [Ray and effects](#ray-and-effects)
 - [Local thread usage](#local-thread-usage)
-- [Task activity](#task-activity)
+- [Live scenes](#live-scenes)
+- [Share a scene](#share-a-scene)
+- [Task activity and recap](#task-activity-and-recap)
 - [Update, restore, and uninstall](#update-restore-and-uninstall)
 - [Troubleshooting](#troubleshooting)
 
@@ -69,7 +71,17 @@ Ray, the outline, task messages, chart labels, and number formats follow the dis
 
 ![The Effects controls in a light workspace](images/effects.png)
 
-*The screenshot uses a demo thread and sample data.*
+## Live scenes
+
+In the Windows and macOS previews from `main`, open **Ray → Effects → Live scenes**. Choose a scene for **While working**, **Awaiting approval**, or **Just finished**. For a first setup, try **Focus** while working, **Showcase** for approval, and **Review** at completion. A row’s preview button applies its light temporarily, even before you connect task activity.
+
+To run the rules on real tasks, connect task activity and open a local thread. Rules follow events from that thread. The lighting returns to your saved scene when the stage ends or you switch threads. A manual lighting adjustment takes precedence for the current stage. Rules preserve the thread layout and respect Pause skin and system Reduce Motion. Choose **Keep current** for any stage you want to leave alone.
+
+## Share a scene
+
+In **Ray → Effects → Share a scene**, select **Copy saved scene** to copy six settings as a JSON recipe. If clipboard access is unavailable, use your copy shortcut on the selected text. To import a recipe, paste it into **Scene recipe**, select **Preview recipe**, then review the swatch and settings. **Apply scene** applies and saves the recipe. **Undo** restores the previous scene. Windows uses its Animated setting for a Mac recipe with Enhanced motion.
+
+Recipes contain the visual settings. The preview controls show any platform adjustment before you apply them.
 
 ## Local thread usage
 
@@ -81,9 +93,13 @@ Usage starts off. Open a local thread and turn on **Ray → Usage → Local thre
 
 **Output by turn** shows up to 12 recent turns with complete data. Select a bar for its output and average rate. Missing values appear as **—**, and the panel shows a waiting message until the thread supplies data. Prism reads counts and timing from the selected local thread and computes these figures in memory.
 
-## Task activity
+## Task activity and recap
 
-In **Ray → Thread**, select **Connect task activity**. Follow the Codex prompts to install the optional local activity plugin and review its hooks. Ray then shows running tasks, requests for approval, completion, and interruption. The hook saves the phase, a timestamp, and hashed identifiers in the user directory. [Codex hook documentation](https://learn.chatgpt.com/docs/hooks#plugin-bundled-hooks)
+In **Ray → Thread**, select **Connect task activity**. Follow the Codex prompts to install the optional local activity plugin and review its hooks. If you already use the activity plugin, update it to v0.5.0 from the Codex plugin page. Ray shows running tasks, requests for approval, completion, and interruption. The hook saves the phase, timestamps, and hashed identifiers in the user directory. [Codex hook documentation](https://learn.chatgpt.com/docs/hooks#plugin-bundled-hooks)
+
+**Last completed task** shows the latest recorded completion for the open local thread. **Jump to question** opens the corresponding question when Ray can match the turn in the conversation. When **Local thread usage** is enabled, the recap also shows output and time for that exact turn when the figures are available. Use a new task to try the recap after updating the activity plugin.
+
+![Ray's Thread panel showing the completed turn, its usage, and the Jump to question button](images/task-recap.png)
 
 ## Update, restore, and uninstall
 

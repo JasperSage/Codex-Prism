@@ -2,6 +2,7 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { createHash } = require("node:crypto");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
@@ -34,12 +35,15 @@ async function run(browserPath, outputDir, mac) {
   });
   const { call } = connectPipe(browser);
   const thread = "00000000-0000-7000-8000-000000000001";
+  const otherThread = "00000000-0000-7000-8000-000000000002";
+  const turnId = "00000000-0000-7000-8000-000000000003";
+  const turn = createHash("sha256").update(turnId).digest("hex").slice(0, 16);
   const snapshot = {
     total: 183462, input: 171228, output: 12234, cached: 81612, context: 64860, capacity: 150000,
     history: [
       { output: 234, seconds: 16 }, { output: 1190, seconds: 38 }, { output: 621, seconds: 21 },
       { output: 915, seconds: 32 }, { output: 448, seconds: 29 }, { output: 757, seconds: 33 },
-      { output: 610, seconds: 26 }, { output: 1110, seconds: 22.4 },
+      { output: 610, seconds: 26 }, { output: 1110, seconds: 22.4, turn },
     ],
   };
   try {
@@ -75,6 +79,19 @@ async function run(browserPath, outputDir, mac) {
       await cmd("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, ...point });
       await cmd("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, ...point });
     }
+    const change = (selector, value, event = "change") => evaluate(`(() => {
+      const control = s.querySelector(${JSON.stringify(selector)});
+      control.value = ${JSON.stringify(value)};
+      control.dispatchEvent(new Event(${JSON.stringify(event)}));
+    })()`);
+    const task = (phase, taskThread = thread, completed) => {
+      const at = Date.now();
+      return evaluate("a.setActivity(" + JSON.stringify({
+        connected: true, phase, count: phase === "working" || phase === "attention" ? 1 : 0,
+        current: phase === "idle" ? null : { thread: taskThread, phase, at },
+        completed: completed ? { thread: taskThread, turn: completed, at } : null,
+      }) + ")");
+    };
     const resize = (width, height, deviceScaleFactor = mac ? 2 : 1) =>
       cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
     async function assertPanelAnchor() {
@@ -105,6 +122,9 @@ async function run(browserPath, outputDir, mac) {
       assert.deepEqual(await evaluate("Array.from(s.querySelectorAll('.scenes [data-i18n]'), el => el.textContent)"),
         ["title", "custom", "undo", "focus", "review", "showcase"].map(key => catalog["scene." + key]));
       assert.equal(await evaluate("s.querySelector('.scene-undo').getAttribute('aria-label')"), catalog["scene.undoLabel"]);
+      assert.equal(await evaluate("s.querySelector('.scene-rules summary span').textContent"), catalog["rules.title"]);
+      assert.equal(await evaluate("s.querySelector('.scene-recipe summary').textContent"), catalog["recipe.title"]);
+      assert.equal(await evaluate("s.querySelector('.recap-jump').textContent"), catalog["recap.jump"]);
       if (mac) {
         assert.deepEqual(await evaluate("Array.from(s.querySelector('.motion').options, option => option.textContent)"),
           [catalog["effects.gentle"], catalog["effects.enhanced"], catalog["effects.still"]]);
@@ -184,9 +204,8 @@ async function run(browserPath, outputDir, mac) {
       await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot: updated }) + ")");
       assert.equal(await evaluate("s.querySelector('.turn-bars button:last-child .bar-fill').getAnimations().length"), 1);
       assert.equal(await evaluate("s.activeElement === s.querySelector('.turn-bars button')"), true);
-      const other = "00000000-0000-7000-8000-000000000002";
-      await evaluate("location.hash = " + JSON.stringify("/local/" + other));
-      await until("a.usageRequest()?.thread === " + JSON.stringify(other));
+      await evaluate("location.hash = " + JSON.stringify("/local/" + otherThread));
+      await until("a.usageRequest()?.thread === " + JSON.stringify(otherThread));
       await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot }) + ")");
       await until("s.querySelectorAll('.turn-bars button').length === 0");
     }
@@ -225,6 +244,105 @@ async function run(browserPath, outputDir, mac) {
     await click(".reset-effects");
     await until("a.state().optics.active && document.documentElement.style.getPropertyValue('--tg-field-level') === '72%'");
     assert.equal(await selectedScene(), "review");
+
+    await evaluate("location.hash = " + JSON.stringify("/local/" + thread));
+    await click(".scene-rules summary");
+    await change("#tg-rule-working", "focus");
+    await change("#tg-rule-attention", "showcase");
+    await change("#tg-rule-stopped", "review");
+    await click('[data-rule-phase="working"] .rule-preview');
+    await until("document.documentElement.dataset.tgGeometry === 'linear' && a.state().workbench");
+    assert.equal(await selectedScene(), "review");
+    assert.equal(await evaluate("s.querySelector('.rule-state').textContent"), "Previewing Focus");
+    await click('[data-rule-phase="working"] .rule-preview');
+    await until("document.documentElement.dataset.tgGeometry === 'facets'");
+    await task("working", otherThread);
+    assert.equal(await evaluate("s.querySelector('.rule-summary').textContent"), "");
+    await task("working");
+    await until("document.documentElement.dataset.tgGeometry === 'linear'");
+    await task("attention");
+    await until("document.documentElement.dataset.tgSpectrum === 'amber' && a.state().workbench");
+    assert.equal(await evaluate("JSON.parse(localStorage.getItem('tideglass-native-optics')).tone"), "ice");
+    if (outputDir) {
+      await resize(1536, 940);
+      await until("innerHeight === 940");
+      await evaluate(`(() => {
+        const handle = s.querySelector('.handle');
+        for (let i = 0; i < 4; i++) handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true }));
+      })()`);
+      await evaluate("s.querySelector('.panel').scrollTop = 0");
+      await capture("live-scenes.png");
+      await resize(1536, 864);
+    }
+    await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await until("s.querySelector('.preview-entry').disabled && a.state().animations === 0");
+    assert.equal(await evaluate("document.documentElement.dataset.tgSpectrum"), "amber");
+    await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+    await change(".geometry", "facets");
+    await until("document.documentElement.dataset.tgSpectrum === 'ice'");
+    assert.equal(await evaluate("s.querySelector('.rule-state').textContent"), "Manual lighting for this stage.");
+    await task("working");
+    await until("document.documentElement.dataset.tgGeometry === 'linear'");
+    await evaluate("location.hash = " + JSON.stringify("/local/" + otherThread));
+    await until("document.documentElement.dataset.tgGeometry === 'facets'");
+    await evaluate("location.hash = " + JSON.stringify("/local/" + thread));
+    await task("idle");
+    await click(".scene-rules summary");
+
+    await evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject() } })");
+    await click(".scene-recipe summary");
+    await click(".recipe-copy");
+    const share = JSON.parse(await evaluate("s.getElementById('tg-scene-recipe').value"));
+    assert.deepEqual(share, { format: "codex-prism-scene", version: 1, settings: {
+      geometry: "facets", tone: "ice", layout: "studio", motion: "live", strength: 72, rim: 68,
+    } });
+    await until("s.querySelector('.recipe-status').textContent === 'Recipe selected. Use your copy shortcut.'");
+    await change("#tg-scene-recipe", JSON.stringify({ ...share, command: "unexpected" }), "input");
+    await click(".recipe-check");
+    assert.equal(await evaluate("s.getElementById('tg-scene-recipe').getAttribute('aria-invalid')"), "true");
+    const custom = { ...share, settings: { ...share.settings, tone: "mint", strength: 48 } };
+    await change("#tg-scene-recipe", JSON.stringify(custom), "input");
+    await click(".recipe-check");
+    assert.equal(await evaluate("s.querySelector('.recipe-preview').hidden"), false);
+    assert.equal(await selectedScene(), "review");
+    await click(".recipe-apply");
+    await until("document.documentElement.dataset.tgSpectrum === 'mint'");
+    assert.equal(await selectedScene(), null);
+    await click(".scene-undo");
+    assert.equal(await selectedScene(), "review");
+    await click(".scene-recipe summary");
+
+    await evaluate(`(() => {
+      const prompt = document.querySelector('[data-user-message-bubble]');
+      prompt.dataset.localConversationUserAnchor = 'true';
+      prompt.parentElement.dataset.turnKey = ${JSON.stringify(turnId)};
+      prompt.scrollIntoView = () => { document.body.dataset.prismJumped = 'true'; };
+    })()`);
+    await task("stopped", thread, turn);
+    await click("#tg-tab-chat");
+    await until("!s.querySelector('.task-recap').hidden && !s.querySelector('.recap-jump').disabled");
+    assert.equal(await evaluate("s.querySelector('.recap-metrics').hidden"), true);
+    await click(".recap-jump");
+    assert.equal(await evaluate("document.body.dataset.prismJumped"), "true");
+    await click(".handle");
+    await click("#tg-tab-usage");
+    await click(".usage-enabled");
+    const recapRequest = await evaluate("a.usageRequest()");
+    await evaluate("a.setUsage(" + JSON.stringify({ ...recapRequest, snapshot }) + ")");
+    await click("#tg-tab-chat");
+    await until("s.querySelector('.recap-metrics').textContent.includes('1,110')");
+    await evaluate("s.querySelector('.panel').scrollTop = 0");
+    await until("s.querySelector('#tg-view-chat').getAnimations().length === 0");
+    await capture("task-recap.png");
+    await task("stopped", thread, "0123456789abcdef");
+    await until("s.querySelector('.recap-metrics').hidden && s.querySelector('.recap-jump').disabled");
+    await task("stopped", otherThread, turn);
+    await until("s.querySelector('.task-recap').hidden");
+    await click("#tg-tab-usage");
+    await click(".usage-enabled");
+    await task("idle");
+    await click("#tg-tab-effects");
+
     await click("[data-scene=showcase]");
     await evaluate("document.documentElement.dataset.theme='light'");
     await until("!a.state().workbench && document.documentElement.dataset.tgGeometry === 'ribbon' && document.documentElement.dataset.tgSpectrum === 'amber' && document.documentElement.dataset.tideglass === 'day'");
@@ -288,6 +406,7 @@ async function run(browserPath, outputDir, mac) {
     await until("a?.state().mounted && document.documentElement.dataset.tgGeometry === 'ribbon' && document.querySelector('[data-tg-intro]').hidden");
     assert.equal(await selectedScene(), "showcase");
     assert.equal(await evaluate("s.querySelector('.scene-undo').hidden"), true);
+    assert.equal(await evaluate("s.getElementById('tg-rule-working').value"), "focus");
     assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().left < " + (origin.left - 50)));
     await click(".handle");
     await click("#tg-tab-effects");
@@ -321,8 +440,8 @@ async function run(browserPath, outputDir, mac) {
       await until("document.readyState === 'complete' && !a");
     }
     console.log(mac
-      ? "Verified macOS layout, Retina, panel motion and keyboard focus, animation cancellation, usage, language, reload, and teardown."
-      : "Verified Windows renderer languages, previews, chart, token strip, opt-in, motion, drag, narrow layout, and reload.");
+      ? "Verified macOS layout, Retina, scene rules, recipe sharing, task recap, keyboard focus, motion, usage, language, and teardown."
+      : "Verified Windows scene rules, recipe sharing, task recap, languages, usage, motion, drag, narrow layout, and reload.");
   } finally {
     server.close();
     if (!exited) await call("Browser.close", {}, undefined, 1500).catch(() => {});
