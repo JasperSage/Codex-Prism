@@ -300,7 +300,8 @@ async function verifySceneTransfer(app, sessionId, evaluate, click, scratch) {
     await click(".recipe-export");
     await waitFor(() => fs.existsSync(exported), "The browser did not save the scene export.");
   } catch (error) {
-    const state = await read("({ status: panel.querySelector('.recipe-status').textContent, visible: !panel.getElementById('tg-view-data').hidden, focused: document.hasFocus() })");
+    const state = await read("({ status: panel.querySelector('.recipe-status').textContent, visible: !panel.getElementById('tg-view-data').hidden, focused: document.hasFocus() })")
+      .catch(() => null);
     throw new Error(error.message + " " + JSON.stringify({ ...state, downloadEvents }));
   } finally {
     unbindDownload();

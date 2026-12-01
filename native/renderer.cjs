@@ -991,7 +991,6 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const openUsage = shadow.querySelector(".data-open-usage");
   const usageExportDescription = shadow.querySelector(".data-usage-description");
   const usageExportStatus = shadow.querySelector(".data-usage-status");
-  const downloadUrls = new Set();
   recipeText.maxLength = recipes.maxLength + 1;
   let sceneChange = null;
   let checkedRecipe = null;
@@ -1063,12 +1062,9 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   function requestDownload(content, type, name) {
-    let url;
     const link = document.createElement("a");
     try {
-      url = URL.createObjectURL(new Blob([content], { type }));
-      downloadUrls.add(url);
-      link.href = url;
+      link.href = "data:" + type + "," + encodeURIComponent(content);
       link.download = name;
       link.hidden = true;
       shadow.append(link);
@@ -1078,9 +1074,6 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       return "data.downloadFailed";
     } finally {
       link.remove();
-      if (url) setTimeout(() => {
-        if (downloadUrls.delete(url)) URL.revokeObjectURL(url);
-      }, 5000);
     }
   }
 
@@ -1421,8 +1414,6 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     destroy() {
       lifecycle.abort();
       clearQuestionHighlight();
-      for (const url of downloadUrls) URL.revokeObjectURL(url);
-      downloadUrls.clear();
       changes.disconnect();
       composerSize.disconnect();
       layoutSize.disconnect();
