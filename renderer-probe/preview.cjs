@@ -10,7 +10,7 @@ const { spawn } = require("node:child_process");
 const { setTimeout: wait } = require("node:timers/promises");
 const { connectPipe } = require("../native/devtools.cjs");
 const { catalogs } = require("../native/i18n.cjs");
-const { rendererSource } = require("../native/launch.cjs");
+const { rendererSource, verifySceneTransfer } = require("../native/launch.cjs");
 
 async function run(browserPath, outputDir, mac) {
   const fixture = fs.readFileSync(path.join(__dirname, "fixture.html"));
@@ -33,17 +33,20 @@ async function run(browserPath, outputDir, mac) {
     browser.once("exit", () => { exited = true; resolve(); });
     browser.once("error", () => { exited = true; resolve(); });
   });
-  const { call } = connectPipe(browser);
+  const app = connectPipe(browser);
+  const { call } = app;
   const thread = "00000000-0000-7000-8000-000000000001";
   const otherThread = "00000000-0000-7000-8000-000000000002";
   const turnId = "00000000-0000-7000-8000-000000000003";
+  const baselineId = "00000000-0000-7000-8000-000000000004";
   const turn = createHash("sha256").update(turnId).digest("hex").slice(0, 16);
+  const baseline = createHash("sha256").update(baselineId).digest("hex").slice(0, 16);
   const snapshot = {
     total: 183462, input: 171228, output: 12234, cached: 81612, context: 64860, capacity: 150000,
     history: [
       { output: 234, seconds: 16 }, { output: 1190, seconds: 38 }, { output: 621, seconds: 21 },
       { output: 915, seconds: 32 }, { output: 448, seconds: 29 }, { output: 757, seconds: 33 },
-      { output: 610, seconds: 26 }, { output: 1110, seconds: 22.4, turn },
+      { output: 610, seconds: 26, turn: baseline }, { output: 1110, seconds: 22.4, turn },
     ],
   };
   try {
@@ -75,14 +78,29 @@ async function run(browserPath, outputDir, mac) {
     };
     async function click(selector, inShadow = true) {
       const control = (inShadow ? "s" : "document") + ".querySelector(" + JSON.stringify(selector) + ")";
-      const point = await evaluate("(() => {const el=" + control + ";el.scrollIntoView({block:'nearest'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
-      await cmd("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, ...point });
-      await cmd("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, ...point });
+      const point = await evaluate(`(() => {
+        const el = ${control};
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const rect = el.getBoundingClientRect();
+        const x = rect.x + rect.width / 2;
+        const y = rect.y + rect.height / 2;
+        const hit = el.getRootNode().elementFromPoint(x, y);
+        return { x, y, hit: el.contains(hit), received: hit?.className, tag: hit?.tagName };
+      })()`);
+      assert.ok(point.hit, selector + " is covered: " + JSON.stringify(point));
+      const { x, y } = point;
+      await cmd("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, x, y });
+      await cmd("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, x, y });
     }
     const change = (selector, value, event = "change") => evaluate(`(() => {
       const control = s.querySelector(${JSON.stringify(selector)});
       control.value = ${JSON.stringify(value)};
       control.dispatchEvent(new Event(${JSON.stringify(event)}));
+    })()`);
+    const dropScene = (scene, name) => evaluate(`(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([${JSON.stringify(scene)}], ${JSON.stringify(name)}, { type: "application/json" }));
+      return !s.querySelector('.recipe-drop').dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
     })()`);
     const task = (phase, taskThread = thread, completed) => {
       const at = Date.now();
@@ -123,7 +141,8 @@ async function run(browserPath, outputDir, mac) {
         ["title", "custom", "undo", "focus", "review", "showcase"].map(key => catalog["scene." + key]));
       assert.equal(await evaluate("s.querySelector('.scene-undo').getAttribute('aria-label')"), catalog["scene.undoLabel"]);
       assert.equal(await evaluate("s.querySelector('.scene-rules summary span').textContent"), catalog["rules.title"]);
-      assert.equal(await evaluate("s.querySelector('.scene-recipe summary').textContent"), catalog["recipe.title"]);
+      assert.deepEqual(await evaluate("['#tg-tab-data','.recipe-import','.recipe-export','.usage-export','#tg-compare-title'].map(selector => s.querySelector(selector).textContent)"),
+        ["tab.data", "data.import", "data.export", "data.exportUsage", "compare.title"].map(key => catalog[key]));
       assert.equal(await evaluate("s.querySelector('.recap-jump').textContent"), catalog["recap.jump"]);
       if (mac) {
         assert.deepEqual(await evaluate("Array.from(s.querySelector('.motion').options, option => option.textContent)"),
@@ -289,8 +308,18 @@ async function run(browserPath, outputDir, mac) {
     await task("idle");
     await click(".scene-rules summary");
 
+    await evaluate("s.getElementById('tg-tab-effects').focus()");
+    for (const type of ["keyDown", "keyUp"]) {
+      await cmd("Input.dispatchKeyEvent", { type, key: "End", code: "End", windowsVirtualKeyCode: 35 });
+    }
+    await until("s.activeElement === s.getElementById('tg-tab-data') && !s.getElementById('tg-view-data').hidden && !s.getElementById('tg-view-data').getAnimations().length");
+    assert.ok(await evaluate("s.querySelector('.usage-export').disabled && !s.querySelector('.data-open-usage').hidden"));
+    await click(".data-open-usage");
+    assert.ok(await evaluate("s.activeElement === s.querySelector('.usage-enabled') && !s.getElementById('tg-view-usage').hidden"));
+    await click("#tg-tab-data");
+    await until("s.getElementById('tg-view-data').getAnimations().length === 0");
+    const downloads = await verifySceneTransfer(app, sessionId, evaluate, click, profile);
     await evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject() } })");
-    await click(".scene-recipe summary");
     await click(".recipe-copy");
     const share = JSON.parse(await evaluate("s.getElementById('tg-scene-recipe').value"));
     assert.deepEqual(share, { format: "codex-prism-scene", version: 1, settings: {
@@ -308,15 +337,32 @@ async function run(browserPath, outputDir, mac) {
     await click(".recipe-apply");
     await until("document.documentElement.dataset.tgSpectrum === 'mint'");
     assert.equal(await selectedScene(), null);
-    await click(".scene-undo");
+    await click(".data-undo");
     assert.equal(await selectedScene(), "review");
-    await click(".scene-recipe summary");
+    await click(".recipe-paste summary");
+    assert.ok(await dropScene("x".repeat(2049), "large-scene.json"));
+    await until("s.querySelector('.recipe-preview').hidden && s.querySelector('.recipe-status').textContent === 'Enter a valid Prism scene recipe.'");
+    assert.ok(await dropScene(JSON.stringify(custom), "shared-scene.JSON"));
+    await until("!s.querySelector('.recipe-preview').hidden && s.activeElement === s.querySelector('.recipe-apply')");
+    assert.equal(await selectedScene(), "review");
+    await click(".recipe-apply");
+    await click(".data-undo");
 
     await evaluate(`(() => {
       const prompt = document.querySelector('[data-user-message-bubble]');
       prompt.dataset.localConversationUserAnchor = 'true';
       prompt.parentElement.dataset.turnKey = ${JSON.stringify(turnId)};
       prompt.scrollIntoView = () => { document.body.dataset.prismJumped = 'true'; };
+      const group = document.createElement('div');
+      group.id = 'prism-baseline';
+      group.dataset.contentSearchTurnKey = ${JSON.stringify(baselineId)};
+      const question = document.createElement('p');
+      question.dataset.localConversationUserAnchor = 'true';
+      question.dataset.userMessageBubble = '';
+      question.textContent = 'Report invalid rows in the import summary.';
+      question.scrollIntoView = () => { document.body.dataset.prismJumped = 'baseline'; };
+      group.append(question);
+      prompt.before(group);
     })()`);
     await task("stopped", thread, turn);
     await click("#tg-tab-chat");
@@ -339,7 +385,71 @@ async function run(browserPath, outputDir, mac) {
     await task("stopped", otherThread, turn);
     await until("s.querySelector('.task-recap').hidden");
     await click("#tg-tab-usage");
+    await until("!s.querySelector('.compare-jump[data-side=baseline]').disabled && !s.querySelector('.compare-jump[data-side=candidate]').disabled");
+    assert.deepEqual(await evaluate("['.compare-baseline','.compare-candidate'].map(selector => s.querySelector(selector).selectedOptions[0].textContent)"), ["Turn 7", "Turn 8"]);
+    assert.deepEqual(await evaluate("Array.from(s.querySelectorAll('.compare-delta'), item => item.textContent)"), ["+500", "-3.6", "+26.1"]);
+    await change(".compare-candidate", "6");
+    assert.ok(await evaluate("s.querySelector('.compare-metrics').hidden && s.querySelector('.compare-state').textContent === 'Choose two different turns.'"));
+    await change(".compare-candidate", "7");
+    const withAnotherTurn = { ...snapshot, history: [...snapshot.history, { output: 600, seconds: 20 }] };
+    await evaluate("a.setUsage(" + JSON.stringify({ ...recapRequest, snapshot: withAnotherTurn }) + ")");
+    assert.deepEqual(await evaluate("['.compare-baseline','.compare-candidate'].map(selector => s.querySelector(selector).value)"), ["6", "7"]);
+    await evaluate("a.setUsage(" + JSON.stringify({ ...recapRequest, snapshot }) + ")");
+    await evaluate(`(() => {
+      const group = document.getElementById('prism-baseline');
+      const duplicate = group.cloneNode(true);
+      duplicate.id = 'prism-duplicate';
+      group.after(duplicate);
+    })()`);
+    await until("s.querySelector('.compare-jump[data-side=baseline]').disabled && !s.querySelector('.compare-jump[data-side=candidate]').disabled");
+    await evaluate("document.getElementById('prism-duplicate').remove()");
+    await until("!s.querySelector('.compare-jump[data-side=baseline]').disabled");
+    await evaluate("s.querySelector('.panel').scrollTop = s.querySelector('.panel').scrollHeight");
+    assert.ok(await evaluate(`(() => {
+      const tabs = s.querySelector('.tabs').getBoundingClientRect();
+      const panel = s.querySelector('.panel').getBoundingClientRect();
+      return tabs.top >= panel.top && tabs.bottom <= panel.bottom;
+    })()`));
+    if (outputDir) {
+      await resize(1536, 980);
+      await until("innerHeight === 980");
+      await evaluate(`(() => {
+        const handle = s.querySelector('.handle');
+        for (let i = 0; i < 6; i++) handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true }));
+        s.querySelector('.panel').scrollTop = 0;
+      })()`);
+      await capture("compare-turns.png");
+    }
+    await click(".compare-jump[data-side=baseline]");
+    await until("document.body.dataset.prismJumped === 'baseline' && document.querySelector('#prism-baseline [data-tg-question-target]')");
+    await click(".handle");
+    await click("#tg-tab-data");
+    await until("!s.querySelector('.usage-export').disabled && s.getElementById('tg-view-data').getAnimations().length === 0");
+    await click(".usage-export");
+    const csvFile = path.join(downloads, "codex-prism-usage.csv");
+    for (let i = 0; i < 70 && !fs.existsSync(csvFile); i++) await wait(60);
+    const csv = fs.readFileSync(csvFile, "utf8").trimEnd().split("\r\n");
+    assert.equal(csv.length, 10);
+    assert.equal(csv[0], "scope,turn_in_sample,input_tokens,output_tokens,cached_input_tokens,total_tokens,context_tokens,context_window_tokens,duration_seconds,average_output_tokens_per_second");
+    assert.equal(csv[1], "thread,,171228,12234,81612,183462,64860,150000,,");
+    assert.equal(csv.at(-1), "turn,8,,1110,,,,,22.4,49.55");
+    assert.ok(csv.slice(1).every(row => /^(?:thread|turn),(?:[\d.]*,){8}[\d.]*$/.test(row)));
+    if (outputDir) {
+      assert.ok(await dropScene(JSON.stringify(custom), "shared-scene.json"));
+      await until("!s.querySelector('.recipe-preview').hidden");
+      await evaluate("s.querySelector('.panel').scrollTop = 0");
+      await capture("data.png");
+      await resize(1536, 864);
+    }
+    await evaluate("location.hash = " + JSON.stringify("/local/" + otherThread));
+    await until("a.usageRequest()?.thread === " + JSON.stringify(otherThread));
+    await evaluate("a.setUsage(" + JSON.stringify({ ...recapRequest, snapshot }) + ")");
+    assert.ok(await evaluate("s.querySelector('.usage-export').disabled && s.querySelector('.usage-data').hidden && !document.querySelector('[data-tg-question-target]')"));
+    await evaluate("location.hash = " + JSON.stringify("/local/" + thread));
+    await until("a.usageRequest()?.thread === " + JSON.stringify(thread));
+    await click("#tg-tab-usage");
     await click(".usage-enabled");
+    assert.ok(await evaluate("a.usageRequest() === null && s.querySelector('.usage-export').disabled"));
     await task("idle");
     await click("#tg-tab-effects");
 
@@ -353,11 +463,25 @@ async function run(browserPath, outputDir, mac) {
     await resize(390, 640, 1);
     await until("(() => {const r=s.querySelector('.panel').getBoundingClientRect();return !a.state().workbench && r.left >= 0 && r.right <= innerWidth;})()");
     if (mac) await until("s.querySelector('.handle canvas').width === 112");
+    await click("#tg-tab-data");
     for (const locale of Object.keys(catalogs)) {
       await switchLanguage(locale, locale);
       assert.equal(await evaluate("s.querySelector('.panel').scrollWidth <= s.querySelector('.panel').clientWidth"), true, locale);
     }
+    await click("#tg-tab-usage");
+    await click(".usage-enabled");
+    const narrowRequest = await evaluate("a.usageRequest()");
+    await evaluate("a.setUsage(" + JSON.stringify({ ...narrowRequest, snapshot }) + ")");
+    for (const locale of Object.keys(catalogs)) {
+      await switchLanguage(locale, locale);
+      assert.ok(await evaluate(`(() => {
+        const table = s.querySelector('.compare-metrics');
+        return table.getBoundingClientRect().width > 0 && table.scrollWidth <= table.clientWidth;
+      })()`), locale);
+    }
     await switchLanguage("en", "en");
+    await click(".usage-enabled");
+    await click("#tg-tab-effects");
     if (mac) {
       await evaluate("(() => {const el=s.querySelector('.motion');el.value='enhanced';el.dispatchEvent(new Event('change'));})()");
       assert.equal(await evaluate("a.state().motion"), "enhanced");
@@ -440,8 +564,8 @@ async function run(browserPath, outputDir, mac) {
       await until("document.readyState === 'complete' && !a");
     }
     console.log(mac
-      ? "Verified macOS layout, Retina, scene rules, recipe sharing, task recap, keyboard focus, motion, usage, language, and teardown."
-      : "Verified Windows scene rules, recipe sharing, task recap, languages, usage, motion, drag, narrow layout, and reload.");
+      ? "Verified macOS renderer interaction, scene JSON and usage CSV files, turn comparison, locales, layout, and teardown."
+      : "Verified Windows renderer interaction, scene JSON and usage CSV files, turn comparison, locales, layout, and reload.");
   } finally {
     server.close();
     if (!exited) await call("Browser.close", {}, undefined, 1500).catch(() => {});

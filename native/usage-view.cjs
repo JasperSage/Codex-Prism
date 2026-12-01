@@ -1,6 +1,6 @@
 "use strict";
 
-function createUsageView(shadow, footer, i18n, animateBar) {
+function createUsageView(shadow, footer, i18n, animateBar, findQuestion) {
   const { number, text } = i18n;
   const readings = Object.fromEntries([...shadow.querySelectorAll("[data-reading]")].map((el) => [el.dataset.reading, el]));
   const message = shadow.querySelector(".usage-state");
@@ -10,9 +10,105 @@ function createUsageView(shadow, footer, i18n, animateBar) {
   const graph = shadow.querySelector(".turn-figure");
   const bars = shadow.querySelector(".turn-bars");
   const detail = shadow.querySelector(".turn-detail");
+  const compare = shadow.querySelector(".turn-comparison");
+  const picks = [...compare.querySelectorAll("select")];
+  const picksRow = compare.querySelector(".compare-picks");
+  const compareState = compare.querySelector(".compare-state");
+  const compareTable = compare.querySelector(".compare-metrics");
+  const rows = [...compareTable.tBodies[0].rows];
+  const compareActions = compare.querySelector(".compare-actions");
+  const jumps = [...compareActions.querySelectorAll("button")];
+  const compareNote = compare.querySelector(".compare-note");
   let historyKey = "";
   let chartLocale;
   let selectedIndex = -1;
+  let compareHistory = [];
+  let compareThread;
+  let compareKey;
+  let compareLocale;
+  let followingLatest = true;
+  let compareScan = 0;
+
+  const selectedTurns = () => picks.map((pick) => compareHistory[pick.selectedIndex]);
+
+  function updateCompareLinks(reset = false) {
+    const scan = ++compareScan;
+    if (reset || compareActions.hidden) {
+      for (const button of jumps) button.disabled = true;
+    }
+    if (compareActions.hidden || compare.closest('[role="tabpanel"]').hidden || compare.closest(".panel").hidden) return;
+    const matching = selectedTurns();
+    Promise.all(matching.map((item) => item?.turn ? findQuestion(compareThread, item.turn) : false)).then((found) => {
+      if (scan !== compareScan) return;
+      for (const [index, button] of jumps.entries()) button.disabled = !found[index];
+    });
+  }
+
+  function renderPair() {
+    const [baseline, candidate] = selectedTurns();
+    const different = baseline && candidate && baseline !== candidate;
+    compareState.hidden = Boolean(different);
+    compareState.textContent = different ? "" : text(compareHistory.length < 2 ? "compare.empty" : "compare.same");
+    compareTable.hidden = compareActions.hidden = compareNote.hidden = !different;
+    if (different) {
+      const comparison = [
+        [baseline.output, candidate.output, 0],
+        [baseline.seconds, candidate.seconds, 1],
+        [baseline.output / baseline.seconds, candidate.output / candidate.seconds, 1],
+      ];
+      for (const [i, [before, after, digits]] of comparison.entries()) {
+        const style = digits ? "decimal" : "integer";
+        const delta = new Intl.NumberFormat(i18n.locale, {
+          minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: "exceptZero",
+        });
+        rows[i].cells[1].textContent = number(before, style);
+        rows[i].cells[2].textContent = number(after, style);
+        rows[i].cells[3].textContent = delta.format(after - before);
+      }
+      for (const [index, item] of [baseline, candidate].entries()) {
+        jumps[index].setAttribute("aria-label", text("compare.jumpLabel", { index: number(item.index + 1) }));
+      }
+    }
+    updateCompareLinks(true);
+  }
+
+  function renderComparison(thread, history) {
+    if (compareThread === thread && compareKey === historyKey && compareLocale === i18n.locale) return;
+    if (compareThread !== thread) followingLatest = true;
+    const previous = selectedTurns();
+    const previousKey = compareKey;
+    compareHistory = history.map((item, index) => ({ ...item, index })).filter(({ output, seconds }) =>
+      Number.isSafeInteger(output) && output >= 0 && Number.isFinite(seconds) && seconds > 0);
+    compareThread = thread;
+    compareKey = historyKey;
+    compareLocale = i18n.locale;
+    picksRow.hidden = compareHistory.length < 2;
+    const stay = previous.map((item) => {
+      if (!item) return -1;
+      if (previousKey === compareKey) return compareHistory.findIndex(({ index }) => index === item.index);
+      if (!item.turn) return -1;
+      const matches = compareHistory.filter(({ turn }) => turn === item.turn);
+      return matches.length === 1 ? compareHistory.indexOf(matches[0]) : -1;
+    });
+    if (stay.includes(-1)) followingLatest = true;
+    const indices = followingLatest ? [compareHistory.length - 2, compareHistory.length - 1] : stay;
+    for (const [i, pick] of picks.entries()) {
+      pick.replaceChildren(...compareHistory.map(({ index }, offset) =>
+        new Option(text("compare.turn", { index: number(index + 1) }), String(offset))));
+      pick.selectedIndex = indices[i] ?? -1;
+    }
+    renderPair();
+  }
+
+  for (const pick of picks) {
+    pick.addEventListener("change", () => { followingLatest = false; renderPair(); });
+  }
+  for (const [index, button] of jumps.entries()) {
+    button.addEventListener("click", async (event) => {
+      const turn = selectedTurns()[index]?.turn;
+      if (event.isTrusted && turn && !await findQuestion(compareThread, turn, true)) updateCompareLinks(true);
+    });
+  }
 
   function chart(history, newSnapshot) {
     const key = JSON.stringify(history);
@@ -54,13 +150,14 @@ function createUsageView(shadow, footer, i18n, animateBar) {
     if (changed && newSnapshot && points.length) animateBar?.(points.at(-1).firstElementChild);
   }
 
-  return function renderUsage(enabled, thread, snapshot, newSnapshot = false) {
+  function renderUsage(enabled, thread, snapshot, newSnapshot = false) {
     message.hidden = Boolean(snapshot);
     data.hidden = !snapshot;
     if (!snapshot) {
       message.textContent = text(!enabled ? "usage.disabled" : thread ? "usage.waiting" : "usage.openThread");
       footer.textContent = text("usage.footerWaiting");
       chart([]);
+      renderComparison(thread, []);
       return;
     }
     const { total, input, output, cached, context, capacity, history } = snapshot;
@@ -92,7 +189,11 @@ function createUsageView(shadow, footer, i18n, animateBar) {
     }));
     if (!footer.childNodes.length) footer.textContent = text("usage.footerOpen");
     chart(history, newSnapshot);
-  };
+    renderComparison(thread, history);
+  }
+
+  renderUsage.updateCompareLinks = updateCompareLinks;
+  return renderUsage;
 }
 
 module.exports = createUsageView;

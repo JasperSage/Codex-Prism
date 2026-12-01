@@ -283,7 +283,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
 private struct CodexPrism {
     static func main() {
         var arguments = Array(CommandLine.arguments.dropFirst())
-        if arguments.first == "--probe" || arguments.first == "--smoke" {
+        if let first = arguments.first, ["--probe", "--smoke", "--smoke-shell"].contains(first) {
             let option = arguments.removeFirst()
             do {
                 var location: URL?
@@ -292,8 +292,8 @@ private struct CodexPrism {
                     location = URL(fileURLWithPath: arguments[index + 1])
                     arguments.removeSubrange(index...index + 1)
                 }
-                guard arguments.count <= (option == "--smoke" ? 1 : 0) else {
-                    throw LaunchError("Use --probe or --smoke [locale], optionally followed by --codex-app PATH.")
+                guard arguments.count <= (option == "--probe" ? 0 : 1) else {
+                    throw LaunchError("Use --probe, --smoke [locale], or --smoke-shell [locale], optionally followed by --codex-app PATH.")
                 }
                 let install = try PrismInstall()
                 let host = try install.resolveHost(at: location)

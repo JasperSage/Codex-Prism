@@ -53,6 +53,12 @@ CodePet combines task notifications with a way to return to a conversation. Code
 
 Try the three workflows from the Windows and macOS preview packages. [User guide](USER-GUIDE.md)
 
+## Compare two attempts in the thread
+
+ccusage shows that local Codex counts are useful in structured reports. Prism puts the comparison next to the original conversation. A developer can check two attempts against the same baseline, then locate each question to recover the context. The companion can also export a CSV for further analysis. [ccusage for Codex](https://github.com/ccusage/ccusage/blob/main/docs/guide/codex/index.md) · [Compare and export turns](USER-GUIDE.md#compare-and-export-turns)
+
+The Data tab makes scene files and usage exports visible as soon as Ray opens. The scene preview helps a recipient check how a shared setup will look on their platform. The usage export has numeric values from the open local conversation and sequence numbers within the sample.
+
 ## 中文摘要
 
 四个项目里，Codex Styler 的撤销与可读性检查、Dream Skin 的跨平台主题包、HeiGe 的阅读增强、Dynamic Skin 的动态壁纸库，分别解决了不同问题。最值得 Prism 先做的是降低切换工作状态的成本。在对话里打开小鳐，可以用「专注」安静读代码，用「审阅」借助大纲找回之前的问题，再用「展映」向同事展示结果。切换后可以撤销，也能继续微调。Windows 与 macOS 预览共用这套实现。

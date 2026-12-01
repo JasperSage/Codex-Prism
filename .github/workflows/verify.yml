@@ -5,6 +5,12 @@ on:
     branches: [main, macos-universal-preview]
   pull_request:
   workflow_call:
+  workflow_dispatch:
+    inputs:
+      native_macos:
+        description: Verify scene file transfer in signed macOS Codex
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -98,6 +104,28 @@ jobs:
           cd "$RUNNER_TEMP/prism"
           hdiutil verify Codex-Prism-macOS-universal-preview.dmg
           shasum -a 256 Codex-Prism-macOS-universal-preview.dmg > SHA256SUMS.txt
+      - name: Verify file transfer in signed macOS Codex
+        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.native_macos
+        timeout-minutes: 10
+        env:
+          PRISM_HOST_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          host_version=26.1120.50957
+          host_build=30866
+          scratch="$(mktemp -d "${RUNNER_TEMP}/prism-codex.XXXXXX")"
+          archive="$scratch/codex.zip"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 2 --connect-timeout 20 --max-time 300 --max-filesize 750000000 \
+            --output "$archive" "https://persistent.oaistatic.com/codex-app-prod/ChatGPT-darwin-$PRISM_HOST_ARCH-$host_version.zip"
+          ditto -x -k "$archive" "$scratch/host"
+          host_app="$(find "$scratch/host" -type d \( -name 'ChatGPT.app' -o -name 'Codex.app' \) -print -quit)"
+          test -n "$host_app"
+          info="$host_app/Contents/Info.plist"
+          test "$(plutil -extract CFBundleShortVersionString raw "$info")" = "$host_version"
+          test "$(plutil -extract CFBundleVersion raw "$info")" = "$host_build"
+          codesign --verify --strict --deep -R 'anchor apple generic and identifier "com.openai.codex" and certificate leaf[subject.OU] = "2DC432GLL2"' "$host_app"
+          "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/Codex Prism" --smoke-shell --codex-app "$host_app"
       - name: Upload Universal macOS preview
         if: runner.os == 'macOS' && matrix.arch == 'arm64' && github.event_name == 'push' && github.ref_type == 'branch'
         uses: actions/upload-artifact@v7

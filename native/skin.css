@@ -231,6 +231,12 @@
 [data-tg-readout][hidden] { display: none; }
 [data-tg-readout]:hover { border-color: var(--tg-accent); }
 [data-tg-readout]:focus-visible { outline: 2px solid var(--tg-accent); outline-offset: 2px; }
+
+:root[data-tideglass] [data-tg-question-target] {
+  outline: 2px solid var(--tg-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tg-accent) 24%, transparent);
+}
 [data-tg-readout] span + span { padding-inline-start: 10px; border-inline-start: 1px solid var(--tg-line); }
 
 [data-tg-chrome] {

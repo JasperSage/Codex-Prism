@@ -2,13 +2,14 @@
 
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-Prism adds refracted light, Ray, and optional local usage charts to native Codex on Windows x64 and macOS. Choose the stable Windows ZIP or the macOS Universal preview. Both platforms develop on `main`. [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [Preview packages](#preview-builds-on-github) · [Compatibility](../native/compatibility.json)
+Prism adds refracted light, Ray, and optional local usage charts to native Codex on Windows x64 and macOS. Use a preview from `main` for the Data tab and turn comparison. Windows also has a stable ZIP with the original lighting controls and usage panel. [Preview packages](#preview-builds-on-github) · [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [Compatibility](../native/compatibility.json)
 
 - [Windows installation](#windows-installation)
 - [macOS preview](#macos-preview)
 - [Preview builds on GitHub](#preview-builds-on-github)
 - [Ray and effects](#ray-and-effects)
 - [Local thread usage](#local-thread-usage)
+- [Compare and export turns](#compare-and-export-turns)
 - [Live scenes](#live-scenes)
 - [Share a scene](#share-a-scene)
 - [Task activity and recap](#task-activity-and-recap)
@@ -19,7 +20,7 @@ Prism adds refracted light, Ray, and optional local usage charts to native Codex
 
 Use Windows x64 and a compatible Microsoft Store build of Codex. Prism uses Windows .NET Framework and looks for the Node runtime bundled with Codex first. [Supported Codex builds](../native/compatibility.json)
 
-1. [Download the Windows ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) and extract it. If the release supplies a SHA-256 checksum, compare it with `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip` in PowerShell.
+1. [Get the Windows preview](#preview-builds-on-github) for the Data tab and turn comparison, or [download the stable Windows ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip). Extract the installer ZIP before proceeding.
 2. Double-click **Install-Codex-Prism.cmd** in the extracted folder.
 3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it.
 
@@ -60,6 +61,7 @@ Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow 
 - **Thread** jumps to a question in the open conversation. To start a new question, write it and select **Open as a Codex draft**, then review and send it in Codex.
 - **Usage** shows token counts and output by turn after you turn on **Local thread usage**.
 - **Effects** adjusts refraction, spectrum, beam intensity, and rim brightness. Use **Preview animation** to replay the startup refraction or **Reset defaults** to restore the original settings.
+- **Data** imports and exports saved scenes, and exports usage for the open local thread.
 
 In the `main` preview, **Effects → Workspace scenes** applies a light and layout preset in one click. **Focus** uses low, still light with the Classic layout. **Review** pairs Tidal facets with a Workbench outline in wide windows. **Showcase** uses bright amber aurora light with the Classic layout. Adjust a scene to suit your workspace. A combination outside the presets appears as **Custom**. Select **Undo** to reverse the last scene switch before editing a scene setting or reloading the window. The Windows v0.3.0 stable package has the individual controls.
 
@@ -79,9 +81,11 @@ To run the rules on real tasks, connect task activity and open a local thread. R
 
 ## Share a scene
 
-In **Ray → Effects → Share a scene**, select **Copy saved scene** to copy six settings as a JSON recipe. If clipboard access is unavailable, use your copy shortcut on the selected text. To import a recipe, paste it into **Scene recipe**, select **Preview recipe**, then review the swatch and settings. **Apply scene** applies and saves the recipe. **Undo** restores the previous scene. Windows uses its Animated setting for a Mac recipe with Enhanced motion.
+Open **Ray → Data**. **Export scene** saves your six lighting and layout settings as a JSON file. **Copy saved scene** gives you the same recipe as text.
 
-Recipes contain the visual settings. The preview controls show any platform adjustment before you apply them.
+Choose **Import scene** or drop a JSON file onto the import area. Review the swatch and settings, then select **Apply scene**. **Undo** restores the previous scene. For a recipe copied as text, open **Paste a recipe** and select **Preview recipe**. The preview shows any motion adjustment when moving between Windows and macOS.
+
+![Ray's Data tab with scene file import, export, preview, and usage CSV actions](images/data.png)
 
 ## Local thread usage
 
@@ -92,6 +96,12 @@ Usage starts off. Open a local thread and turn on **Ray → Usage → Local thre
 - **Last turn average** divides output tokens by the full turn time, including tool use and waiting.
 
 **Output by turn** shows up to 12 recent turns with complete data. Select a bar for its output and average rate. Missing values appear as **—**, and the panel shows a waiting message until the thread supplies data. Prism reads counts and timing from the selected local thread and computes these figures in memory.
+
+## Compare and export turns
+
+After enabling **Local thread usage**, open **Usage → Compare turns**. The two most recent complete records are selected initially. Pick a baseline and another turn to see their output tokens, elapsed time, and average output rate. **Change** subtracts the baseline from the second turn. When Ray can match a displayed question to that turn, **Locate question** scrolls to it and briefly outlines it.
+
+To use the figures in a spreadsheet, open **Data → Export usage CSV**. The CSV contains the open thread's available totals and recent completed turns. Turn numbers refer to positions in that sample. Blank cells indicate missing or inapplicable values. Export requires local usage to be enabled.
 
 ## Task activity and recap
 
@@ -112,6 +122,7 @@ Manage the optional activity hook on the Codex plugin page.
 
 - **Windows blocks the installer script.** Verify the ZIP's source and checksum. For a trusted archive, use **Properties → Unblock** on the ZIP and extract it again.
 - **Ray is missing.** Launch from **Codex Prism** and open the Codex workspace. After a Codex update, check the build against the compatibility file and look at the launch log. [Compatibility](../native/compatibility.json)
+- **Data and Compare turns are missing.** Install the latest `main` preview for your platform. [Preview packages](#preview-builds-on-github)
 - **The chart is empty.** Open a local thread, enable **Local thread usage**, and wait for a completed turn with timing and token data.
 - **Preview animation is disabled.** Resume the skin and select a motion setting with animation. Prism uses still visuals when the system requests reduced motion.
 - **Activity stays disconnected.** Check that the plugin is enabled, review its hooks in Codex settings, and run a local task.

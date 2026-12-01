@@ -272,23 +272,87 @@ function createBridge(app, { smoke }) {
   return { startup, scan, readState, evaluate, syncActivity, syncUsage, dispose };
 }
 
-async function smokeTest(app, bridge, configuredLocale, report) {
+async function verifySceneTransfer(app, sessionId, evaluate, click, scratch) {
+  const downloads = fs.mkdtempSync(path.join(scratch, "prism-transfer-"));
+  const exported = path.join(downloads, "codex-prism-scene.json");
+  const imported = path.join(downloads, "import-scene.json");
+  const read = expression => evaluate(`(() => {
+    const panel = document.getElementById('tideglass-native-companion').shadowRoot;
+    return (${expression});
+  })()`);
+  async function waitFor(check, message) {
+    for (let i = 0; i < 70; i++) {
+      const value = await check();
+      if (value) return value;
+      await wait(60);
+    }
+    throw new Error(message);
+  }
+  const savedSettings = () => read("['.geometry','.spectrum','.layout','.motion','.strength','.rim-strength'].map(selector => panel.querySelector(selector).value)");
+  const saved = JSON.stringify(await savedSettings());
+  await app.call("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads, eventsEnabled: true });
+  const downloadEvents = [];
+  const unbindDownload = app.onEvent(({ method, params }) => {
+    if (method === "Browser.downloadWillBegin") downloadEvents.push("started");
+    if (method === "Browser.downloadProgress") downloadEvents.push(params.state);
+  });
+  try {
+    await click(".recipe-export");
+    await waitFor(() => fs.existsSync(exported), "The browser did not save the scene export.");
+  } catch (error) {
+    const state = await read("({ status: panel.querySelector('.recipe-status').textContent, visible: !panel.getElementById('tg-view-data').hidden, focused: document.hasFocus() })");
+    throw new Error(error.message + " " + JSON.stringify({ ...state, downloadEvents }));
+  } finally {
+    unbindDownload();
+  }
+  const recipe = JSON.parse(fs.readFileSync(exported, "utf8"));
+  const keys = ["geometry", "tone", "layout", "motion", "strength", "rim"];
+  if (recipe.format !== "codex-prism-scene" || recipe.version !== 1 ||
+      JSON.stringify(keys.map(key => String(recipe.settings[key]))) !== saved) {
+    throw new Error("The downloaded scene does not match the saved settings.");
+  }
+  const tone = recipe.settings.tone === "mint" ? "amber" : "mint";
+  fs.writeFileSync(imported, JSON.stringify({ ...recipe, settings: { ...recipe.settings, tone } }), "utf8");
+  await app.call("Page.setInterceptFileChooserDialog", { enabled: true }, sessionId);
+  let picker;
+  const unsubscribe = app.onEvent(event => {
+    if (event.sessionId === sessionId && event.method === "Page.fileChooserOpened") picker = event.params.backendNodeId;
+  });
+  try {
+    await click(".recipe-import");
+    const backendNodeId = await waitFor(() => picker, "The scene import button did not open a file picker.");
+    await app.call("DOM.setFileInputFiles", { files: [imported], backendNodeId }, sessionId);
+    await waitFor(() => read("!panel.querySelector('.recipe-preview').hidden"), "The scene file did not produce a preview.");
+    if (JSON.stringify(await savedSettings()) !== saved) throw new Error("Scene import changed the workspace before application.");
+    await click(".recipe-apply");
+    await waitFor(() => read(`panel.querySelector('.spectrum').value === ${JSON.stringify(tone)}`), "The imported scene was not applied.");
+    await click(".data-undo");
+    if (JSON.stringify(await savedSettings()) !== saved) throw new Error("Undo did not restore the exported scene.");
+  } finally {
+    unsubscribe();
+    await app.call("Page.setInterceptFileChooserDialog", { enabled: false }, sessionId);
+  }
+  return downloads;
+}
+
+async function smokeTest(app, bridge, configuredLocale, report, shellOnly = false) {
   const record = await bridge.startup();
+  const requireComposer = mac && !shellOnly;
   async function waitForMount(reloading = false) {
     let failure;
-    const attempts = mac && !reloading ? 340 : 24;
-    if (mac && !reloading) report("Waiting for the composer in the disposable profile. Sign in there if prompted, then open a local Codex thread.");
+    const attempts = requireComposer && !reloading ? 340 : 24;
+    if (requireComposer && !reloading) report("Waiting for the composer in the disposable profile. Sign in there if prompted, then open a local Codex thread.");
     for (let i = 0; i < attempts && !app.exited(); i++) {
       try {
         await bridge.scan();
         const result = await bridge.evaluate(record, "(() => { const style = getComputedStyle(document.documentElement); return { state: " + bridge.readState + ", previous: document.documentElement.hasAttribute('data-tg-old-document'), skin: document.documentElement.dataset.tideglass || '', surface: style.getPropertyValue('--color-surface').trim(), workspace: style.getPropertyValue('--tg-workspace').trim(), field: document.querySelector('[data-tg-field]') instanceof HTMLCanvasElement }; })()");
-        if (result?.state?.mounted && (!mac || result.state.hasComposer) && result.skin && result.workspace &&
+        if (result?.state?.mounted && (!requireComposer || result.state.hasComposer) && result.skin && result.workspace &&
             result.surface === result.workspace && result.field && (!reloading || !result.previous)) return result;
       } catch (error) { failure = error; }
       await wait(350);
     }
     if (failure) throw failure;
-    if (mac) throw new Error(reloading ? "The composer and skin did not remount after reload." : "No Codex composer appeared in the disposable profile.");
+    if (requireComposer) throw new Error(reloading ? "The composer and skin did not remount after reload." : "No Codex composer appeared in the disposable profile.");
     throw new Error(reloading ? "The skin and companion did not remount after reload." : "The native renderer did not mount the skin and companion.");
   }
   await waitForMount();
@@ -345,6 +409,22 @@ async function smokeTest(app, bridge, configuredLocale, report) {
   await bridge.evaluate(record, `${panelRoot}.querySelector('.scene-undo').click()`);
   const [lastHost, lastLocale] = languageUpdates.at(-1);
   await verifyLanguage(lastLocale, (host) => host === lastHost, "undoing Focus to restore Review");
+  await app.call("Page.bringToFront", {}, record.sessionId);
+  await app.call("Emulation.setFocusEmulationEnabled", { enabled: true }, record.sessionId);
+  const press = async (selector) => {
+    const focused = await bridge.evaluate(record, `(() => {
+      const panel = ${panelRoot};
+      const control = panel.querySelector(${JSON.stringify(selector)});
+      control.focus();
+      return panel.activeElement === control;
+    })()`);
+    if (!focused) throw new Error("The native control could not receive keyboard focus: " + selector);
+    const key = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
+    await app.call("Input.dispatchKeyEvent", { ...key, type: "keyDown", text: "\r" }, record.sessionId);
+    await app.call("Input.dispatchKeyEvent", { ...key, type: "keyUp" }, record.sessionId);
+  };
+  await press("#tg-tab-data");
+  await verifySceneTransfer(app, record.sessionId, expression => bridge.evaluate(record, expression), press, app.scratch);
   await bridge.evaluate(record, "document.documentElement.setAttribute('data-tg-old-document', '1')");
   await app.call("Page.reload", {}, record.sessionId);
   const result = await waitForMount(true);
@@ -352,7 +432,7 @@ async function smokeTest(app, bridge, configuredLocale, report) {
   if (!removed) throw new Error("The native skin did not fully remove its runtime elements.");
   console.log(JSON.stringify({ nativeRenderer: "app://-/index.html", skin: result.skin, surface: result.surface,
     fieldMounted: true, companionMounted: true, reloaded: true, actualComposerPresent: result.state.hasComposer,
-    scenes: ["focus", "review"],
+    scenes: ["focus", "review"], sceneFiles: ["export", "import", "apply", "undo"],
     languages: languageUpdates.map(([host, locale]) => host + " → " + locale),
     ...(configuredLocale && { configuredLocale, configuredHost }), fullyRemoved: true }));
 }
@@ -422,7 +502,7 @@ async function probeHost(app, report) {
   throw new Error("The debug pipe answered, but no supported Codex renderer appeared.");
 }
 
-async function main(executable, { probe, smoke, smokeLocale, report }) {
+async function main(executable, { probe, smoke, shellOnly, smokeLocale, report }) {
   if (smokeLocale && !Object.hasOwn(catalogs, smokeLocale)) throw new Error("Unknown smoke test locale.");
   const launch = mac ? launchMacApp : launchStoreApp;
   const app = launch(executable, { isolated: smoke || probe, isolatedLocale: smokeLocale });
@@ -445,7 +525,7 @@ async function main(executable, { probe, smoke, smokeLocale, report }) {
   try {
     if (mac || smoke) await app.call("Browser.getVersion", {}, undefined, 12000);
     if (smoke) {
-      await smokeTest(app, bridge, smokeLocale, report);
+      await smokeTest(app, bridge, smokeLocale, report, shellOnly);
     } else {
       await watchRenderer(app, bridge, report, stop.signal);
     }
@@ -466,10 +546,11 @@ async function main(executable, { probe, smoke, smokeLocale, report }) {
 
 if (require.main === module) {
   const [, , executable, option, locale] = process.argv;
-  const smoke = option === "--smoke";
+  const shellOnly = mac && option === "--smoke-shell";
+  const smoke = option === "--smoke" || shellOnly;
   const probe = mac && option === "--probe";
   const logPath = smoke || probe ? undefined : option;
   const report = (message, failed) => reportLaunch(logPath, message, failed);
-  main(executable, { probe, smoke, smokeLocale: smoke ? locale : undefined, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
+  main(executable, { probe, smoke, shellOnly, smokeLocale: smoke ? locale : undefined, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
 }
-module.exports = { getActivity, rendererSource };
+module.exports = { getActivity, rendererSource, verifySceneTransfer };

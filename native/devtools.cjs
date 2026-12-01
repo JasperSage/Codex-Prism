@@ -140,6 +140,7 @@ function spawnHost(executable, { isolated = false, isolatedLocale } = {}) {
     call,
     onEvent,
     done,
+    scratch,
     exited: () => finished,
     disconnect() {
       disconnect();

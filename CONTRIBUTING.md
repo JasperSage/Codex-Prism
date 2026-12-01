@@ -21,7 +21,7 @@ node --test
 node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
-The native smoke test uses a disposable Codex profile to check mounting, scene selection and undo, language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks interaction and layout with sample data. Run first install, update, and uninstall checks for changes to the installer.
+The native smoke test uses a disposable Codex profile to check mounting, scene file transfer, language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks actual file import and downloads, stale data after thread switches, turn comparison and question links, and layout with sample data. Run first install, update, and uninstall checks for changes to the installer.
 
 **Verify Prism** runs on pull requests and pushes to `main` or `macos-universal-preview`. On a Windows runner it builds the ZIP, installs it, updates it, and uninstalls it while checking the launcher and shortcuts. On Apple Silicon and Intel runners it tests the Chromium fixture and validates the Universal DMG and bundled runtime. Successful push runs on `main` attach both preview installers with checksums. Native Codex acceptance is tracked separately for each Mac host build. [Preview artifacts](docs/USER-GUIDE.md#preview-builds-on-github)
 
@@ -34,12 +34,15 @@ node --test
 node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos
 node scripts/build-macos.cjs
 "dist/Codex Prism.app/Contents/MacOS/Codex Prism" --probe
+"dist/Codex Prism.app/Contents/MacOS/Codex Prism" --smoke-shell
 "dist/Codex Prism.app/Contents/MacOS/Codex Prism" --smoke ja
 ```
 
 The build produces an ad-hoc-signed Universal app and DMG in `dist`. Set `PRISM_NODE_CACHE` to reuse the two downloaded Node archives. The build checks both archive hashes and both architectures. The bundled runtime uses Node's interpreter for the launcher and the optional task hook.
 
-`--probe` checks the inherited pipe and top-level Codex page with a disposable profile. `--smoke` also requires a real composer. When prompted, sign in to the disposable instance and open a local Codex thread. Both checks accept `--codex-app "/path/to/ChatGPT.app"` to test another official build. Collect the build and OS version for each result.
+`--probe` checks the inherited pipe and top-level Codex page with a disposable profile. `--smoke-shell` adds scene file transfer and locale checks with the signed-out window. `--smoke` also requires a real composer. When prompted, sign in to the disposable instance and open a local Codex thread. All three checks accept `--codex-app "/path/to/ChatGPT.app"` to test another official build. Collect the build and OS version for each result.
+
+Repository maintainers can run **Verify Prism** with **Verify scene file transfer in signed macOS Codex** enabled. The runner checks the version, build, and OpenAI signature of its pinned host before running `--smoke-shell`. [Verification runs](https://github.com/JasperSage/Codex-Prism/actions/workflows/verify.yml)
 
 ### Native acceptance before release
 

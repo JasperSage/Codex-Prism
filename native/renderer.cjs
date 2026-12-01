@@ -52,7 +52,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const handle = shadow.querySelector(".handle");
   const panel = shadow.querySelector(".panel");
   const tabs = [...panel.querySelectorAll('[role="tab"]')];
-  const renderUsage = createUsageView(shadow, readout, i18n, mac ? animateBar : null);
+  const renderUsage = createUsageView(shadow, readout, i18n, mac ? animateBar : null, findUsageQuestion);
   const phaseLabel = shadow.querySelector(".phase");
   if (mac) phaseLabel.setAttribute("aria-live", "polite");
   const input = shadow.querySelector("textarea");
@@ -67,6 +67,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const recapState = recap.querySelector(".recap-state");
   const turnHashes = new Map();
   let recapScan = 0;
+  let highlightedQuestion;
+  let questionHighlightTimer;
   const canvas = shadow.querySelector("canvas");
   const context = canvas.getContext("2d");
   const studio = document.createElement("aside");
@@ -470,8 +472,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       usageThread = next;
       usageRevision++;
       usageSnapshot = null;
+      usageExportStatusKey = "";
     }
     renderUsage(usageEnabled, usageThread, usageSnapshot);
+    updateUsageExport();
     updateRecap();
   }
 
@@ -481,6 +485,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     usageThread = thread;
     usageSnapshot = snapshot;
     renderUsage(usageEnabled, thread, snapshot, hadSnapshot);
+    updateUsageExport();
     updateRecap();
   }
 
@@ -589,7 +594,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     return key && key.length <= 128 && !key.startsWith("turn-index-") ? key : null;
   }
 
-  async function locateQuestion(completed) {
+  async function locateQuestion(turn) {
     if (!crypto.subtle) return null;
     const region = surface?.querySelector(selectors.conversation);
     if (!region) return null;
@@ -605,12 +610,42 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     for (const anchor of current) {
       const key = questionTurn(anchor, region);
       if (key && !digests.has(key)) return null;
-      if (digests.get(key) !== completed.turn || anchor.closest('[hidden], [inert], [aria-hidden="true"]') ||
+      if (digests.get(key) !== turn || anchor.closest('[hidden], [inert], [aria-hidden="true"]') ||
           !anchor.getClientRects().length) continue;
       if (question) return null;
       question = anchor;
     }
     return question;
+  }
+
+  function showQuestion(question) {
+    togglePanel(false);
+    handle.focus({ preventScroll: true });
+    question.scrollIntoView({ block: "center", behavior: allowMotion() ? "smooth" : "auto" });
+    clearQuestionHighlight();
+    if (enabled) {
+      highlightedQuestion = question.querySelector("[data-user-message-bubble]") || question;
+      highlightedQuestion.setAttribute("data-tg-question-target", "");
+      questionHighlightTimer = setTimeout(clearQuestionHighlight, 2000);
+    }
+  }
+
+  function clearQuestionHighlight() {
+    clearTimeout(questionHighlightTimer);
+    highlightedQuestion?.removeAttribute("data-tg-question-target");
+    highlightedQuestion = null;
+  }
+
+  async function findUsageQuestion(thread, turn, jump = false) {
+    const stillEligible = () => panelOpen && !signal.aborted && thread === usageRequest() && thread === usageThread &&
+      usageSnapshot?.history.filter((record) => record.turn === turn).length === 1 &&
+      !shadow.getElementById("tg-view-usage").hidden;
+    if (!turn || !/^[a-f0-9]{16}$/.test(turn) || !stillEligible()) return false;
+    const revision = usageRevision;
+    const question = await locateQuestion(turn);
+    if (!question || revision !== usageRevision || !stillEligible()) return false;
+    if (jump) showQuestion(question);
+    return true;
   }
 
   function updateRecap() {
@@ -637,7 +672,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       output: i18n.number(metrics.output), seconds: i18n.number(metrics.seconds, "decimal"),
     }) : "";
     if (!panelOpen || recap.parentElement.hidden) return;
-    locateQuestion(completed).then((question) => {
+    locateQuestion(completed.turn).then((question) => {
       if (scan !== recapScan || signal.aborted) return;
       recapJump.disabled = !question;
       recapState.hidden = Boolean(question);
@@ -647,11 +682,9 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   listen(recapJump, "click", async () => {
     const completed = latestCompletion();
     if (!completed) return;
-    const question = await locateQuestion(completed);
+    const question = await locateQuestion(completed.turn);
     if (question && latestCompletion()?.turn === completed.turn && localThread() === completed.thread) {
-      togglePanel(false);
-      handle.focus({ preventScroll: true });
-      question.scrollIntoView({ block: "center", behavior: allowMotion() ? "smooth" : "auto" });
+      showQuestion(question);
     } else {
       updateRecap();
     }
@@ -660,6 +693,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   function updateOutline() {
     const region = surface?.querySelector(selectors.conversation);
     if (panelOpen && !recap.parentElement.hidden) updateRecap();
+    if (panelOpen) renderUsage.updateCompareLinks();
     const items = [...(region?.querySelectorAll("[data-user-message-bubble]") ?? [])].slice(-12)
       .map((message) => ({ message, label: message.textContent.trim().replace(/\s+/g, " ").slice(0, 84) }))
       .filter(({ label }) => label);
@@ -735,6 +769,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     }
     panel.scrollTop = 0;
     updateRecap();
+    if (panelOpen) renderUsage.updateCompareLinks();
   }
 
   function bridge(kind, text) {
@@ -940,17 +975,29 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const undoScene = shadow.querySelector(".scene-undo");
   const recipes = createSceneRecipes(mac);
   const recipeText = shadow.getElementById("tg-scene-recipe");
-  const recipeSummary = shadow.querySelector(".scene-recipe summary");
+  const recipeFile = shadow.getElementById("tg-scene-file");
+  const recipeImport = shadow.querySelector(".recipe-import");
+  const recipeDrop = shadow.querySelector(".recipe-drop");
+  const recipePaste = shadow.querySelector(".recipe-paste");
+  const dataView = shadow.getElementById("tg-view-data");
   const recipeCheck = shadow.querySelector(".recipe-check");
   const recipePreview = shadow.querySelector(".recipe-preview");
   const recipeSwatch = shadow.querySelector(".recipe-swatch");
   const recipeValues = [...shadow.querySelectorAll("[data-recipe-value]")];
   const recipeApply = shadow.querySelector(".recipe-apply");
   const recipeStatus = shadow.querySelector(".recipe-status");
+  const dataUndo = shadow.querySelector(".data-undo");
+  const usageExport = shadow.querySelector(".usage-export");
+  const openUsage = shadow.querySelector(".data-open-usage");
+  const usageExportDescription = shadow.querySelector(".data-usage-description");
+  const usageExportStatus = shadow.querySelector(".data-usage-status");
+  const downloadUrls = new Set();
   recipeText.maxLength = recipes.maxLength + 1;
   let sceneChange = null;
   let checkedRecipe = null;
+  let recipeRevision = 0;
   let recipeStatusKey = "";
+  let usageExportStatusKey = "";
 
   function setRecipeStatus(key) {
     recipeStatusKey = key;
@@ -979,11 +1026,92 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   function resetRecipeCheck() {
+    recipeRevision++;
     checkedRecipe = null;
     recipeText.removeAttribute("aria-invalid");
     recipeCheck.disabled = !recipeText.value.trim();
     renderRecipePreview();
     setRecipeStatus("");
+  }
+
+  function checkRecipe() {
+    checkedRecipe = recipes.decode(recipeText.value);
+    if (checkedRecipe) recipeText.removeAttribute("aria-invalid");
+    else recipeText.setAttribute("aria-invalid", "true");
+    setRecipeStatus(checkedRecipe ? "" : "recipe.invalid");
+    renderRecipePreview();
+    if (checkedRecipe && panelOpen && !dataView.hidden) recipeApply.focus();
+  }
+
+  async function previewFile(file) {
+    recipeText.value = "";
+    resetRecipeCheck();
+    if (!file || !/\.json$/i.test(file.name) || file.size > recipes.maxLength) {
+      setRecipeStatus("recipe.invalid");
+      return;
+    }
+    const revision = recipeRevision;
+    try {
+      const text = await file.text();
+      if (signal.aborted || revision !== recipeRevision) return;
+      recipeText.value = text;
+      resetRecipeCheck();
+      checkRecipe();
+    } catch {
+      if (!signal.aborted && revision === recipeRevision) setRecipeStatus("data.fileRead");
+    }
+  }
+
+  function requestDownload(content, type, name) {
+    let url;
+    const link = document.createElement("a");
+    try {
+      url = URL.createObjectURL(new Blob([content], { type }));
+      downloadUrls.add(url);
+      link.href = url;
+      link.download = name;
+      link.hidden = true;
+      shadow.append(link);
+      link.click();
+      return "data.download";
+    } catch {
+      return "data.downloadFailed";
+    } finally {
+      link.remove();
+      if (url) setTimeout(() => {
+        if (downloadUrls.delete(url)) URL.revokeObjectURL(url);
+      }, 5000);
+    }
+  }
+
+  function usageCsv() {
+    const snapshot = usageThread && usageThread === usageRequest() ? usageSnapshot : null;
+    if (!snapshot) return null;
+    const count = value => Number.isSafeInteger(value) && value >= 0 ? value : "";
+    const totals = ["input", "output", "cached", "total", "context", "capacity"].map(key => count(snapshot[key]));
+    const header = [
+      "scope", "turn_in_sample", "input_tokens", "output_tokens", "cached_input_tokens", "total_tokens",
+      "context_tokens", "context_window_tokens", "duration_seconds", "average_output_tokens_per_second",
+    ];
+    const rows = totals.some(value => value !== "") ? [["thread", "", ...totals, "", ""]] : [];
+    for (const [index, entry] of (snapshot.history ?? []).entries()) {
+      const output = count(entry?.output);
+      const seconds = entry?.seconds;
+      if (output === "" || !Number.isFinite(seconds) || seconds <= 0) continue;
+      const rate = output / seconds;
+      rows.push(["turn", index + 1, "", output, "", "", "", "", seconds, Number.isFinite(rate) ? rate.toFixed(2) : ""]);
+    }
+    if (!rows.length) return null;
+    return [header, ...rows].map(row => row.join(",")).join("\r\n") + "\r\n";
+  }
+
+  function updateUsageExport() {
+    const canExport = Boolean(usageCsv());
+    usageExport.disabled = !canExport;
+    openUsage.hidden = usageEnabled;
+    const label = canExport ? "data.usageNote" : !usageEnabled ? "data.usageDisabled" : usageRequest() ? "usage.waiting" : "usage.openThread";
+    usageExportDescription.textContent = i18n.text(label);
+    usageExportStatus.textContent = canExport && usageExportStatusKey ? i18n.text(usageExportStatusKey) : "";
   }
 
   function updateControls() {
@@ -992,6 +1120,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     for (const button of sceneButtons) button.setAttribute("aria-pressed", String(button.dataset.scene === currentScene));
     customScene.hidden = Boolean(currentScene);
     undoScene.hidden = !sceneChange;
+    dataUndo.hidden = sceneChange?.source !== recipeImport;
     for (const [key, selector] of Object.entries({ ...selects, ...ranges })) shadow.querySelector(selector).value = preferences[key];
     for (const [key, selector] of Object.entries(rangeLabels)) {
       shadow.querySelector(selector).value = i18n.number(preferences[key] / 100, "percent");
@@ -1028,14 +1157,53 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   for (const button of sceneButtons) {
     listen(button, "click", () => applyScene(scenes[button.dataset.scene], button));
   }
-  listen(undoScene, "click", () => {
+  function restoreScene(fromData) {
     if (!sceneChange) return;
     const { previous, source } = sceneChange;
     sceneChange = null;
     Object.assign(preferences, previous);
     visualsChanged();
     const selected = sceneButtons.find(button => button.getAttribute("aria-pressed") === "true");
-    (selected || source).focus();
+    (fromData ? recipeImport : selected || (source === recipeImport ? shadow.getElementById("tg-tab-effects") : source)).focus();
+  }
+  listen(undoScene, "click", () => restoreScene(false));
+  listen(dataUndo, "click", () => restoreScene(true));
+  listen(recipeImport, "click", () => recipeFile.click());
+  listen(openUsage, "click", () => {
+    const tab = shadow.getElementById("tg-tab-usage");
+    activateTab(tab);
+    usageControl.focus();
+  });
+  listen(recipeFile, "change", () => {
+    const file = recipeFile.files?.[0];
+    recipeFile.value = "";
+    if (file) void previewFile(file);
+  });
+  listen(recipeDrop, "dragover", (event) => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    recipeDrop.setAttribute("data-over", "");
+  });
+  listen(recipeDrop, "dragleave", (event) => {
+    if (!recipeDrop.contains(event.relatedTarget)) recipeDrop.removeAttribute("data-over");
+  });
+  listen(recipeDrop, "drop", (event) => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    recipeDrop.removeAttribute("data-over");
+    void previewFile(event.dataTransfer.files.length === 1 ? event.dataTransfer.files[0] : null);
+  });
+  listen(shadow.querySelector(".recipe-export"), "click", (event) => {
+    if (!event.isTrusted) return;
+    setRecipeStatus(requestDownload(recipes.encode(preferences) + "\n", "application/json", "codex-prism-scene.json"));
+  });
+  listen(usageExport, "click", (event) => {
+    if (!event.isTrusted) return;
+    const csv = usageCsv();
+    if (!csv) return;
+    usageExportStatusKey = requestDownload(csv, "text/csv;charset=utf-8", "codex-prism-usage.csv");
+    updateUsageExport();
   });
   listen(recipeText, "input", resetRecipeCheck);
   listen(shadow.querySelector(".recipe-copy"), "click", async (event) => {
@@ -1048,27 +1216,20 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       if (!signal.aborted && recipeText.value === text && !recipeStatusKey) setRecipeStatus("recipe.copied");
     } catch {
       if (signal.aborted || recipeText.value !== text || recipeStatusKey) return;
-      if (!panel.hidden && recipeSummary.parentElement.open &&
-          !shadow.getElementById("tg-view-effects").hidden) {
+      if (panelOpen && !dataView.hidden) {
+        recipePaste.open = true;
         recipeText.focus();
         recipeText.select();
         setRecipeStatus("recipe.select");
       }
     }
   });
-  listen(recipeCheck, "click", () => {
-    checkedRecipe = recipes.decode(recipeText.value);
-    if (checkedRecipe) recipeText.removeAttribute("aria-invalid");
-    else recipeText.setAttribute("aria-invalid", "true");
-    setRecipeStatus(checkedRecipe ? "" : "recipe.invalid");
-    renderRecipePreview();
-    if (checkedRecipe) recipeApply.focus();
-  });
+  listen(recipeCheck, "click", checkRecipe);
   listen(recipeApply, "click", () => {
     if (!checkedRecipe) return;
-    applyScene(checkedRecipe.settings, recipeSummary);
+    applyScene(checkedRecipe.settings, recipeImport);
     checkedRecipe = null;
-    recipeSummary.focus();
+    recipeImport.focus();
     renderRecipePreview();
     setRecipeStatus("recipe.applied");
   });
@@ -1102,6 +1263,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   });
   listen(toggle, "click", () => {
     enabled = !enabled;
+    if (!enabled) clearQuestionHighlight();
     rulePreview = "";
     updateLiveScene();
     if (mac && !enabled) {
@@ -1159,7 +1321,12 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     }
     scheduleRefresh();
   });
-  listen(window, "hashchange", () => { syncUsageRoute(); updateLiveScene(); scheduleRefresh(); });
+  listen(window, "hashchange", () => {
+    clearQuestionHighlight();
+    syncUsageRoute();
+    updateLiveScene();
+    scheduleRefresh();
+  });
   listen(document, "scroll", queueRim, { capture: true, passive: true });
   listen(document, "focusin", queueRim);
   listen(document, "visibilitychange", () => {
@@ -1198,6 +1365,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     updateControls();
     setRecipeStatus(recipeStatusKey);
     renderRecipePreview();
+    updateUsageExport();
     updateLiveScene();
     setDraftStatus(draftStatus);
     renderUsage(usageEnabled, usageThread, usageSnapshot);
@@ -1252,6 +1420,9 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     },
     destroy() {
       lifecycle.abort();
+      clearQuestionHighlight();
+      for (const url of downloadUrls) URL.revokeObjectURL(url);
+      downloadUrls.clear();
       changes.disconnect();
       composerSize.disconnect();
       layoutSize.disconnect();

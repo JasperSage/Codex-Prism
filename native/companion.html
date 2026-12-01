@@ -5,16 +5,19 @@
 </button>
 
 <section class="panel" id="tg-panel" aria-labelledby="tg-panel-title" hidden>
-  <header class="panel-head">
-    <div class="panel-mark" aria-hidden="true"></div>
-    <div><h2 id="tg-panel-title" data-i18n="companion.name"></h2><p class="phase"></p></div>
-    <button type="button" class="close" data-i18n-aria-label="companion.close">×</button>
-  </header>
+  <div class="panel-top">
+    <header class="panel-head">
+      <div class="panel-mark" aria-hidden="true"></div>
+      <div><h2 id="tg-panel-title" data-i18n="companion.name"></h2><p class="phase"></p></div>
+      <button type="button" class="close" data-i18n-aria-label="companion.close">×</button>
+    </header>
 
-  <div class="tabs" role="tablist" data-i18n-aria-label="companion.tabs">
-    <button type="button" id="tg-tab-chat" role="tab" aria-selected="true" aria-controls="tg-view-chat" data-i18n="tab.chat"></button>
-    <button type="button" id="tg-tab-usage" role="tab" aria-selected="false" aria-controls="tg-view-usage" tabindex="-1" data-i18n="tab.usage"></button>
-    <button type="button" id="tg-tab-effects" role="tab" aria-selected="false" aria-controls="tg-view-effects" tabindex="-1" data-i18n="tab.effects"></button>
+    <div class="tabs" role="tablist" data-i18n-aria-label="companion.tabs">
+      <button type="button" id="tg-tab-chat" role="tab" aria-selected="true" aria-controls="tg-view-chat" data-i18n="tab.chat"></button>
+      <button type="button" id="tg-tab-usage" role="tab" aria-selected="false" aria-controls="tg-view-usage" tabindex="-1" data-i18n="tab.usage"></button>
+      <button type="button" id="tg-tab-effects" role="tab" aria-selected="false" aria-controls="tg-view-effects" tabindex="-1" data-i18n="tab.effects"></button>
+      <button type="button" id="tg-tab-data" role="tab" aria-selected="false" aria-controls="tg-view-data" tabindex="-1" data-i18n="tab.data"></button>
+    </div>
   </div>
 
   <section class="view" id="tg-view-chat" role="tabpanel" aria-labelledby="tg-tab-chat">
@@ -53,6 +56,29 @@
         <div><dt data-i18n="usage.total"></dt><dd data-reading="total">—</dd><small data-i18n="usage.unit"></small></div>
         <div><dt data-i18n="usage.average"></dt><dd data-reading="speed">—</dd><small data-i18n="usage.rateNote"></small></div>
       </dl>
+      <section class="turn-comparison" aria-labelledby="tg-compare-title">
+        <h3 id="tg-compare-title" data-i18n="compare.title"></h3>
+        <div class="compare-picks" hidden>
+          <label><span data-i18n="compare.baseline"></span><select class="compare-baseline"></select></label>
+          <label><span data-i18n="compare.candidate"></span><select class="compare-candidate"></select></label>
+        </div>
+        <p class="compare-state" role="status"></p>
+        <table class="compare-metrics" aria-labelledby="tg-compare-title" hidden>
+          <thead>
+            <tr><td></td><th scope="col" data-i18n="compare.baseline"></th><th scope="col" data-i18n="compare.candidate"></th><th scope="col" data-i18n="compare.change"></th></tr>
+          </thead>
+          <tbody>
+            <tr data-metric="output"><th scope="row" data-i18n="compare.output"></th><td></td><td></td><td class="compare-delta" data-metric="output"></td></tr>
+            <tr data-metric="duration"><th scope="row" data-i18n="compare.duration"></th><td></td><td></td><td class="compare-delta" data-metric="duration"></td></tr>
+            <tr data-metric="rate"><th scope="row" data-i18n="compare.rate"></th><td></td><td></td><td class="compare-delta" data-metric="rate"></td></tr>
+          </tbody>
+        </table>
+        <div class="compare-actions" hidden>
+          <button class="secondary compare-jump" type="button" data-side="baseline" data-i18n="compare.jump" disabled></button>
+          <button class="secondary compare-jump" type="button" data-side="candidate" data-i18n="compare.jump" disabled></button>
+        </div>
+        <p class="compare-note" data-i18n="compare.rateNote" hidden></p>
+      </section>
       <figure class="turn-figure" hidden>
         <figcaption data-i18n="usage.chart"></figcaption>
         <div class="turn-bars" data-i18n-aria-label="usage.turns"></div>
@@ -80,29 +106,6 @@
       <div class="rule-rows"></div>
       <p class="rule-state" role="status"></p>
     </details>
-    <details class="scene-recipe">
-      <summary data-i18n="recipe.title"></summary>
-      <label class="view-heading" for="tg-scene-recipe" data-i18n="recipe.text"></label>
-      <textarea id="tg-scene-recipe" spellcheck="false" dir="ltr" aria-describedby="tg-recipe-status"></textarea>
-      <div class="recipe-buttons">
-        <button type="button" class="secondary recipe-copy" data-i18n="recipe.copy"></button>
-        <button type="button" class="secondary recipe-check" data-i18n="recipe.check" disabled></button>
-      </div>
-      <div class="recipe-preview" hidden>
-        <div class="recipe-swatch" aria-hidden="true"><i></i></div>
-        <dl class="recipe-values">
-          <div><dt data-i18n="effects.geometry"></dt><dd data-recipe-value="geometry"></dd></div>
-          <div><dt data-i18n="effects.spectrum"></dt><dd data-recipe-value="tone"></dd></div>
-          <div><dt data-i18n="effects.layout"></dt><dd data-recipe-value="layout"></dd></div>
-          <div><dt data-i18n="effects.motion"></dt><dd data-recipe-value="motion"></dd></div>
-          <div><dt data-i18n="effects.strength"></dt><dd data-recipe-value="strength"></dd></div>
-          <div><dt data-i18n="effects.rim"></dt><dd data-recipe-value="rim"></dd></div>
-        </dl>
-        <p class="recipe-motion-note" data-i18n="recipe.motionAdjusted" hidden></p>
-        <button type="button" class="primary recipe-apply" data-i18n="recipe.apply"></button>
-      </div>
-      <p id="tg-recipe-status" class="recipe-status" role="status"></p>
-    </details>
     <div class="effects-grid">
       <label><span data-i18n="effects.geometry"></span><select class="geometry"><option value="facets" data-i18n="effects.facets"></option><option value="ribbon" data-i18n="effects.ribbon"></option><option value="linear" data-i18n="effects.linear"></option></select></label>
       <label><span data-i18n="effects.spectrum"></span><select class="spectrum"><option value="ice" data-i18n="effects.ice"></option><option value="amber" data-i18n="effects.amber"></option><option value="mint" data-i18n="effects.mint"></option></select></label>
@@ -117,5 +120,51 @@
       <button type="button" class="secondary reset-effects" data-i18n="effects.reset"></button>
       <button type="button" class="secondary toggle"></button>
     </div>
+  </section>
+  <section class="view data-view" id="tg-view-data" role="tabpanel" aria-labelledby="tg-tab-data" hidden>
+    <section class="scene-recipe" aria-labelledby="tg-data-scenes">
+      <div class="data-heading">
+        <h3 id="tg-data-scenes" data-i18n="data.scenes"></h3>
+        <button type="button" class="scene-undo data-undo" data-i18n="scene.undo" data-i18n-aria-label="scene.undoLabel" hidden></button>
+      </div>
+      <div class="recipe-drop">
+        <input id="tg-scene-file" type="file" accept=".json,application/json" hidden>
+        <button type="button" class="primary recipe-import" data-i18n="data.import"></button>
+        <span data-i18n="data.drop"></span>
+      </div>
+      <div class="recipe-buttons">
+        <button type="button" class="secondary recipe-export" data-i18n="data.export"></button>
+        <button type="button" class="secondary recipe-copy" data-i18n="recipe.copy"></button>
+      </div>
+      <details class="recipe-paste">
+        <summary data-i18n="data.paste"></summary>
+        <label class="view-heading" for="tg-scene-recipe" data-i18n="recipe.text"></label>
+        <textarea id="tg-scene-recipe" spellcheck="false" dir="ltr" aria-describedby="tg-recipe-status"></textarea>
+        <button type="button" class="secondary recipe-check" data-i18n="recipe.check" disabled></button>
+      </details>
+      <div class="recipe-preview" hidden>
+        <div class="recipe-swatch" aria-hidden="true"><i></i></div>
+        <dl class="recipe-values">
+          <div><dt data-i18n="effects.geometry"></dt><dd data-recipe-value="geometry"></dd></div>
+          <div><dt data-i18n="effects.spectrum"></dt><dd data-recipe-value="tone"></dd></div>
+          <div><dt data-i18n="effects.layout"></dt><dd data-recipe-value="layout"></dd></div>
+          <div><dt data-i18n="effects.motion"></dt><dd data-recipe-value="motion"></dd></div>
+          <div><dt data-i18n="effects.strength"></dt><dd data-recipe-value="strength"></dd></div>
+          <div><dt data-i18n="effects.rim"></dt><dd data-recipe-value="rim"></dd></div>
+        </dl>
+        <p class="recipe-motion-note" data-i18n="recipe.motionAdjusted" hidden></p>
+        <button type="button" class="primary recipe-apply" data-i18n="recipe.apply"></button>
+      </div>
+      <p id="tg-recipe-status" class="recipe-status" role="status"></p>
+    </section>
+    <section class="data-usage" aria-labelledby="tg-data-usage">
+      <h3 id="tg-data-usage" data-i18n="data.usage"></h3>
+      <p class="data-usage-description"></p>
+      <div class="data-usage-actions">
+        <button type="button" class="secondary usage-export" data-i18n="data.exportUsage" disabled></button>
+        <button type="button" class="secondary data-open-usage" data-i18n="data.openUsage" hidden></button>
+      </div>
+      <p class="data-usage-status" role="status"></p>
+    </section>
   </section>
 </section>
