@@ -157,7 +157,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-26, arch: arm64 }
+          - { os: macos-15, arch: arm64 }
           - { os: macos-26-intel, arch: x64 }
     steps:
       - uses: actions/checkout@v6
@@ -190,8 +190,13 @@ jobs:
           fi
           bash "$source" --package "$dmg" "$digest" "${version#v}"
           installed="$HOME/Applications/Codex Prism.app"
-          test "$(plutil -extract version raw -o - "$installed/Contents/Resources/native/release.json")" = "${version#v}"
+          metadata="$installed/Contents/Resources/native/release.json"
+          test "$(plutil -extract version raw -o - "$metadata")" = "${version#v}"
           xattr -p com.apple.quarantine "$installed"
+          printf '{"version":"0.0.0","channel":"preview"}\n' > "$metadata"
+          bash "$source" --package "$dmg" "$digest" "${version#v}"
+          test "$(plutil -extract version raw -o - "$metadata")" = "${version#v}"
+          codesign --verify --deep --strict "$installed"
           bash "$source" --package "$dmg" "$digest" "${version#v}" | grep -F 'is up to date'
       - name: Verify file transfer in signed macOS Codex
         if: github.event_name == 'workflow_dispatch' && inputs.native_macos
