@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([switch]$Uninstall, [switch]$ConfirmRemoval)
+param([switch]$Uninstall, [switch]$ConfirmRemoval, [switch]$ChatGPTShortcut)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'WindowsShortcuts.ps1')
@@ -137,6 +137,8 @@ try {
     $codexLinks = foreach ($folder in @(@{Name='desktop'; Path=$desktop}, @{Name='start'; Path=$programs})) {
         foreach ($name in @('Codex', 'ChatGPT')) {
             [pscustomobject]@{
+                Name = $name
+                Desktop = $folder.Name -eq 'desktop'
                 Path = Join-Path $folder.Path "$name.lnk"
                 Backup = 'shortcuts\{0}-{1}.lnk' -f $folder.Name, $name
             }
@@ -161,8 +163,14 @@ try {
         $confirm = [Windows.Forms.MessageBox]::Show('Uninstall Codex Prism and remove its shortcuts?', 'Codex Prism', 'OKCancel', 'Question')
         if ($confirm -ne [Windows.Forms.DialogResult]::OK) { exit 0 }
     }
+    $chatGPTLinks = @($codexLinks | Where-Object Name -eq 'ChatGPT')
+    $keepChatGPTLinks = @()
+    if ($hasInstall -and !$Uninstall) {
+        $keepChatGPTLinks = @($chatGPTLinks | Where-Object { Test-PrismChatGPTShortcut $wsh $_.Path $entry })
+    }
     if ($hasInstall) {
         foreach ($shortcut in $codexLinks) {
+            if ($keepChatGPTLinks -contains $shortcut) { continue }
             Restore-PrismCodexShortcut $wsh $shortcut.Path (Join-Path $installRoot $shortcut.Backup) $entry
         }
     }
@@ -197,6 +205,15 @@ try {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
             Copy-Item -LiteralPath (Join-Path $sourceRoot $file) -Destination $target
         }
+        foreach ($shortcut in $keepChatGPTLinks) {
+            $backup = Get-Item -LiteralPath (Join-Path $installRoot $shortcut.Backup) -Force -ErrorAction SilentlyContinue
+            if (!$backup -or $backup.PSIsContainer -or ($backup.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Could not keep the original shortcut for $($shortcut.Path)"
+            }
+            $destination = Join-Path $stage $shortcut.Backup
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
+            [IO.File]::Copy($backup.FullName, $destination)
+        }
         & $compiler /nologo /target:winexe /platform:x64 /langversion:5 /codepage:65001 '/reference:System.Windows.Forms.dll' "/out:$stagedExe" $launcherSource
         if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($stagedExe)) { throw 'Could not compile the desktop launcher.' }
         [IO.File]::WriteAllText((Join-Path $stage $markerName), $expectedMarker)
@@ -228,6 +245,19 @@ try {
     } finally {
         Remove-ManagedFiles $stage
         if ($installed) { Remove-ManagedFiles $previous }
+    }
+    if (($ChatGPTShortcut -or $keepChatGPTLinks.Count) -and $codex -and [IO.File]::Exists($codex)) {
+        $template = Join-Path $programs 'ChatGPT.lnk'
+        $savedStart = Join-Path $installRoot 'shortcuts\start-ChatGPT.lnk'
+        if (Test-PrismShortcutTarget $wsh $savedStart $codex) { $template = $savedStart }
+        foreach ($shortcut in $chatGPTLinks) {
+            try {
+                Set-PrismChatGPTShortcut -Shell $wsh -Path $shortcut.Path -Backup (Join-Path $installRoot $shortcut.Backup) `
+                    -Codex $codex -Launcher $entry -Create:$shortcut.Desktop -Template $template
+            } catch {
+                Write-Warning $_.Exception.Message
+            }
+        }
     }
     Show-InstallMessage 'Installation complete. Open Codex Prism from the desktop or Start menu.'
 } catch {

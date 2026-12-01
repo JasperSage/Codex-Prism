@@ -22,6 +22,8 @@ Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility
 
 **Codex Prism** のショートカットから Prism 付きで起動でき、タスクバーにも固定できます。スタートメニューの **ChatGPT** は Microsoft Store 版を開きます。`main` 版への更新時に、旧版で連携したショートカットは復元されます。Prism の読み込み前に Codex が異常終了した場合は、登録済みのアプリを一度開きます。
 
+**ChatGPT** アイコンから Prism 付きで開くには、`main` ビルドを展開したフォルダで `Install-Codex-Prism.cmd chatgpt` を一度実行します。デスクトップに **ChatGPT** が追加され、対応する個人用スタートメニューのショートカットも切り替わります。普段は、Microsoft Store の同名項目と区別しやすいデスクトップのアイコンを使います。更新時に設定が保持され、アンインストール時には元の Codex を開くショートカットに戻ります。
+
 インストール前に試す場合は `Start-Native-Prism.cmd` を実行すると、起動の進行状況がコンソールに表示されます。Windows がダウンロードしたスクリプトをブロックする場合は、配布元を確認してください。信頼できる ZIP の **プロパティ**でブロックを解除し、再度展開します。
 
 ## macOS プレビュー

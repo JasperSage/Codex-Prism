@@ -22,6 +22,8 @@ Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatib
 
 **Codex Prism** 바로가기로 Prism을 함께 실행할 수 있으며 작업 표시줄에 고정할 수도 있습니다. 시작 메뉴의 **ChatGPT**는 Microsoft Store 버전을 엽니다. `main` 빌드로 업데이트하면 이전 버전에서 연결한 바로가기가 복원됩니다. Prism을 불러오기 전에 Codex가 비정상 종료되면 등록된 앱을 한 번 엽니다.
 
+**ChatGPT** 아이콘으로 Prism을 열려면 `main` 빌드의 압축을 푼 폴더에서 `Install-Codex-Prism.cmd chatgpt`를 한 번 실행합니다. 바탕 화면에 **ChatGPT** 바로가기가 추가되며, 공식 Codex를 직접 여는 개인 시작 메뉴 바로가기도 연결됩니다. 평소에는 Microsoft Store의 같은 이름 항목과 구별되는 바탕 화면 아이콘을 사용하세요. 업데이트 후에도 설정이 유지되며, Prism을 제거하면 바로가기로 원래 Codex가 열립니다.
+
 설치 전에 사용해 보려면 `Start-Native-Prism.cmd`를 실행하세요. 콘솔에서 시작 과정을 확인할 수 있습니다. Windows가 다운로드한 PowerShell 스크립트를 차단하는 경우 먼저 배포처를 확인하세요. 신뢰하는 ZIP의 **속성 → 차단 해제**를 선택한 뒤 압축을 다시 풉니다.
 
 ## macOS 미리 보기

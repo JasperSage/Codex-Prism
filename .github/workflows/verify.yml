@@ -33,7 +33,7 @@ jobs:
       - name: Verify Windows renderer
         shell: pwsh
         run: node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
-      - name: Verify restoration of legacy Codex shortcuts
+      - name: Verify ChatGPT shortcuts and restoration
         shell: powershell
         run: .\test\windows-shortcuts.ps1
       - name: Package and verify Windows installer
@@ -58,6 +58,14 @@ jobs:
             (Join-Path $programs 'Codex Prism.lnk')
             (Join-Path $programs 'Uninstall Codex Prism.lnk')
           )
+          $chatGPTFixture = Join-Path $desktop 'ChatGPT.lnk'
+          $verifyChatGPT = !(Test-Path -LiteralPath $chatGPTFixture)
+          if ($verifyChatGPT) {
+            . (Join-Path (Split-Path -Parent $installer) 'WindowsShortcuts.ps1')
+            $shell = New-Object -ComObject WScript.Shell
+            $chatGPTBackup = Join-Path $installRoot 'shortcuts\desktop-ChatGPT.lnk'
+            $stockFixture = Join-Path $env:SystemRoot 'System32\cmd.exe'
+          }
           foreach ($operation in @('install', 'update')) {
             & powershell.exe -NoProfile -NonInteractive -File $installer
             if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $entry -PathType Leaf)) {
@@ -66,12 +74,25 @@ jobs:
             foreach ($shortcut in $shortcuts) {
               if (!(Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw "Shortcut missing after ${operation}: $shortcut" }
             }
+            if ($verifyChatGPT -and $operation -eq 'install') {
+              Set-PrismChatGPTShortcut -Shell $shell -Path $chatGPTFixture -Backup $chatGPTBackup -Codex $stockFixture -Launcher $entry -Create
+              $originalHash = (Get-FileHash -LiteralPath $chatGPTBackup).Hash
+            }
+            if ($verifyChatGPT -and (!(Test-PrismChatGPTShortcut $shell $chatGPTFixture $entry) -or
+                (Get-FileHash -LiteralPath $chatGPTBackup).Hash -ne $originalHash)) {
+              throw "The ChatGPT shortcut choice or its backup was lost after $operation."
+            }
           }
           $uninstaller = Join-Path $installRoot 'native\Install-Native.ps1'
           & powershell.exe -NoProfile -NonInteractive -File $uninstaller -Uninstall
           if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath $installRoot)) { throw 'Windows uninstall failed.' }
           foreach ($shortcut in $shortcuts) {
             if (Test-Path -LiteralPath $shortcut) { throw "Shortcut left after uninstall: $shortcut" }
+          }
+
+          if ($verifyChatGPT) {
+            if ((Get-FileHash -LiteralPath $chatGPTFixture).Hash -ne $originalHash) { throw 'Uninstall did not restore the ChatGPT shortcut.' }
+            [IO.File]::Delete($chatGPTFixture)
           }
 
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()

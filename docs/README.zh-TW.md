@@ -22,6 +22,8 @@
 
 從 **Codex Prism** 捷徑即可開啟浮光，也可固定到工作列。開始功能表的 **ChatGPT** 會開啟 Microsoft Store 版。`main` 版會在更新時復原舊版接入的捷徑。若 Codex 在浮光載入前異常結束，浮光會透過系統入口開啟原版一次。
 
+若要用 **ChatGPT** 圖示開啟浮光，可在 `main` 版安裝套件的解壓縮資料夾執行一次 `Install-Codex-Prism.cmd chatgpt`。安裝程式會建立桌面的 **ChatGPT** 捷徑，並接入可辨識的個人開始功能表捷徑。日常使用桌面圖示，便可與 Microsoft Store 的同名項目區分開來。升級會保留設定，解除安裝時捷徑會恢復為開啟原版。
+
 想先試用，可執行 `Start-Native-Prism.cmd` 查看啟動進度。如果 Windows 封鎖下載的 PowerShell 指令碼，請先確認來源。確定信任後，到 ZIP 的**內容 → 解除封鎖**，再重新解壓縮。
 
 ## macOS 預覽

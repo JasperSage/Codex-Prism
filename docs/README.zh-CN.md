@@ -25,7 +25,9 @@
 2. 如果浮光正在运行，先从 Codex 菜单退出，再双击解压目录里的 **Install-Codex-Prism.cmd**。
 3. 从桌面或开始菜单打开 **Codex Prism**。若 Codex 正在运行，先保存工作，再按提示从 Codex 菜单退出。浮光会重新打开 Codex。
 
-日常从 **Codex Prism** 快捷方式一键启动，可把它固定到任务栏。开始菜单里的 **ChatGPT** 打开 Microsoft Store 版原生应用。`main` 版会在更新时恢复旧版接入过的快捷方式。若 Codex 在浮光加载前异常退出，浮光会通过系统入口打开原版一次。
+日常从 **Codex Prism** 快捷方式一键启动，可把它固定到任务栏。若 Codex 在浮光加载前异常退出，`main` 版会通过系统入口打开原版一次。
+
+喜欢使用 **ChatGPT** 图标时，可在 `main` 版安装包的解压目录执行一次 `Install-Codex-Prism.cmd chatgpt`。安装器会创建桌面的 **ChatGPT** 快捷方式，并接入开始菜单中指向官方 Codex 的个人快捷方式。微软商店应用项可以独立打开原版。日常点桌面的 **ChatGPT** 就能区分两个同名入口。升级会保留选择，卸载浮光后快捷方式恢复为打开原版。
 
 想试用时，可以从解压目录运行 `Start-Native-Prism.cmd`，在控制台查看启动进度。
 
