@@ -20,7 +20,7 @@
 2. 若浮光正在執行，先從 Codex 選單結束程式，再於解壓縮的資料夾裡按兩下 **Install-Codex-Prism.cmd**。
 3. 從桌面或開始功能表開啟 **Codex Prism**。如果 Codex 已在執行，請先儲存工作，再依提示從 Codex 選單結束程式。浮光會重新開啟原生視窗。
 
-日常使用可將 **Codex Prism** 固定到工作列。`main` 的安裝程式也會接入桌面或開始功能表中直接指向 Microsoft Store 版 Codex 的 **Codex** 或 **ChatGPT** 捷徑，解除安裝時會復原原有捷徑。
+從 **Codex Prism** 捷徑即可開啟浮光，也可固定到工作列。開始功能表的 **ChatGPT** 會開啟 Microsoft Store 版。`main` 版會在更新時復原舊版接入的捷徑。若 Codex 在浮光載入前異常結束，浮光會透過系統入口開啟原版一次。
 
 想先試用，可執行 `Start-Native-Prism.cmd` 查看啟動進度。如果 Windows 封鎖下載的 PowerShell 指令碼，請先確認來源。確定信任後，到 ZIP 的**內容 → 解除封鎖**，再重新解壓縮。
 
@@ -82,7 +82,7 @@
 
 ## 更新、解除安裝與疑難排解
 
-- **Windows x64**　結束 Codex 後執行新版 `Install-Codex-Prism.cmd` 即可更新。要恢復原生外觀，可從小鰩暫停浮光。從開始功能表執行 **Uninstall Codex Prism** 即可解除安裝並復原已接入的捷徑。
+- **Windows x64**　結束 Codex 後執行新版 `Install-Codex-Prism.cmd` 即可更新。要恢復原生外觀，可從小鰩暫停浮光。從開始功能表執行 **Uninstall Codex Prism** 即可解除安裝。
 - **macOS**　結束浮光後，替換「應用程式」中的浮光即可更新。從 Dock 選單選擇 **Quit Codex Prism** 可恢復目前視窗的原生外觀。若要移除，結束浮光並將 **Codex Prism.app** 移到垃圾桶。
 - 兩個平台皆可在 Codex 外掛頁面管理選用的任務 Hook。
 - **啟動失敗**　Windows 可查看 `%LOCALAPPDATA%\Tideglass\native-launch.log`，macOS 可查看 `~/Library/Logs/Codex Prism/native-launch.log`。若 Codex 剛更新，請核對[相容版本](../native/compatibility.json)。

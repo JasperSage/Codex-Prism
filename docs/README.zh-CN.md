@@ -25,7 +25,7 @@
 2. 如果浮光正在运行，先从 Codex 菜单退出，再双击解压目录里的 **Install-Codex-Prism.cmd**。
 3. 从桌面或开始菜单打开 **Codex Prism**。若 Codex 正在运行，先保存工作，再按提示从 Codex 菜单退出。浮光会重新打开 Codex。
 
-日常从这个快捷方式打开即可，也可以固定到任务栏。`main` 版安装器还能接入桌面或开始菜单中直接指向 Microsoft Store 版 Codex 的 **Codex** 和 **ChatGPT** 快捷方式，卸载时会恢复接入前的快捷方式。
+日常从 **Codex Prism** 快捷方式一键启动，可把它固定到任务栏。开始菜单里的 **ChatGPT** 打开 Microsoft Store 版原生应用。`main` 版会在更新时恢复旧版接入过的快捷方式。若 Codex 在浮光加载前异常退出，浮光会通过系统入口打开原版一次。
 
 想试用时，可以从解压目录运行 `Start-Native-Prism.cmd`，在控制台查看启动进度。
 
@@ -117,12 +117,14 @@ macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻�
 
 ## 更新、恢复和卸载
 
-- 在 **Windows** 上，更新前先退出 Codex，再运行新版的 `Install-Codex-Prism.cmd`。从小鳐暂停浮光可恢复原版外观。卸载时先退出 Codex，再从开始菜单运行 **Uninstall Codex Prism**，已接入的快捷方式也会恢复。
+- 在 **Windows** 上，更新前先退出 Codex，再运行新版的 `Install-Codex-Prism.cmd`。从小鳐暂停浮光可恢复原版外观。卸载时先退出 Codex，再从开始菜单运行 **Uninstall Codex Prism**。
 - 在 **macOS** 上，更新前先退出浮光，再用新版应用替换「应用程序」里的浮光。要在当前 Codex 窗口恢复原版外观，从浮光的程序坞菜单选择**退出 Codex Prism**。卸载时退出浮光，再把 **Codex Prism.app** 移到废纸篓。
 
 在 Codex 插件页管理或移除可选的任务 Hook。
 
 ## 故障排查
+
+- **启动时提示 `Connection for host ID local not found`。** Microsoft Store 版 Codex `26.1120.6357.0` 已有同样的报错记录。如果窗口已退出，可从开始菜单的 **ChatGPT** 重开原版。[上游问题记录](https://github.com/openai/codex/issues/64186)
 
 - **Windows 阻止运行安装脚本。** 核对 ZIP 的发布来源和校验值。确认信任来源后，可以在原 ZIP 的**属性 → 解除锁定**中解除下载标记，再重新解压。
 - **窗口里没有小鳐。** 从 **Codex Prism** 启动，进入 Codex 工作区。若 Codex 刚更新，对照兼容清单，再查看启动日志。[兼容清单](../native/compatibility.json)

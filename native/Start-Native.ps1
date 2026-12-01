@@ -7,6 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $isolated = $Smoke -or [bool]$SmokeLocale
+$startupFailureExitCode = 3
 $logPath = $null
 
 function Write-LaunchStatus {
@@ -26,6 +27,17 @@ function Get-CodexMainProcess {
     Get-CimInstance -ClassName Win32_Process -Filter "Name = 'ChatGPT.exe' AND SessionId = $sessionId" | Where-Object {
         $_.ExecutablePath -ieq $executable -and $_.CommandLine -notmatch '(?:^|\s)--type(?:=|\s|$)'
     }
+}
+
+function Open-OriginalCodex($Package, [string]$Reason) {
+    $manifest = Get-AppxPackageManifest -Package $Package.PackageFullName
+    $application = $manifest.Package.Applications.Application | Where-Object {
+        ([string]$_.Executable).Replace('/', '\') -ieq 'app\ChatGPT.exe'
+    } | Select-Object -First 1
+    if (!$application.Id) { throw 'Could not find the registered Codex app in its Microsoft Store package.' }
+    $target = 'shell:AppsFolder\{0}!{1}' -f $Package.PackageFamilyName, $application.Id
+    Write-LaunchStatus "$Reason Opening the registered Codex app."
+    Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList $target
 }
 
 function Wait-CodexExit {
@@ -89,8 +101,7 @@ try {
     if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw 'The native Codex executable was not found.' }
     if ($package.Version.ToString() -notin $compatibility.versions) {
         if ($Shortcut -and !$isolated) {
-            Write-LaunchStatus "Opening Codex $($package.Version) with its original appearance until Prism supports this build."
-            Start-Process -FilePath $executable -WorkingDirectory ([IO.Path]::GetDirectoryName($executable))
+            Open-OriginalCodex $package "Prism does not support Codex $($package.Version) yet."
             exit 0
         }
         throw ('This release supports Microsoft Store Codex on Windows x64, versions {0}.' -f ($compatibility.versions -join ', '))
@@ -99,7 +110,13 @@ try {
     if (-not (Test-Path -LiteralPath $node -PathType Leaf)) {
         $node = (Get-Command node.exe -ErrorAction SilentlyContinue).Source
     }
-    if (-not $node) { throw 'No Node runtime was found. Repair the Codex installation or install Node.js.' }
+    if (-not $node) {
+        if ($Shortcut -and !$isolated) {
+            Open-OriginalCodex $package 'Prism could not find a Node runtime.'
+            exit 0
+        }
+        throw 'No Node runtime was found. Repair the Codex installation or install Node.js.'
+    }
     $runner = Join-Path $PSScriptRoot 'launch.cjs'
     if ($isolated) {
         & $node $runner $executable --smoke $SmokeLocale
@@ -116,6 +133,10 @@ try {
     Write-LaunchStatus 'Opening Codex with Prism.'
     & $node $runner $executable $logPath
     $result = $LASTEXITCODE
+    if ($Shortcut -and $result -eq $startupFailureExitCode) {
+        Open-OriginalCodex $package 'Codex exited before Prism loaded.'
+        exit 0
+    }
     if ($result -eq 0) { Write-LaunchStatus 'Codex closed.' }
     else { Write-LaunchStatus "Codex Prism exited with code $result." -Failure }
     exit $result

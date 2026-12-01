@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([switch]$Uninstall, [switch]$ConfirmRemoval, [switch]$LinkCodexShortcuts)
+param([switch]$Uninstall, [switch]$ConfirmRemoval)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'WindowsShortcuts.ps1')
@@ -156,18 +156,18 @@ try {
             throw "A folder with the same name already exists. Check its contents at $installRoot."
         }
     }
+    if ($Uninstall -and $ConfirmRemoval) {
+        Add-Type -AssemblyName System.Windows.Forms
+        $confirm = [Windows.Forms.MessageBox]::Show('Uninstall Codex Prism and remove its shortcuts?', 'Codex Prism', 'OKCancel', 'Question')
+        if ($confirm -ne [Windows.Forms.DialogResult]::OK) { exit 0 }
+    }
+    if ($hasInstall) {
+        foreach ($shortcut in $codexLinks) {
+            Restore-PrismCodexShortcut $wsh $shortcut.Path (Join-Path $installRoot $shortcut.Backup) $entry
+        }
+    }
     if ($Uninstall) {
-        if ($ConfirmRemoval) {
-            Add-Type -AssemblyName System.Windows.Forms
-            $confirm = [Windows.Forms.MessageBox]::Show('Uninstall Codex Prism and remove its shortcuts?', 'Codex Prism', 'OKCancel', 'Question')
-            if ($confirm -ne [Windows.Forms.DialogResult]::OK) { exit 0 }
-        }
-        if ($hasInstall) {
-            foreach ($shortcut in $codexLinks) {
-                Restore-PrismCodexShortcut $wsh $shortcut.Path (Join-Path $installRoot $shortcut.Backup) $entry
-            }
-            Remove-ManagedFiles $installRoot
-        }
+        if ($hasInstall) { Remove-ManagedFiles $installRoot }
         Remove-OwnedLinks
         Show-InstallMessage 'Codex Prism was removed. You can open Codex from its original shortcut.'
         exit 0
@@ -196,18 +196,6 @@ try {
             $target = Join-Path $stage $file
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
             Copy-Item -LiteralPath (Join-Path $sourceRoot $file) -Destination $target
-        }
-        if ($hasInstall) {
-            foreach ($shortcut in $codexLinks) {
-                $backup = Get-Item -LiteralPath (Join-Path $installRoot $shortcut.Backup) -Force -ErrorAction SilentlyContinue
-                if (!$backup) { continue }
-                if ($backup.PSIsContainer -or ($backup.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                    throw "Invalid shortcut backup path: $($backup.FullName)"
-                }
-                $destination = Join-Path $stage $shortcut.Backup
-                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
-                [IO.File]::Copy($backup.FullName, $destination)
-            }
         }
         & $compiler /nologo /target:winexe /platform:x64 /langversion:5 /codepage:65001 '/reference:System.Windows.Forms.dll' "/out:$stagedExe" $launcherSource
         if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($stagedExe)) { throw 'Could not compile the desktop launcher.' }
@@ -240,17 +228,6 @@ try {
     } finally {
         Remove-ManagedFiles $stage
         if ($installed) { Remove-ManagedFiles $previous }
-    }
-    if ($LinkCodexShortcuts -and $codex -and [IO.File]::Exists($codex)) {
-        foreach ($shortcut in $codexLinks) {
-            try {
-                if (Set-PrismCodexShortcut $wsh $shortcut.Path (Join-Path $installRoot $shortcut.Backup) $codex $entry) {
-                    Write-Host "Opens Codex with Prism: $($shortcut.Path)"
-                }
-            } catch {
-                Write-Warning "Could not link $($shortcut.Path). Use the Codex Prism shortcut to open Codex."
-            }
-        }
     }
     Show-InstallMessage 'Installation complete. Open Codex Prism from the desktop or Start menu.'
 } catch {

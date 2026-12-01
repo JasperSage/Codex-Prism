@@ -6,7 +6,7 @@ if not exist "%~dp0native\Install-Native.ps1" (
   pause
   exit /b 1
 )
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -File "%~dp0native\Install-Native.ps1" -LinkCodexShortcuts
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -File "%~dp0native\Install-Native.ps1"
 set "TIDEGLASS_INSTALL_EXIT=%ERRORLEVEL%"
 echo(
 pause

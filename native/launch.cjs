@@ -17,6 +17,8 @@ const { catalogs, createLocalizer } = require("./i18n.cjs");
 const world = "tideglass-native-2026";
 const binding = "tideglassNativeAction";
 const mac = process.platform === "darwin";
+const windows = process.platform === "win32";
+const startupFailureExitCode = 3;
 
 function isNativePage(url) {
   try {
@@ -496,10 +498,15 @@ async function watchRenderer(app, bridge, report, signal) {
       if (!signal.aborted) throw error;
     })]);
   }
-  if (signal.aborted) return;
+  if (signal.aborted) return 0;
   const code = await app.done;
+  if (code === 0 && (windows || mounted)) return 0;
+  if (windows && !mounted) {
+    report(`Codex exited during startup with code ${code ?? "unknown"}.`, true);
+    return startupFailureExitCode;
+  }
   if (!mounted) throw new Error("Codex closed before Prism could load.");
-  if (code !== 0) throw new Error(`Codex exited with code ${code ?? "unknown"}.`);
+  throw new Error(`Codex exited with code ${code ?? "unknown"}.`);
 }
 
 async function probeHost(app, report) {
@@ -540,7 +547,7 @@ async function main(executable, { probe, smoke, shellOnly, smokeLocale, report }
     if (smoke) {
       await smokeTest(app, bridge, smokeLocale, report, shellOnly);
     } else {
-      await watchRenderer(app, bridge, report, stop.signal);
+      process.exitCode = await watchRenderer(app, bridge, report, stop.signal);
     }
   } finally {
     await bridge.dispose();
@@ -566,4 +573,4 @@ if (require.main === module) {
   const report = (message, failed) => reportLaunch(logPath, message, failed);
   main(executable, { probe, smoke, shellOnly, smokeLocale: smoke ? locale : undefined, report }).catch((error) => { report(error.message, true); process.exitCode = 1; });
 }
-module.exports = { getActivity, rendererSource, verifySceneTransfer };
+module.exports = { getActivity, rendererSource, verifySceneTransfer, watchRenderer };

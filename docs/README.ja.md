@@ -20,7 +20,7 @@ Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility
 2. Codex Prism が開いている場合は Codex のメニューから終了し、展開先の **Install-Codex-Prism.cmd** をダブルクリックします。
 3. デスクトップまたはスタートメニューから **Codex Prism** を開きます。Codex が開いている場合は、作業を保存し、案内に従って Codex のメニューから終了してください。Prism がネイティブウィンドウを開き直します。
 
-普段は **Codex Prism** のショートカットをタスクバーにピン留めして使えます。`main` のインストーラーは、Microsoft Store 版 Codex を直接開くデスクトップやスタートメニューの **Codex** と **ChatGPT** のショートカットも連携します。アンインストール時に元のショートカットが復元されます。
+**Codex Prism** のショートカットから Prism 付きで起動でき、タスクバーにも固定できます。スタートメニューの **ChatGPT** は Microsoft Store 版を開きます。`main` 版への更新時に、旧版で連携したショートカットは復元されます。Prism の読み込み前に Codex が異常終了した場合は、登録済みのアプリを一度開きます。
 
 インストール前に試す場合は `Start-Native-Prism.cmd` を実行すると、起動の進行状況がコンソールに表示されます。Windows がダウンロードしたスクリプトをブロックする場合は、配布元を確認してください。信頼できる ZIP の **プロパティ**でブロックを解除し、再度展開します。
 
@@ -82,7 +82,7 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 
 ## 更新、アンインストール、トラブル対処
 
-- **Windows x64** では、Codex を終了して新しい `Install-Codex-Prism.cmd` を実行すると更新できます。通常の外観に戻すときはレイから Prism を一時停止します。スタートメニューの **Uninstall Codex Prism** から削除すると、連携したショートカットも復元されます。
+- **Windows x64** では、Codex を終了して新しい `Install-Codex-Prism.cmd` を実行すると更新できます。通常の外観に戻すときはレイから Prism を一時停止します。削除はスタートメニューの **Uninstall Codex Prism** から行います。
 - **macOS** では、Prism を終了して「アプリケーション」内のアプリを置き換えると更新できます。Dock メニューの **Quit Codex Prism** で元の外観に戻ります。削除するには終了後に **Codex Prism.app** をゴミ箱へ移します。
 - オプションのタスクフックはどちらの OS でも Codex のプラグイン画面で管理できます。
 - **起動に失敗した場合**　Windows は `%LOCALAPPDATA%\Tideglass\native-launch.log`、macOS は `~/Library/Logs/Codex Prism/native-launch.log` を確認してください。Codex を更新したときは [対応バージョン](../native/compatibility.json) も確認します。

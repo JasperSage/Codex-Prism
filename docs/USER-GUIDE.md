@@ -24,7 +24,7 @@ Use Windows x64 and a compatible Microsoft Store build of Codex. Prism uses Wind
 2. Quit Codex Prism if it is open, then double-click **Install-Codex-Prism.cmd** in the extracted folder.
 3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it. Use this shortcut for daily launches, or pin it to the taskbar once.
 
-The installer from `main` also links **Codex** or **ChatGPT** shortcuts in your desktop or Start menu that point directly to the installed Microsoft Store Codex executable. Those shortcuts then open Codex with Prism. Uninstalling Prism restores the saved shortcuts. Use a linked shortcut or **Codex Prism** in place of the Microsoft Store app tile.
+Use **Codex Prism** to launch with the overlay. The **ChatGPT** entry in Start opens the registered Microsoft Store app. Updating from earlier development builds restores any shortcuts Prism had taken over. If Codex exits with an error before Prism loads, builds from `main` open the registered app once.
 
 Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without installing it and see startup progress in the console.
 
@@ -123,12 +123,14 @@ In **Ray → Thread**, select **Connect task activity**. Follow the Codex prompt
 
 ## Update, restore, and uninstall
 
-- On **Windows**, quit Codex and run the new `Install-Codex-Prism.cmd` to update. Open Ray and pause Prism to return to the original appearance. To uninstall and restore linked shortcuts, quit Codex and run **Uninstall Codex Prism** from the Start menu.
+- On **Windows**, quit Codex and run the new `Install-Codex-Prism.cmd` to update. Open Ray and pause Prism to return to the original appearance. To uninstall, quit Codex and run **Uninstall Codex Prism** from the Start menu.
 - On **macOS**, quit Prism and replace the app in Applications to update. To restore the original appearance in an open Codex window, choose **Quit Codex Prism** from Prism's Dock menu. To uninstall, quit Prism and move **Codex Prism.app** to the Trash.
 
 Manage the optional activity hook on the Codex plugin page.
 
 ## Troubleshooting
+
+- **Codex reports `Connection for host ID local not found`.** This launch error has been reported for Microsoft Store Codex `26.1120.6357.0`. If Codex closed, use the **ChatGPT** entry in Start to relaunch the registered app. [Upstream report](https://github.com/openai/codex/issues/64186)
 
 - **Windows blocks the installer script.** Verify the ZIP's source and checksum. For a trusted archive, use **Properties → Unblock** on the ZIP and extract it again.
 - **Ray is missing.** Launch from **Codex Prism** and open the Codex workspace. After a Codex update, check the build against the compatibility file and look at the launch log. [Compatibility](../native/compatibility.json)

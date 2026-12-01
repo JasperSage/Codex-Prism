@@ -20,7 +20,7 @@ Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatib
 2. Codex Prism이 열려 있으면 Codex 메뉴에서 종료한 뒤 압축을 푼 폴더의 **Install-Codex-Prism.cmd**를 두 번 클릭합니다.
 3. 바탕 화면 또는 시작 메뉴의 **Codex Prism**을 엽니다. Codex가 실행 중이라면 작업을 저장하고 안내에 따라 Codex 메뉴에서 종료하세요. Prism이 네이티브 창을 다시 엽니다.
 
-평소에는 **Codex Prism** 바로가기를 작업 표시줄에 고정해서 사용할 수 있습니다. `main` 설치 프로그램은 Microsoft Store 버전의 Codex를 직접 여는 바탕 화면이나 시작 메뉴의 **Codex** 및 **ChatGPT** 바로가기도 연결합니다. 제거하면 원래 바로가기가 복원됩니다.
+**Codex Prism** 바로가기로 Prism을 함께 실행할 수 있으며 작업 표시줄에 고정할 수도 있습니다. 시작 메뉴의 **ChatGPT**는 Microsoft Store 버전을 엽니다. `main` 빌드로 업데이트하면 이전 버전에서 연결한 바로가기가 복원됩니다. Prism을 불러오기 전에 Codex가 비정상 종료되면 등록된 앱을 한 번 엽니다.
 
 설치 전에 사용해 보려면 `Start-Native-Prism.cmd`를 실행하세요. 콘솔에서 시작 과정을 확인할 수 있습니다. Windows가 다운로드한 PowerShell 스크립트를 차단하는 경우 먼저 배포처를 확인하세요. 신뢰하는 ZIP의 **속성 → 차단 해제**를 선택한 뒤 압축을 다시 풉니다.
 
@@ -82,7 +82,7 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 
 ## 업데이트, 제거 및 문제 해결
 
-- **Windows x64**에서 업데이트하려면 Codex를 종료한 후 새 `Install-Codex-Prism.cmd`를 실행합니다. 원래 화면으로 돌아가려면 레이에서 Prism을 일시 중지하세요. 시작 메뉴에서 **Uninstall Codex Prism**을 실행하면 제거와 함께 연결한 바로가기가 복원됩니다.
+- **Windows x64**에서 업데이트하려면 Codex를 종료한 후 새 `Install-Codex-Prism.cmd`를 실행합니다. 원래 화면으로 돌아가려면 레이에서 Prism을 일시 중지하세요. 시작 메뉴에서 **Uninstall Codex Prism**을 실행하여 제거할 수 있습니다.
 - **macOS**에서는 Prism을 종료한 뒤 응용 프로그램 폴더의 앱을 교체하면 업데이트됩니다. Dock 메뉴의 **Quit Codex Prism**을 선택하면 원래 화면으로 돌아갑니다. 제거하려면 종료한 **Codex Prism.app**을 휴지통으로 옮기세요.
 - 선택형 작업 훅은 두 플랫폼 모두 Codex 플러그인 화면에서 관리합니다.
 - **시작 실패**　Windows는 `%LOCALAPPDATA%\Tideglass\native-launch.log`, macOS는 `~/Library/Logs/Codex Prism/native-launch.log`를 확인하세요. Codex를 최근에 업데이트했다면 [지원 버전](../native/compatibility.json)도 확인하세요.

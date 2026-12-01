@@ -16,7 +16,7 @@ Codex Prism adds adjustable prism lighting, workspace scenes, and a draggable co
 - **Windows x64.** Quit Codex Prism if it is open. Extract the ZIP, double-click `Install-Codex-Prism.cmd`, and open **Codex Prism** from the desktop or Start menu. Requires a supported Microsoft Store build of Codex. [Windows guide](docs/USER-GUIDE.md#windows-installation) · [Compatibility](native/compatibility.json)
 - **macOS 14+.** Open the DMG and drag **Codex Prism** to Applications. The preview launches official Codex `26.1120.50957 (30866)` on Apple Silicon. If macOS blocks the ad-hoc-signed app, follow the local build steps. [macOS guide and local build](docs/USER-GUIDE.md#macos-preview)
 
-Builds from `main` can link an existing Windows Codex shortcut and remember whether Prism is paused. [Daily launch and setup](docs/USER-GUIDE.md#windows-installation)
+Pin **Codex Prism** to the taskbar or keep it in the Dock for daily launches. Builds from `main` remember whether Prism is paused. [Daily launch and setup](docs/USER-GUIDE.md#windows-installation)
 
 ## What you can do
 

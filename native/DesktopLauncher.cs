@@ -34,7 +34,7 @@ internal static class DesktopLauncher
                 if (status != 0 && !smoke)
                 {
                     string reason = status == 2 ? "Timed out waiting for Codex to close. Quit Codex and open Codex Prism again."
-                        : "Codex Prism could not start (exit code " + status + "). Check the startup log or run Start-Native-Prism.cmd.";
+                        : "Codex Prism stopped (exit code " + status + "). Open ChatGPT from Start to continue in the original app.";
                     MessageBox.Show(reason + Environment.NewLine + log, Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return status;
