@@ -124,7 +124,8 @@ jobs:
           info="$host_app/Contents/Info.plist"
           test "$(plutil -extract CFBundleShortVersionString raw "$info")" = "$host_version"
           test "$(plutil -extract CFBundleVersion raw "$info")" = "$host_build"
-          codesign --verify --strict --deep -R 'anchor apple generic and identifier "com.openai.codex" and certificate leaf[subject.OU] = "2DC432GLL2"' "$host_app"
+          codesign --verify --strict --deep "$host_app"
+          codesign --verify --strict -R '=anchor apple generic and identifier "com.openai.codex" and certificate leaf[subject.OU] = "2DC432GLL2"' "$host_app"
           "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/Codex Prism" --smoke-shell --codex-app "$host_app"
       - name: Upload Universal macOS preview
         if: runner.os == 'macOS' && matrix.arch == 'arm64' && github.event_name == 'push' && github.ref_type == 'branch'
