@@ -1,5 +1,8 @@
 ﻿[CmdletBinding()]
-param([switch]$Uninstall, [switch]$ConfirmRemoval, [switch]$ChatGPTShortcut)
+param(
+    [switch]$Uninstall, [switch]$ConfirmRemoval, [switch]$ChatGPTShortcut, [switch]$Interactive, [switch]$CheckCodex,
+    [ValidateRange(0, 900)][int]$WaitSeconds = 0
+)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'WindowsShortcuts.ps1')
@@ -14,9 +17,11 @@ $launcherName = 'Codex Prism.exe'
 $markerName = '.codex-prism-install'
 $entry = Join-Path $installRoot $launcherName
 $uninstaller = Join-Path $installRoot 'native\Install-Native.ps1'
+$updater = Join-Path $installRoot 'native\Install-Release.ps1'
 $files = @(
     'LICENSE'
     'native\Install-Native.ps1'
+    'native\Install-Release.ps1'
     'native\Start-Native.ps1'
     'native\WindowsShortcuts.ps1'
     'native\compatibility.json'
@@ -27,6 +32,7 @@ $files = @(
     'native\launch.cjs'
     'native\optics.cjs'
     'native\renderer.cjs'
+    'native\release.json'
     'native\scene-recipes.cjs'
     'native\skin.css'
     'native\usage.cjs'
@@ -119,7 +125,7 @@ function Remove-OwnedLinks {
 }
 
 function Show-InstallMessage([string]$Message, [string]$Icon = 'Information') {
-    if ($ConfirmRemoval) {
+    if ($ConfirmRemoval -or $Interactive) {
         Add-Type -AssemblyName System.Windows.Forms
         [void][Windows.Forms.MessageBox]::Show($Message, 'Codex Prism', 'OK', $Icon)
     } else {
@@ -127,10 +133,12 @@ function Show-InstallMessage([string]$Message, [string]$Icon = 'Information') {
     }
 }
 
-$created = $false
-$mutex = [Threading.Mutex]::new($true, 'Local\TideglassNativePrism', [ref]$created)
+$locked = $false
+$mutex = [Threading.Mutex]::new($false, 'Local\TideglassNativePrism')
 try {
-    if (-not $created) { throw 'Quit Codex Prism from the Codex menu and retry after it closes.' }
+    try { $locked = $mutex.WaitOne([TimeSpan]::FromSeconds($WaitSeconds)) }
+    catch [Threading.AbandonedMutexException] { $locked = $true }
+    if (-not $locked) { throw 'Quit Codex from its menu and run the installer again.' }
     Assert-ManagedDirectory $installRoot
     if (-not $desktop -or -not $programs) { throw 'Could not find your desktop or Start menu folder.' }
     $wsh = New-Object -ComObject WScript.Shell
@@ -146,9 +154,11 @@ try {
     }
     $managedFiles += $codexLinks.Backup
     $uninstallArgs = '-NoProfile -WindowStyle Hidden -File "{0}" -Uninstall -ConfirmRemoval' -f $uninstaller
+    $updateArgs = '-NoProfile -WindowStyle Hidden -File "{0}" -Interactive' -f $updater
     $links = @(
         New-LinkInfo (Join-Path $desktop 'Codex Prism.lnk') $entry '' 'Open native Codex with Prism'
         New-LinkInfo (Join-Path $programs 'Codex Prism.lnk') $entry '' 'Open native Codex with Prism'
+        New-LinkInfo (Join-Path $programs 'Update Codex Prism.lnk') $shellPath $updateArgs 'Check for and install Codex Prism updates'
         New-LinkInfo (Join-Path $programs 'Uninstall Codex Prism.lnk') $shellPath $uninstallArgs 'Uninstall Codex Prism'
     )
     $hasInstall = Test-Path -LiteralPath $installRoot
@@ -162,6 +172,29 @@ try {
         Add-Type -AssemblyName System.Windows.Forms
         $confirm = [Windows.Forms.MessageBox]::Show('Uninstall Codex Prism and remove its shortcuts?', 'Codex Prism', 'OKCancel', 'Question')
         if ($confirm -ne [Windows.Forms.DialogResult]::OK) { exit 0 }
+    }
+    if (-not $Uninstall) {
+        $app = Get-AppxPackage -Name OpenAI.Codex | Where-Object {
+            $_.Architecture -eq 'X64' -and $_.PackageFamilyName -eq 'OpenAI.Codex_2p2nqsd0c76g0'
+        } | Sort-Object Version -Descending | Select-Object -First 1
+        $codex = if ($app) { Join-Path $app.InstallLocation 'app\ChatGPT.exe' }
+        if (($Interactive -or $CheckCodex) -and -not $hasInstall) {
+            if (-not $codex -or -not [IO.File]::Exists($codex)) {
+                throw 'Install Microsoft Store Codex for Windows x64 before installing Prism.'
+            }
+            $compatibility = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'compatibility.json') -Raw | ConvertFrom-Json
+            if ($app.Version.ToString() -notin $compatibility.versions) {
+                throw "Codex $($app.Version) is outside the compatibility list for this release. See native/compatibility.json."
+            }
+        }
+        if ($Interactive -and -not $hasInstall) {
+            Add-Type -AssemblyName System.Windows.Forms
+            $confirm = [Windows.Forms.MessageBox]::Show(
+                'Install Codex Prism and add a ChatGPT desktop shortcut that opens it? Choose No for a separate Codex Prism shortcut, or Cancel to exit.',
+                'Install Codex Prism', 'YesNoCancel', 'Question', 'Button2')
+            if ($confirm -eq [Windows.Forms.DialogResult]::Cancel) { exit 0 }
+            $ChatGPTShortcut = $confirm -eq [Windows.Forms.DialogResult]::Yes
+        }
     }
     $chatGPTLinks = @($codexLinks | Where-Object Name -eq 'ChatGPT')
     $keepChatGPTLinks = @()
@@ -221,10 +254,6 @@ try {
         if ($hasInstall) { Move-ManagedDirectory $installRoot $previous }
         Move-ManagedDirectory $stage $installRoot
         $swapped = $true
-        $app = Get-AppxPackage -Name OpenAI.Codex | Where-Object {
-            $_.Architecture -eq 'X64' -and $_.PackageFamilyName -eq 'OpenAI.Codex_2p2nqsd0c76g0'
-        } | Sort-Object Version -Descending | Select-Object -First 1
-        $codex = if ($app) { Join-Path $app.InstallLocation 'app\ChatGPT.exe' }
         $icon = if ($codex) { "$codex,0" } else { "$entry,0" }
         foreach ($definition in $links) {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($definition.Path))
@@ -233,7 +262,7 @@ try {
             $link.Arguments = $definition.Arguments
             $link.Description = $definition.Description
             $link.IconLocation = $icon
-            $link.WorkingDirectory = $installRoot
+            $link.WorkingDirectory = if ($definition.Target -eq $entry) { $installRoot } else { $localRoot }
             $link.Save()
         }
         $installed = $true
@@ -261,10 +290,10 @@ try {
     }
     Show-InstallMessage 'Installation complete. Open Codex Prism from the desktop or Start menu.'
 } catch {
-    if ($ConfirmRemoval) { Show-InstallMessage $_.Exception.Message 'Error' }
+    if ($ConfirmRemoval -or $Interactive) { Show-InstallMessage $_.Exception.Message 'Error' }
     else { [Console]::Error.WriteLine($_.Exception.Message) }
     exit 1
 } finally {
-    if ($created) { $mutex.ReleaseMutex() }
+    if ($locked) { $mutex.ReleaseMutex() }
     $mutex.Dispose()
 }

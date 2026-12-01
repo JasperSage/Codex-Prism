@@ -4,19 +4,23 @@ Codex Prism adds adjustable prism lighting, workspace scenes, and a draggable co
 
 | Platform | Download | Release notes and checksum |
 | --- | --- | --- |
-| **Windows x64** | [Download ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) | [**v0.4.0 stable**](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) |
-| **macOS Universal** | [Download DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) | [**v0.4.0-beta.1 preview**](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) |
+| **Windows x64** | [Download ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) | [**Stable release**](https://github.com/JasperSage/Codex-Prism/releases/latest) |
+| **macOS Apple Silicon** | [Download DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) | [**macOS preview**](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) |
 
 [English guide](docs/USER-GUIDE.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
 
-![Showcase prism lighting and Ray’s workspace scene controls on a sample conversation](docs/images/effects.png)
-
 ## Install
 
-- **Windows x64.** Quit Codex Prism if it is open. Extract the ZIP, double-click `Install-Codex-Prism.cmd`, and open **Codex Prism** from the desktop or Start menu. Requires a supported Microsoft Store build of Codex. [Windows guide](docs/USER-GUIDE.md#windows-installation) · [Compatibility](native/compatibility.json)
-- **macOS 14+.** Open the DMG and drag **Codex Prism** to Applications. The preview launches official Codex `26.1120.50957 (30866)` on Apple Silicon. If macOS blocks the ad-hoc-signed app, follow the local build steps. [macOS guide and local build](docs/USER-GUIDE.md#macos-preview)
+- **Windows x64.** Extract the ZIP and double-click `Install-Codex-Prism.cmd` once. Choose whether a **ChatGPT** desktop shortcut should open Prism. Use that shortcut or **Codex Prism** for daily launches. [Windows guide](docs/USER-GUIDE.md#windows-installation)
+- **macOS 14+.** Open the DMG, drag **Codex Prism** to Applications, and keep it in the Dock. The preview supports Apple Silicon and the listed native Codex build. [macOS guide](docs/USER-GUIDE.md#macos-preview) · [Compatibility](native/compatibility.json)
 
-Pin **Codex Prism** to the taskbar or keep it in the Dock for daily launches. Builds from `main` remember whether Prism is paused. [Daily launch and setup](docs/USER-GUIDE.md#windows-installation)
+[Install with an agent](docs/INSTALL-WITH-AN-AGENT.md). The installer picks the public package for your platform and verifies it. You can keep your existing Prism settings when upgrading.
+
+## Update
+
+Use **Start → Update Codex Prism** on Windows or **Dock → Codex Prism → Check for Updates** on macOS. Quit Codex normally when ready or update with Codex closed. Install the current release once to add these entries to older installations. [Update guide](docs/USER-GUIDE.md#update-restore-and-uninstall)
+
+![Showcase prism lighting and Ray’s workspace scene controls on a sample conversation](docs/images/effects.png)
 
 ## What you can do
 

@@ -40,11 +40,40 @@ jobs:
         shell: pwsh
         env:
           PRISM_WINDOWS_ARCHIVE: ${{ github.ref_type == 'tag' && 'Codex-Prism-Windows-x64.zip' || 'Codex-Prism-Windows-x64-preview.zip' }}
+          PRISM_PACKAGED_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           $zip = Join-Path $env:RUNNER_TEMP $env:PRISM_WINDOWS_ARCHIVE
           git archive --format=zip --prefix=Codex-Prism/ "--output=$zip" HEAD -- LICENSE README.md CONTRIBUTING.md docs native `
-            Start-Native-Prism.cmd Install-Codex-Prism.cmd .agents/plugins plugins/tideglass-activity ':(exclude)native/macos'
+            Start-Native-Prism.cmd Install-Codex-Prism.cmd .agents/plugins plugins/tideglass-activity ':(exclude)native/macos' ':(exclude)native/install-macos.sh'
           if ($LASTEXITCODE -ne 0) { throw 'Could not build the Windows ZIP.' }
+
+          function Set-PackageVersion($Archive, $Version, $Channel) {
+            $zipFile = [IO.Compression.ZipFile]::Open($Archive, 'Update')
+            try {
+              $name = 'Codex-Prism/native/release.json'
+              $zipFile.GetEntry($name).Delete()
+              $writer = [IO.StreamWriter]::new($zipFile.CreateEntry($name).Open())
+              try { $writer.WriteLine((@{version=$Version; channel=$Channel} | ConvertTo-Json -Compress)) }
+              finally { $writer.Dispose() }
+            } finally { $zipFile.Dispose() }
+          }
+          $testZip = $zip
+          $stableTag = $env:PRISM_PACKAGED_TAG -cmatch '^v[0-9]+\.[0-9]+\.[0-9]+$'
+          if ($env:PRISM_PACKAGED_TAG) {
+            if (!$stableTag -and $env:PRISM_PACKAGED_TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[1-9][0-9]*$') {
+              throw 'Use a stable vMAJOR.MINOR.PATCH or beta vMAJOR.MINOR.PATCH-beta.NUMBER tag.'
+            }
+            $channel = if ($stableTag) { 'stable' } else { 'preview' }
+            Set-PackageVersion $zip $env:PRISM_PACKAGED_TAG.Substring(1) $channel
+          }
+          if ($stableTag) {
+            $testVersion = $env:PRISM_PACKAGED_TAG.Substring(1)
+          } else {
+            $testVersion = '0.0.1'
+            $testZip = Join-Path $env:RUNNER_TEMP 'prism-updater-fixture.zip'
+            [IO.File]::Copy($zip, $testZip)
+            Set-PackageVersion $testZip $testVersion 'stable'
+          }
 
           $expanded = Join-Path $env:RUNNER_TEMP 'prism-extracted'
           Expand-Archive -LiteralPath $zip -DestinationPath $expanded
@@ -56,6 +85,7 @@ jobs:
           $shortcuts = @(
             (Join-Path $desktop 'Codex Prism.lnk')
             (Join-Path $programs 'Codex Prism.lnk')
+            (Join-Path $programs 'Update Codex Prism.lnk')
             (Join-Path $programs 'Uninstall Codex Prism.lnk')
           )
           $chatGPTFixture = Join-Path $desktop 'ChatGPT.lnk'
@@ -82,6 +112,11 @@ jobs:
                 (Get-FileHash -LiteralPath $chatGPTBackup).Hash -ne $originalHash)) {
               throw "The ChatGPT shortcut choice or its backup was lost after $operation."
             }
+          }
+          .\test\windows-release.ps1 -Package $testZip -Version $testVersion
+          if ($verifyChatGPT -and (!(Test-PrismChatGPTShortcut $shell $chatGPTFixture $entry) -or
+              (Get-FileHash -LiteralPath $chatGPTBackup).Hash -ne $originalHash)) {
+            throw 'The automatic update lost the original ChatGPT shortcut backup.'
           }
           $uninstaller = Join-Path $installRoot 'native\Install-Native.ps1'
           & powershell.exe -NoProfile -NonInteractive -File $uninstaller -Uninstall
@@ -139,13 +174,25 @@ jobs:
           PRISM_EXPECTED_ARCH: ${{ matrix.arch }}
           PRISM_BUILD_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          build_args=(--out "$RUNNER_TEMP/prism")
-          if [[ -n "$PRISM_BUILD_VERSION" ]]; then build_args+=(--version "$PRISM_BUILD_VERSION"); fi
-          node scripts/build-macos.cjs "${build_args[@]}"
+          version="${PRISM_BUILD_VERSION:-v0.0.1-beta.1}"
+          if [[ "$version" != *-beta.* ]]; then version="$version-beta.1"; fi
+          node scripts/build-macos.cjs --out "$RUNNER_TEMP/prism" --version "$version"
           "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/node" --jitless -e 'require("node:assert/strict").equal(process.arch, process.env.PRISM_EXPECTED_ARCH)'
+          source="$GITHUB_WORKSPACE/native/install-macos.sh"
           cd "$RUNNER_TEMP/prism"
           hdiutil verify Codex-Prism-macOS-universal-preview.dmg
           shasum -a 256 Codex-Prism-macOS-universal-preview.dmg > SHA256SUMS.txt
+          dmg="Codex-Prism-macOS-universal-preview.dmg"
+          read -r digest _ < SHA256SUMS.txt
+          if bash "$source" --package "$dmg" "$(printf '%064d' 0)" "${version#v}"; then
+            echo 'Installer accepted a mismatched DMG digest.' >&2
+            exit 1
+          fi
+          bash "$source" --package "$dmg" "$digest" "${version#v}"
+          installed="$HOME/Applications/Codex Prism.app"
+          test "$(plutil -extract version raw -o - "$installed/Contents/Resources/native/release.json")" = "${version#v}"
+          xattr -p com.apple.quarantine "$installed"
+          bash "$source" --package "$dmg" "$digest" "${version#v}" | grep -F 'is up to date'
       - name: Verify file transfer in signed macOS Codex
         if: github.event_name == 'workflow_dispatch' && inputs.native_macos
         timeout-minutes: 10

@@ -2,10 +2,11 @@
 
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-Prism adds refracted light, Ray, and optional local usage charts to desktop Codex. Windows x64 has a stable installer, and macOS has a Universal preview for Apple Silicon Codex. [Windows v0.4.0](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS preview](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [Compatibility](../native/compatibility.json)
+Prism adds refracted light, Ray, and optional local usage charts to desktop Codex. Windows x64 has a stable installer, and macOS has a preview for Apple Silicon Codex. [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS preview](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) · [Compatibility](../native/compatibility.json)
 
 - [Windows installation](#windows-installation)
 - [macOS preview](#macos-preview)
+- [Install with an agent](INSTALL-WITH-AN-AGENT.md)
 - [Downloads and checksums](#downloads-and-checksums)
 - [Ray and effects](#ray-and-effects)
 - [Local thread usage](#local-thread-usage)
@@ -20,13 +21,11 @@ Prism adds refracted light, Ray, and optional local usage charts to desktop Code
 
 Use Windows x64 and a compatible Microsoft Store build of Codex. Prism uses Windows .NET Framework and looks for the Node runtime bundled with Codex first. [Supported Codex builds](../native/compatibility.json)
 
-1. Download and fully extract the Windows ZIP. [Windows x64 stable](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip)
-2. Quit Codex Prism if it is open, then double-click **Install-Codex-Prism.cmd** in the extracted folder.
+1. Download the Windows ZIP and choose **Extract All** in File Explorer. [Windows x64 stable](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip)
+2. Quit Codex Prism if it is open, then double-click **Install-Codex-Prism.cmd** in the extracted folder. Choose **Yes** to also set up a **ChatGPT** desktop shortcut, or **No** to use the separate **Codex Prism** shortcut.
 3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it. Use this shortcut for daily launches, or pin it to the taskbar once.
 
-Use **Codex Prism** to launch with the overlay. If Codex exits with an error before Prism loads, builds from `main` open the registered Microsoft Store app once.
-
-To use a **ChatGPT** icon, run `Install-Codex-Prism.cmd chatgpt` once from the folder of a `main` build. This creates a desktop shortcut and links a matching personal Start menu shortcut. The Microsoft Store app entry remains available for launching Codex directly. Use the desktop icon to distinguish the two. Updates keep your choice, and uninstalling Prism returns the shortcuts to Codex.
+If Codex exits before the overlay loads, Prism tries the registered Microsoft Store app once. With the optional **ChatGPT** shortcut, use the desktop icon to open it with Prism. The Microsoft Store app entry opens Codex directly. Updates keep your shortcut choice, and uninstall restores the original shortcuts.
 
 Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without installing it and see startup progress in the console.
 
@@ -34,16 +33,16 @@ Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without inst
 
 Use macOS 14 or later. Native Codex launch in this preview is for Apple Silicon with official Codex **26.1120.50957 (30866)**. The Universal DMG includes an Intel launcher and runtime for packaging tests. [Compatibility](../native/compatibility.json)
 
-Download and open the DMG, then drag **Codex Prism** to Applications. The preview uses ad-hoc signing. If macOS blocks the app, build the same version on your Mac using the steps below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#downloads-and-checksums)
+Download and open the DMG, then drag **Codex Prism** to Applications and open it from there. The preview uses ad-hoc signing. If macOS offers **Open Anyway** in **System Settings → Privacy & Security**, follow Apple's steps after verifying the download. If approval is unavailable, use the local build below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#downloads-and-checksums) · [Apple's instructions](https://support.apple.com/en-us/102445)
 
-To build v0.4.0-beta.1 from source:
+Build the same preview locally if you need a source installation.
 
 1. Install Xcode and Node.js 18 or later on the Mac, then run these commands in Terminal.
 
    ```sh
-   git clone --branch v0.4.0-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.5.0-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs --version v0.4.0-beta.1
+   node scripts/build-macos.cjs --version v0.5.0-beta.1
    ```
 
 2. Open `dist/Codex-Prism-macOS-universal-preview.dmg`, drag **Codex Prism** to Applications, and open it. The app bundles its runtime. The preview uses ad-hoc signing and is intended for testing on the Mac that built it.
@@ -57,8 +56,8 @@ For smoke tests and signed distribution builds, see the [macOS development guide
 
 Compare the SHA-256 of the installer with the line for your file in the release's `SHA256SUMS.txt`.
 
-- **Windows x64.** Run `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`. [Windows stable release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0)
-- **macOS.** Run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. [macOS preview release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
+- **Windows x64.** Run `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`. [Windows stable release](https://github.com/JasperSage/Codex-Prism/releases/latest)
+- **macOS.** Run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. [macOS preview release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1)
 
 ### Preview builds on GitHub
 
@@ -99,7 +98,7 @@ Choose **Import scene** or drop a JSON file onto the import area. Review the swa
 
 ## Local thread usage
 
-Builds from `main` enable usage when there is no saved preference. Change it in **Ray → Usage → Local thread usage**. Prism remembers the choice across windows and launches. Published Windows v0.4.0 and macOS v0.4.0-beta.1 start with usage off on a fresh profile.
+Prism enables local usage on a fresh profile. Change it in **Ray → Usage → Local thread usage**. Prism remembers the choice across windows, launches, and updates.
 
 Open a local thread to see the usage readout under the composer. Select it to open the usage panel.
 
@@ -125,8 +124,10 @@ In **Ray → Thread**, select **Connect task activity**. Follow the Codex prompt
 
 ## Update, restore, and uninstall
 
-- On **Windows**, quit Codex and run the new `Install-Codex-Prism.cmd` to update. Open Ray and pause Prism to return to the original appearance. To uninstall, quit Codex and run **Uninstall Codex Prism** from the Start menu.
-- On **macOS**, quit Prism and replace the app in Applications to update. To restore the original appearance in an open Codex window, choose **Quit Codex Prism** from Prism's Dock menu. To uninstall, quit Prism and move **Codex Prism.app** to the Trash.
+- **Windows.** Select **Update Codex Prism** from Start. If Codex is open through Prism, the update waits up to ten minutes after confirmation for you to quit Codex normally. To restore the original appearance, pause Prism in Ray. To uninstall, quit Codex and select **Uninstall Codex Prism** from Start.
+- **macOS.** Right-click the Prism Dock icon and select **Check for Updates**, then quit Codex normally. The update keeps your app in its current Applications folder. A preview update may require macOS approval on first open. To restore the original appearance, choose **Quit Codex Prism** from its Dock menu. To uninstall, quit Prism and move **Codex Prism.app** to the Trash.
+
+Updates run when you ask for them, check SHA-256, and preserve your Prism settings. To add the updater to an older installation or recover from a network failure, use the latest ZIP or DMG once. [Downloads](../README.md) · [Agent installation and updates](INSTALL-WITH-AN-AGENT.md)
 
 Manage the optional activity hook on the Codex plugin page.
 

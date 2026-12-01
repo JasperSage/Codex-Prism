@@ -4,9 +4,11 @@
 
 浮光是為 Windows x64 和 macOS 原生 Codex 開發的社群外掛。你可以調整工作區的稜鏡光效，把小鰩拖到手邊，也可以在輸入框旁查看本機對話用量。
 
-[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) · [macOS 預覽版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 預覽版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows v0.4.0 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS v0.4.0-beta.1 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
+[Windows 發布頁](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.1 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
+
+[使用 Agent 安裝或更新（可複製指令）](INSTALL-WITH-AN-AGENT.md)
 
 ![深色工作區、小鰩用量面板與輸入框下方的 Token 數據](images/usage.png)
 
@@ -22,7 +24,7 @@
 
 從 **Codex Prism** 捷徑即可開啟浮光，也可固定到工作列。開始功能表的 **ChatGPT** 會開啟 Microsoft Store 版。`main` 版會在更新時復原舊版接入的捷徑。若 Codex 在浮光載入前異常結束，浮光會透過系統入口開啟原版一次。
 
-若要用 **ChatGPT** 圖示開啟浮光，可在 `main` 版安裝套件的解壓縮資料夾執行一次 `Install-Codex-Prism.cmd chatgpt`。安裝程式會建立桌面的 **ChatGPT** 捷徑，並接入可辨識的個人開始功能表捷徑。日常使用桌面圖示，便可與 Microsoft Store 的同名項目區分開來。升級會保留設定，解除安裝時捷徑會恢復為開啟原版。
+首次安裝時選 **Yes** 可一併建立開啟浮光的 **ChatGPT** 桌面捷徑，選 **No** 則使用獨立的 **Codex Prism** 捷徑。Microsoft Store 的同名項目仍可直接開啟 Codex。更新會保留選擇，解除安裝時會還原原有的個人捷徑。
 
 想先試用，可執行 `Start-Native-Prism.cmd` 查看啟動進度。如果 Windows 封鎖下載的 PowerShell 指令碼，請先確認來源。確定信任後，到 ZIP 的**內容 → 解除封鎖**，再重新解壓縮。
 
@@ -58,7 +60,7 @@
 
 開啟**小鰩 → 光效 → 場景連動**，分別為任務執行中、等待核准及剛完成選擇光效。每列的預覽按鈕可試用對應光效。在對話頁連接任務狀態後，規則會依目前對話的任務階段執行。階段結束或切換對話後會恢復已儲存的光效。規則保留目前版面，並遵循系統的減少動態效果設定。
 
-**資料**和**比較輪次**已包含在 Windows v0.4.0 正式版與 macOS v0.4.0-beta.1 預覽版中。[下載與驗證（英文）](USER-GUIDE.md#downloads-and-checksums)
+**資料**和**比較輪次**已包含在 Windows 正式版與 macOS 預覽版中。 **資料**和**比較輪次**已包含在 Windows v0.4.0 正式版與 macOS v0.4.0-beta.1 預覽版中。[下載與驗證（英文）](USER-GUIDE.md#downloads-and-checksums)
 
 開啟**小鰩 → 資料**。選擇**匯出場景**，將六項光效和版面設定儲存為 JSON。點選**匯入場景**或拖入檔案，檢查預覽後再**套用場景**。也可以複製設定並用**貼上配方**分享。套用後可復原先前設定。
 
@@ -76,7 +78,7 @@
 | 上下文使用率 | 最近一次模型呼叫的 Token 數除以上下文上限。 |
 | 上一輪平均 | 輸出 Token 數除以整輪耗時，包含工具操作與等待。 |
 
-`main` 的版本會在尚未儲存設定時開啟統計。可從**小鰩 → 用量 → 本機對話統計**切換，設定會在各視窗和重啟後保留。已發布的 Windows v0.4.0 和 macOS v0.4.0-beta.1 在首次使用時預設關閉。
+首次使用時，浮光會開啟本機對話統計。可從**小鰩 → 用量 → 本機對話統計**調整，設定會在各視窗及重啟後保留。
 
 浮光讀取目前本機對話的計數與耗時，並在記憶體中計算。缺少資料時會顯示 **—** 或等待提示。
 
@@ -84,8 +86,10 @@
 
 ## 更新、解除安裝與疑難排解
 
-- **Windows x64**　結束 Codex 後執行新版 `Install-Codex-Prism.cmd` 即可更新。要恢復原生外觀，可從小鰩暫停浮光。從開始功能表執行 **Uninstall Codex Prism** 即可解除安裝。
-- **macOS**　結束浮光後，替換「應用程式」中的浮光即可更新。從 Dock 選單選擇 **Quit Codex Prism** 可恢復目前視窗的原生外觀。若要移除，結束浮光並將 **Codex Prism.app** 移到垃圾桶。
+- **Windows**　從開始功能表選擇 **Update Codex Prism**。若透過浮光開著 Codex，確認後請在十分鐘內從 Codex 選單正常結束。可從小鰩暫停浮光，或從開始功能表執行 **Uninstall Codex Prism**。
+- **macOS**　在浮光的 Dock 圖示按右鍵，選擇 **Check for Updates**，再從 Codex 選單正常結束。預覽版更新後可能需要 macOS 核准。要解除安裝，請結束浮光並將應用程式移至垃圾桶。
+
+舊版請先以新的 ZIP 或 DMG 安裝一次。更新會驗證下載內容並保留偏好。
 - 兩個平台皆可在 Codex 外掛頁面管理選用的任務 Hook。
 - **啟動失敗**　Windows 可查看 `%LOCALAPPDATA%\Tideglass\native-launch.log`，macOS 可查看 `~/Library/Logs/Codex Prism/native-launch.log`。若 Codex 剛更新，請核對[相容版本](../native/compatibility.json)。
 - **圖表空白**　確認目前是本機對話且已開啟統計，並等待一輪具有完整耗時的任務結束。

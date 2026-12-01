@@ -123,11 +123,14 @@ private final class Launcher: NSObject, NSApplicationDelegate {
     private var quitReplied = false
     private var runnerOutput = Data()
     private var lock: Int32 = -1
+    private var updatePending = false
+    private var updater: Process?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         let applicationItem = NSMenuItem()
         let applicationMenu = NSMenu(title: "Codex Prism")
+        applicationMenu.addItem(updateItem())
         applicationMenu.addItem(withTitle: "Quit Codex Prism", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         applicationItem.submenu = applicationMenu
         menu.addItem(applicationItem)
@@ -144,6 +147,10 @@ private final class Launcher: NSObject, NSApplicationDelegate {
                 NSApp.terminate(nil)
                 return
             }
+            let updateLock = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent(".codex-prism-update.lock")
+            if FileManager.default.fileExists(atPath: updateLock.path) {
+                throw LaunchError("Codex Prism is being updated. Open it again when the update finishes.")
+            }
             let host = try install.resolveHost()
             guard install.supports(host) else {
                 show("Codex compatibility", "Codex \(host.version) (\(host.build)) is not listed for this build of Prism.", original: host)
@@ -156,6 +163,63 @@ private final class Launcher: NSObject, NSApplicationDelegate {
             }
         } catch {
             show("Codex Prism could not start", error.localizedDescription)
+        }
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        menu.addItem(updateItem())
+        return menu
+    }
+
+    private func updateItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Check for Updates", action: #selector(requestUpdate), keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func requestUpdate() {
+        guard updater == nil && !updatePending else { return }
+        if runner?.isRunning == true {
+            updatePending = true
+            let alert = NSAlert()
+            alert.messageText = "Codex Prism update scheduled"
+            alert.informativeText = "Prism will check for updates when you quit Codex. You can finish working and quit from the Codex menu when ready."
+            alert.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        } else {
+            startUpdate()
+        }
+    }
+
+    private func startUpdate() {
+        timer?.invalidate()
+        updatePending = false
+        guard let resources = Bundle.main.resourceURL else { return }
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: "/bin/bash")
+        child.arguments = [resources.appendingPathComponent("native/install-macos.sh").path, "--update",
+                           Bundle.main.bundleURL.path, String(ProcessInfo.processInfo.processIdentifier)]
+        let output = Pipe()
+        child.standardOutput = output
+        child.standardError = output
+        child.terminationHandler = { [weak self] stopped in
+            let data = output.fileHandleForReading.readDataToEndOfFile()
+            let lines = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.updater = nil
+                let details = lines.suffix(stopped.terminationStatus == 0 ? 1 : 3).joined(separator: "\n")
+                let title = stopped.terminationStatus == 0 ? "Codex Prism Update" : "Codex Prism Could Not Update"
+                self.show(title, details.isEmpty ? "Open Codex Prism again when ready." : details)
+            }
+        }
+        do {
+            try child.run()
+            updater = child
+        } catch {
+            show("Codex Prism Could Not Update", error.localizedDescription)
         }
     }
 
@@ -217,7 +281,9 @@ private final class Launcher: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.runner = nil
-                if self.quitting {
+                if self.updatePending {
+                    self.startUpdate()
+                } else if self.quitting {
                     self.finishQuit()
                 } else if status != 0 {
                     self.show("Codex Prism stopped", "Check the startup log at \(log.path).", original: host)
@@ -240,7 +306,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         while let end = runnerOutput.firstIndex(of: 10) {
             let line = String(decoding: runnerOutput[..<end], as: UTF8.self)
             runnerOutput.removeSubrange(...end)
-            if line == "PRISM_OVERLAY_DETACHED" && quitting { finishQuit() }
+            if line == "PRISM_OVERLAY_DETACHED" && quitting && !updatePending { finishQuit() }
         }
         if runnerOutput.count > 4096 { runnerOutput.removeAll() }
     }
@@ -255,16 +321,24 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = description
-        if original != nil { alert.addButton(withTitle: "Open Original Codex") }
+        if original != nil {
+            alert.addButton(withTitle: "Open Original Codex")
+            alert.addButton(withTitle: "Check for Updates")
+        }
         alert.addButton(withTitle: "Close")
         NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn, let original {
+        let choice = alert.runModal()
+        if choice == .alertFirstButtonReturn, let original {
             NSWorkspace.shared.openApplication(at: original.url, configuration: .init())
+        } else if choice == .alertSecondButtonReturn && original != nil {
+            startUpdate()
+            return
         }
-        NSApp.terminate(nil)
+        if quitting { finishQuit() } else { NSApp.terminate(nil) }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if updater?.isRunning == true { return .terminateCancel }
         guard let runner, runner.isRunning else { return .terminateNow }
         if !quitting {
             quitting = true

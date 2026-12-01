@@ -16,6 +16,7 @@ const runtimeDigests = {
 const sharedFiles = [
   "LICENSE", "native/companion.css", "native/companion.html", "native/compatibility.json",
   "native/devtools.cjs", "native/i18n.cjs", "native/launch.cjs", "native/locales",
+  "native/install-macos.sh",
   "native/optics.cjs", "native/renderer.cjs", "native/scene-recipes.cjs", "native/skin.css", "native/usage.cjs", "native/usage-view.cjs",
   ".agents/plugins/marketplace.json", "plugins/tideglass-activity",
 ];
@@ -94,6 +95,8 @@ function build({ output, version, release }) {
     for (const name of sharedFiles) {
       fs.cpSync(path.join(root, name), path.join(resources, name), { recursive: true });
     }
+    const channel = release ? "stable" : version === "0.0.0" ? "development" : "preview";
+    fs.writeFileSync(path.join(resources, "native/release.json"), JSON.stringify({ version, channel }) + "\n");
     fs.copyFileSync(path.join(root, "native/macos", iconFile), path.join(resources, iconFile));
     const hookConfig = path.join(resources, "plugins/tideglass-activity/hooks/hooks.json");
     const config = JSON.parse(fs.readFileSync(hookConfig, "utf8"));
@@ -156,7 +159,7 @@ function build({ output, version, release }) {
 }
 
 try {
-  const options = { output: path.join(root, "dist"), version: "0.4.0-beta.1", release: false };
+  const options = { output: path.join(root, "dist"), version: "0.0.0", release: false };
   const args = process.argv.slice(2);
   while (args.length) {
     const arg = args.shift();
@@ -165,7 +168,10 @@ try {
     else if (arg === "--out" && args.length) options.output = path.resolve(args.shift());
     else throw new Error("Use --out DIRECTORY, --version VERSION or --release.");
   }
-  if (!/^\d+\.\d+\.\d+(?:-[a-z0-9]+(?:[.-][a-z0-9]+)*)?$/i.test(options.version)) {
+  const base = "(?:0|[1-9][0-9]{0,5})";
+  const format = new RegExp(`^${base}\\.${base}\\.${base}${options.release ? "" : "-beta\\.[1-9][0-9]{0,5}"}$`);
+  if ((!format.test(options.version) && (options.release || options.version !== "0.0.0")) ||
+      (options.release && options.version === "0.0.0")) {
     throw new Error("Enter a version like 0.4.0-beta.1.");
   }
   build(options);

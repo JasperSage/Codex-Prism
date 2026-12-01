@@ -4,9 +4,11 @@
 
 Codex Prism は Windows x64 と macOS のネイティブ Codex 向けに開発しているコミュニティ製アドオンです。光の強さを整えたり、相棒のレイを作業のそばに置いたり、長いスレッドの使用量を手元で確認したりできます。
 
-[Windows x64 安定版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) · [macOS プレビュー DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 安定版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS プレビュー DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows v0.4.0 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS v0.4.0-beta.1 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
+[Windows リリース](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.1 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
+
+[エージェントでインストール・更新する（英語）](INSTALL-WITH-AN-AGENT.md)
 
 ![ダークテーマのワークスペース、レイの使用量パネル、入力欄の下のトークン情報](images/usage.png)
 
@@ -22,7 +24,7 @@ Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility
 
 **Codex Prism** のショートカットから Prism 付きで起動でき、タスクバーにも固定できます。スタートメニューの **ChatGPT** は Microsoft Store 版を開きます。`main` 版への更新時に、旧版で連携したショートカットは復元されます。Prism の読み込み前に Codex が異常終了した場合は、登録済みのアプリを一度開きます。
 
-**ChatGPT** アイコンから Prism 付きで開くには、`main` ビルドを展開したフォルダで `Install-Codex-Prism.cmd chatgpt` を一度実行します。デスクトップに **ChatGPT** が追加され、対応する個人用スタートメニューのショートカットも切り替わります。普段は、Microsoft Store の同名項目と区別しやすいデスクトップのアイコンを使います。更新時に設定が保持され、アンインストール時には元の Codex を開くショートカットに戻ります。
+初回のセットアップで **Yes** を選ぶと、Prism 付きで開く **ChatGPT** のデスクトップショートカットも追加できます。**No** なら個別の **Codex Prism** ショートカットを使います。Microsoft Store の項目からは Codex を直接開けます。更新しても選択は引き継がれます。
 
 インストール前に試す場合は `Start-Native-Prism.cmd` を実行すると、起動の進行状況がコンソールに表示されます。Windows がダウンロードしたスクリプトをブロックする場合は、配布元を確認してください。信頼できる ZIP の **プロパティ**でブロックを解除し、再度展開します。
 
@@ -58,7 +60,7 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 
 **レイ → 光の演出 → シーン連動**を開き、実行中、承認待ち、完了直後の照明をそれぞれ選びます。各行のボタンで効果を試せます。スレッドタブでタスクの状態を接続すると、開いているローカルスレッドの状態に連動します。段階が変わるか別のスレッドを開くと、保存済みの照明に戻ります。レイアウトとシステムの「視差効果を減らす」設定は引き継がれます。
 
-**データ**と**ターンを比較**は、Windows v0.4.0 安定版と macOS v0.4.0-beta.1 プレビュー版で利用できます。[ダウンロードと検証（英語）](USER-GUIDE.md#downloads-and-checksums)
+**データ**と**ターンを比較**は、Windows 安定版と macOS プレビュー版で利用できます。 **データ**と**ターンを比較**は、Windows v0.4.0 安定版と macOS v0.4.0-beta.1 プレビュー版で利用できます。[ダウンロードと検証（英語）](USER-GUIDE.md#downloads-and-checksums)
 
 **レイ → データ**を開きます。**シーンを書き出す**と、光とレイアウトの六つの設定を JSON ファイルに保存できます。**シーンを読み込む**か、ファイルをパネルにドロップします。内容を確認して**シーンを適用**し、必要に応じて元に戻せます。テキストで共有するときは**レシピを貼り付け**を使います。
 
@@ -76,7 +78,7 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 | コンテキスト使用率 | 直近のモデル呼び出しのトークン数をコンテキスト上限で割った値。 |
 | 前のターンの平均 | 出力トークン数を、ツール実行と待ち時間を含むターン全体の所要時間で割った値。 |
 
-`main` のビルドでは、保存済みの設定がない場合に使用量の集計がオンになります。**レイ → 使用量 → ローカルスレッドの使用量**で切り替えられ、設定は別のウィンドウや再起動後にも引き継がれます。公開済みの Windows v0.4.0 と macOS v0.4.0-beta.1 では初期状態がオフです。
+初回はローカル使用量がオンになります。**レイ → 使用量 → ローカルスレッドの使用量**で切り替えられ、設定は別のウィンドウや再起動後にも引き継がれます。
 
 開いているローカルスレッドのカウントと所要時間を読み取り、メモリ内で計算します。該当データがない場合は **—** や待機中のメッセージを表示します。
 
@@ -84,8 +86,10 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 
 ## 更新、アンインストール、トラブル対処
 
-- **Windows x64** では、Codex を終了して新しい `Install-Codex-Prism.cmd` を実行すると更新できます。通常の外観に戻すときはレイから Prism を一時停止します。削除はスタートメニューの **Uninstall Codex Prism** から行います。
-- **macOS** では、Prism を終了して「アプリケーション」内のアプリを置き換えると更新できます。Dock メニューの **Quit Codex Prism** で元の外観に戻ります。削除するには終了後に **Codex Prism.app** をゴミ箱へ移します。
+- **Windows**　スタートメニューの **Update Codex Prism** を選びます。Prism 付きで Codex を開いている場合は、確認後 10 分以内に Codex のメニューから終了してください。削除は **Uninstall Codex Prism** から行えます。
+- **macOS**　Dock の Prism アイコンを右クリックして **Check for Updates** を選び、Codex のメニューから終了します。プレビュー版を更新すると、macOS の承認が必要になる場合があります。削除するときは終了後にアプリをゴミ箱に移します。
+
+以前のバージョンをお使いの場合は、最新の ZIP または DMG で一度インストールしてください。更新ではダウンロードを検証し、設定を引き継ぎます。
 - オプションのタスクフックはどちらの OS でも Codex のプラグイン画面で管理できます。
 - **起動に失敗した場合**　Windows は `%LOCALAPPDATA%\Tideglass\native-launch.log`、macOS は `~/Library/Logs/Codex Prism/native-launch.log` を確認してください。Codex を更新したときは [対応バージョン](../native/compatibility.json) も確認します。
 - **グラフが空の場合**　ローカルスレッドで使用量をオンにします。所要時間が記録されたターンが完了するとグラフに表示されます。

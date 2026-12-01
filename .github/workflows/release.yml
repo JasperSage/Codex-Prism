@@ -67,6 +67,9 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    concurrency:
+      group: prism-release-index
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v8
@@ -84,6 +87,7 @@ jobs:
           title="Codex Prism $GITHUB_REF_NAME"
           if [[ -n "$PRISM_MAC_ARCHIVE" ]]; then
             installers+=("$PRISM_MAC_ARCHIVE")
+            if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then title+=" for macOS (Preview)"; fi
           else
             title+=" for Windows"
           fi
@@ -95,3 +99,45 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$title" --generate-notes "${flags[@]}" \
             "${installers[@]}" SHA256SUMS.txt
+
+      - name: Publish update index
+        env:
+          PRISM_MAC_ARCHIVE: ${{ contains(github.ref_name, '-beta.') && 'Codex-Prism-macOS-universal-preview.dmg' || (needs.macos.result == 'success' && 'Codex-Prism-macOS-universal.dmg' || '') }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          index="$RUNNER_TEMP/prism-release-index"
+          branch="refs/heads/release-index"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          existing="$(git ls-remote origin "$branch")"
+          if [[ -n "$existing" ]]; then
+            git fetch origin "$branch"
+            git worktree add --detach "$index" FETCH_HEAD
+          else
+            git worktree add --detach --no-checkout "$index" HEAD
+            git -C "$index" switch --orphan release-index
+          fi
+
+          write_index() {
+            local entry="$index/$1.json" channel="$2" asset="$3"
+            local old file="$GITHUB_WORKSPACE/artifacts/$asset"
+            if [[ -f "$entry" ]]; then
+              old="$(jq -er .version "$entry")"
+              if [[ "$(printf '%s\n' "$old" "$version" | sort -V | tail -n 1)" != "$version" ]]; then return; fi
+            fi
+            jq -n --arg version "$version" --arg channel "$channel" --arg asset "$asset" \
+              --arg sha256 "$(sha256sum "$file" | cut -d ' ' -f 1)" --argjson bytes "$(stat -c '%s' "$file")" \
+              '{schema: 1, version: $version, channel: $channel, asset: $asset, sha256: $sha256, bytes: $bytes}' > "$entry"
+          }
+
+          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then
+            write_index macos-preview preview "$PRISM_MAC_ARCHIVE"
+          else
+            write_index windows stable Codex-Prism-Windows-x64.zip
+            if [[ -n "$PRISM_MAC_ARCHIVE" ]]; then write_index macos stable "$PRISM_MAC_ARCHIVE"; fi
+          fi
+          git -C "$index" add -- '*.json'
+          if git -C "$index" diff --cached --quiet; then exit 0; fi
+          git -C "$index" commit -m "Publish update index for $GITHUB_REF_NAME"
+          git -C "$index" push origin "HEAD:$branch"

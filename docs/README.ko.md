@@ -4,9 +4,11 @@
 
 Codex Prism은 Windows x64와 macOS용 네이티브 Codex를 위한 커뮤니티 애드온입니다. 조명을 조절하고, 동반자 레이를 작업 옆에 두고, 현재 대화에서 사용한 토큰을 로컬로 확인할 수 있습니다.
 
-[Windows x64 안정판 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) · [macOS 미리 보기 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 안정판 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 미리 보기 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows v0.4.0 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS v0.4.0-beta.1 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
+[Windows 릴리스](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.1 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
+
+[에이전트로 설치 및 업데이트하기(영어)](INSTALL-WITH-AN-AGENT.md)
 
 ![어두운 작업 공간의 레이 사용량 패널과 입력창 아래 토큰 요약](images/usage.png)
 
@@ -22,7 +24,7 @@ Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatib
 
 **Codex Prism** 바로가기로 Prism을 함께 실행할 수 있으며 작업 표시줄에 고정할 수도 있습니다. 시작 메뉴의 **ChatGPT**는 Microsoft Store 버전을 엽니다. `main` 빌드로 업데이트하면 이전 버전에서 연결한 바로가기가 복원됩니다. Prism을 불러오기 전에 Codex가 비정상 종료되면 등록된 앱을 한 번 엽니다.
 
-**ChatGPT** 아이콘으로 Prism을 열려면 `main` 빌드의 압축을 푼 폴더에서 `Install-Codex-Prism.cmd chatgpt`를 한 번 실행합니다. 바탕 화면에 **ChatGPT** 바로가기가 추가되며, 공식 Codex를 직접 여는 개인 시작 메뉴 바로가기도 연결됩니다. 평소에는 Microsoft Store의 같은 이름 항목과 구별되는 바탕 화면 아이콘을 사용하세요. 업데이트 후에도 설정이 유지되며, Prism을 제거하면 바로가기로 원래 Codex가 열립니다.
+처음 설치할 때 **Yes**를 선택하면 Prism을 여는 **ChatGPT** 바탕 화면 바로가기도 추가됩니다. **No**를 선택하면 별도의 **Codex Prism** 바로가기를 사용합니다. Microsoft Store 항목에서 Codex를 직접 열 수 있습니다. 업데이트 후에도 선택이 유지됩니다.
 
 설치 전에 사용해 보려면 `Start-Native-Prism.cmd`를 실행하세요. 콘솔에서 시작 과정을 확인할 수 있습니다. Windows가 다운로드한 PowerShell 스크립트를 차단하는 경우 먼저 배포처를 확인하세요. 신뢰하는 ZIP의 **속성 → 차단 해제**를 선택한 뒤 압축을 다시 풉니다.
 
@@ -58,7 +60,7 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 
 **레이 → 조명 효과 → 장면 연동**을 열고 작업 중, 승인 대기, 완료 직후에 쓸 조명을 고릅니다. 각 행의 버튼으로 조명을 먼저 시험할 수 있습니다. 대화 탭에서 작업 상태를 연결하면 열어 둔 로컬 대화의 상태에 맞춰 조명이 바뀝니다. 단계가 끝나거나 대화를 바꾸면 저장한 조명으로 돌아옵니다. 레이아웃과 시스템의 동작 줄이기 설정은 유지됩니다.
 
-**데이터**와 **턴 비교**는 Windows v0.4.0 안정판과 macOS v0.4.0-beta.1 미리 보기에서 사용할 수 있습니다. [다운로드 및 검증(영어)](USER-GUIDE.md#downloads-and-checksums)
+**데이터**와 **턴 비교**는 Windows 안정판과 macOS 미리 보기에서 사용할 수 있습니다. [다운로드 및 검증(영어)](USER-GUIDE.md#downloads-and-checksums)
 
 **레이 → 데이터**를 엽니다. **장면 내보내기**로 조명과 레이아웃 설정 여섯 개를 JSON에 저장할 수 있습니다. **장면 가져오기**로 파일을 선택하거나 패널에 놓고, 미리 보기에서 확인한 뒤 **장면 적용**을 누르세요. 텍스트로 공유하려면 **레시피 붙여넣기**를 사용합니다. 실행 취소로 이전 설정을 복원할 수 있습니다.
 
@@ -76,7 +78,7 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 | 컨텍스트 사용률 | 최근 모델 호출의 토큰 수를 컨텍스트 한도로 나눈 값입니다. |
 | 직전 턴 평균 | 출력 토큰 수를 도구 실행 및 대기 시간을 포함한 전체 턴 소요 시간으로 나눈 값입니다. |
 
-`main` 빌드에서는 저장된 설정이 없을 때 사용량 집계가 켜집니다. **레이 → 사용량 → 로컬 대화 사용량**에서 바꿀 수 있으며 다른 창이나 재시작 후에도 선택이 유지됩니다. 공개된 Windows v0.4.0과 macOS v0.4.0-beta.1은 처음 실행할 때 집계가 꺼져 있습니다.
+처음 사용하면 로컬 사용량 집계가 켜집니다. **레이 → 사용량 → 로컬 대화 사용량**에서 바꿀 수 있으며 다른 창이나 재시작 후에도 선택이 유지됩니다.
 
 현재 로컬 대화의 토큰 수와 소요 시간을 읽고 메모리에서 표시 값을 계산합니다. 데이터가 없으면 **—** 또는 대기 안내가 표시됩니다.
 
@@ -84,8 +86,10 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 
 ## 업데이트, 제거 및 문제 해결
 
-- **Windows x64**에서 업데이트하려면 Codex를 종료한 후 새 `Install-Codex-Prism.cmd`를 실행합니다. 원래 화면으로 돌아가려면 레이에서 Prism을 일시 중지하세요. 시작 메뉴에서 **Uninstall Codex Prism**을 실행하여 제거할 수 있습니다.
-- **macOS**에서는 Prism을 종료한 뒤 응용 프로그램 폴더의 앱을 교체하면 업데이트됩니다. Dock 메뉴의 **Quit Codex Prism**을 선택하면 원래 화면으로 돌아갑니다. 제거하려면 종료한 **Codex Prism.app**을 휴지통으로 옮기세요.
+- **Windows**　시작 메뉴에서 **Update Codex Prism**을 선택합니다. Prism으로 Codex를 열어 둔 경우 확인 후 10분 이내에 Codex 메뉴에서 정상적으로 종료합니다. 제거하려면 **Uninstall Codex Prism**을 선택합니다.
+- **macOS**　Dock의 Prism 아이콘을 오른쪽 클릭하고 **Check for Updates**를 선택한 다음 Codex 메뉴에서 종료합니다. 미리 보기 업데이트 후 macOS 승인이 필요할 수 있습니다. 제거하려면 앱을 종료하고 휴지통으로 옮깁니다.
+
+이전 버전을 사용 중이라면 최신 ZIP 또는 DMG로 한 번 설치하세요. 업데이트는 다운로드를 검증하고 기존 설정을 유지합니다.
 - 선택형 작업 훅은 두 플랫폼 모두 Codex 플러그인 화면에서 관리합니다.
 - **시작 실패**　Windows는 `%LOCALAPPDATA%\Tideglass\native-launch.log`, macOS는 `~/Library/Logs/Codex Prism/native-launch.log`를 확인하세요. Codex를 최근에 업데이트했다면 [지원 버전](../native/compatibility.json)도 확인하세요.
 - **빈 차트**　로컬 대화에서 사용량이 켜져 있는지 확인합니다. 소요 시간이 기록된 턴이 끝나면 차트에 표시됩니다.

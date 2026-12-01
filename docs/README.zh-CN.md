@@ -4,9 +4,11 @@
 
 浮光是为 Windows x64 和 macOS 原生 Codex 开发的社区插件。写代码时可以调低光效，审阅长对话时可以展开目录，也可以让小鳐在输入框旁显示本机会话用量。两个平台在 `main` 共同开发。
 
-[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows v0.4.0 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS v0.4.0-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
+[Windows 发布页](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1)
+
+[用 Agent 安装或升级（可复制指令）](INSTALL-WITH-AN-AGENT.md)
 
 - [Windows 安装](#windows-安装)
 - [macOS 预览](#macos-预览)
@@ -21,13 +23,13 @@
 
 需要 Windows x64 和兼容的 Microsoft Store 版 Codex。启动器使用 Windows 的 .NET Framework，优先使用 Codex 随附的 Node 运行时。[支持的 Codex 版本](../native/compatibility.json)
 
-1. 下载并完整解压 ZIP。[Windows x64 正式版](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip)
+1. 下载并完整解压 ZIP。[Windows x64 正式版](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip)
 2. 如果浮光正在运行，先从 Codex 菜单退出，再双击解压目录里的 **Install-Codex-Prism.cmd**。
 3. 从桌面或开始菜单打开 **Codex Prism**。若 Codex 正在运行，先保存工作，再按提示从 Codex 菜单退出。浮光会重新打开 Codex。
 
 日常从 **Codex Prism** 快捷方式一键启动，可把它固定到任务栏。若 Codex 在浮光加载前异常退出，`main` 版会通过系统入口打开原版一次。
 
-喜欢使用 **ChatGPT** 图标时，可在 `main` 版安装包的解压目录执行一次 `Install-Codex-Prism.cmd chatgpt`。安装器会创建桌面的 **ChatGPT** 快捷方式，并接入开始菜单中指向官方 Codex 的个人快捷方式。微软商店应用项可以独立打开原版。日常点桌面的 **ChatGPT** 就能区分两个同名入口。升级会保留选择，卸载浮光后快捷方式恢复为打开原版。
+首次安装时，点 **Yes** 可同时添加启动浮光的 **ChatGPT** 桌面快捷方式，点 **No** 则使用独立的 **Codex Prism** 快捷方式。微软商店的同名应用项仍可直接打开 Codex。升级会保留选择，卸载时会恢复原有个人快捷方式。
 
 想试用时，可以从解压目录运行 `Start-Native-Prism.cmd`，在控制台查看启动进度。
 
@@ -35,14 +37,14 @@
 
 需要 macOS 14 或更新版本。预览版支持在 Apple Silicon 上启动官方 Codex **26.1120.50957（30866）**。Universal 包也包含供打包测试的 Intel 启动器和运行时。[兼容清单](../native/compatibility.json)
 
-下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
+下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
 
 1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，然后在终端中运行以下命令。
 
    ```sh
-   git clone --branch v0.4.0-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.5.0-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs --version v0.4.0-beta.1
+   node scripts/build-macos.cjs --version v0.5.0-beta.1
    ```
 
 2. 打开 `dist/Codex-Prism-macOS-universal-preview.dmg`，把 **Codex Prism** 拖进「应用程序」，再打开它。应用已附带运行时。浮光预览包采用开发用即席签名，建议在构建它的 Mac 上试用。
@@ -56,8 +58,8 @@
 
 从安装包的发布页下载 `SHA256SUMS.txt`，与本地算出的 SHA-256 比较。
 
-- **Windows x64。** 运行 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`。[Windows 正式版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0)
-- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
+- **Windows x64。** 运行 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`。[Windows 正式版发布页](https://github.com/JasperSage/Codex-Prism/releases/latest)
+- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1)
 
 ### GitHub 预览包
 
@@ -93,7 +95,7 @@ macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻�
 
 打开**小鳐 → 光效 → 场景联动**，给运行中、等待审批、刚完成三个阶段分别选光效。可以先点每行的预览按钮。要随实际状态切换，请在会话页接入任务状态。阶段结束或切换对话后，浮光恢复保存的光效。规则保留当前布局，并遵循系统的减少动态效果设置。
 
-**数据**和**对比轮次**已包含在 Windows v0.4.0 正式版和 macOS v0.4.0-beta.1 预览版中。[下载与校验](#下载与校验)
+**数据**和**对比轮次**已包含在 Windows 正式版和 macOS 预览版中。 **数据**和**对比轮次**已包含在 Windows v0.4.0 正式版和 macOS v0.4.0-beta.1 预览版中。[下载与校验](#下载与校验)
 
 打开**小鳐 → 数据**。选择**导出场景**，把六项光效与布局设置保存为 JSON。点击**导入场景**或拖入文件，核对预览后选择**应用场景**。也可以复制设置，用**粘贴配方**分享。应用后可用**撤销**恢复此前设置。
 
@@ -103,7 +105,7 @@ macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻�
 
 开启**本机会话统计**后，可在**用量 → 对比轮次**选一轮作基准，再挑一轮比较输出 Token、整轮耗时和平均速率。能匹配到原提问时，**定位提问**会跳回对话。打开**数据 → 导出用量 CSV**可把当前会话的计数与耗时带到表格中。
 
-`main` 上的构建会在没有已保存偏好时开启统计。可从**小鳐 → 用量 → 本机会话统计**切换，设置会跨窗口和重启保留。已发布的 Windows v0.4.0 和 macOS v0.4.0-beta.1 在首次使用时默认关闭。
+首次使用时，浮光会开启本机会话统计。从**小鳐 → 用量 → 本机会话统计**可随时切换，设置会跨窗口和重启保留。
 
 打开本机会话后，用量读数会出现在输入框下方。点击读数可打开用量面板。
 
