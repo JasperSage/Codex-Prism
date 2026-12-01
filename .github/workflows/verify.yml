@@ -102,8 +102,11 @@ jobs:
         timeout-minutes: 10
         env:
           PRISM_EXPECTED_ARCH: ${{ matrix.arch }}
+          PRISM_BUILD_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          node scripts/build-macos.cjs --out "$RUNNER_TEMP/prism"
+          build_args=(--out "$RUNNER_TEMP/prism")
+          if [[ -n "$PRISM_BUILD_VERSION" ]]; then build_args+=(--version "$PRISM_BUILD_VERSION"); fi
+          node scripts/build-macos.cjs "${build_args[@]}"
           "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/node" --jitless -e 'require("node:assert/strict").equal(process.arch, process.env.PRISM_EXPECTED_ARCH)'
           cd "$RUNNER_TEMP/prism"
           hdiutil verify Codex-Prism-macOS-universal-preview.dmg
@@ -132,7 +135,7 @@ jobs:
           codesign --verify --strict -R '=anchor apple generic and identifier "com.openai.codex" and certificate leaf[subject.OU] = "2DC432GLL2"' "$host_app"
           "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/Codex Prism" --smoke-shell --codex-app "$host_app"
       - name: Upload Universal macOS preview
-        if: runner.os == 'macOS' && matrix.arch == 'arm64' && github.event_name == 'push' && github.ref_type == 'branch'
+        if: runner.os == 'macOS' && matrix.arch == 'arm64' && github.event_name == 'push' && (github.ref_type == 'branch' || contains(github.ref_name, '-beta.'))
         uses: actions/upload-artifact@v7
         with:
           name: macos-universal-preview

@@ -2,7 +2,9 @@
 
 [English](USER-GUIDE.md) · 简体中文 · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-浮光是为 Windows x64 和 macOS 原生 Codex 开发的社区插件。写代码时可以调低光效，审阅长对话时可以展开目录，也可以让小鳐在输入框旁显示本机会话用量。Windows 提供稳定版，macOS 提供 Universal 预览版。两个平台在 `main` 共同开发。[下载 Windows 稳定版](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [获取 macOS 预览版](#macos-预览) · [产品调研（英文）](DESIGN-RESEARCH.md)
+浮光是为 Windows x64 和 macOS 原生 Codex 开发的社区插件。写代码时可以调低光效，审阅长对话时可以展开目录，也可以让小鳐在输入框旁显示本机会话用量。两个平台在 `main` 共同开发。
+
+[Windows x64 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip) · [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [v0.4.0-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
 
 - [Windows 安装](#windows-安装)
 - [macOS 预览](#macos-预览)
@@ -17,24 +19,24 @@
 
 需要 Windows x64 和兼容的 Microsoft Store 版 Codex。启动器使用 Windows 的 .NET Framework，优先使用 Codex 随附的 Node 运行时。[支持的 Codex 版本](../native/compatibility.json)
 
-1. [下载 Windows 安装包](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip)并完整解压。发布页提供 SHA-256 时，可以用 PowerShell 的 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip` 核对。
-2. 双击解压目录里的 **Install-Codex-Prism.cmd**。
+1. 下载并完整解压 ZIP。[Windows x64](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip)
+2. 如果浮光正在运行，先从 Codex 菜单退出，再双击解压目录里的 **Install-Codex-Prism.cmd**。
 3. 从桌面或开始菜单打开 **Codex Prism**。若 Codex 正在运行，先保存工作，再按提示从 Codex 菜单退出。浮光会重新打开 Codex。
 
 想试用时，可以从解压目录运行 `Start-Native-Prism.cmd`，在控制台查看启动进度。
 
 ## macOS 预览
 
-需要 macOS 14 或更新版本。Apple Silicon 预览目前允许官方 Codex **26.1120.50957（30866）**，该构建仍待原生验收。Universal 包含 Intel 启动器和运行时，目前兼容清单中还没有可启动的 Intel 版 Codex。[兼容清单](../native/compatibility.json)
+需要 macOS 14 或更新版本。预览版支持在 Apple Silicon 上启动官方 Codex **26.1120.50957（30866）**。Universal 包也包含供打包测试的 Intel 启动器和运行时。[兼容清单](../native/compatibility.json)
 
-想直接试用，可下载 **macos-universal-preview**，解压并核对 SHA-256 后打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名，如果 macOS 拦截下载的应用，可按以下步骤从源码构建。[获取并校验预览包](#github-预览包)
+下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#github-预览包)
 
 1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，然后在终端中运行以下命令。
 
    ```sh
-   git clone --branch main --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.4.0-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs
+   node scripts/build-macos.cjs --version v0.4.0-beta.1
    ```
 
 2. 打开 `dist/Codex-Prism-macOS-universal-preview.dmg`，把 **Codex Prism** 拖进「应用程序」，再打开它。应用已附带运行时。浮光预览包采用开发用即席签名，建议在构建它的 Mac 上试用。
@@ -44,10 +46,9 @@
 
 ## GitHub 预览包
 
-登录 GitHub 后，打开 `main` 上对应提交的 **Verify Prism** 成功推送记录，在页面底部的 **Artifacts** 下载对应平台的预览包并解压。包内是安装文件和 `SHA256SUMS.txt`。如果产物已过期，可选较新的成功记录，或从源码构建。[主分支的验证记录](https://github.com/JasperSage/Codex-Prism/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush)
+v0.4.0-beta.1 发布页提供两个安装包和 `SHA256SUMS.txt`，可直接下载。用 Windows 的 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip` 或 Mac 的 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg` 计算校验值，与文件中的对应一行比较。[发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
 
-- **macos-universal-preview** 包含即席签名的 Universal DMG。可在解压目录运行 `shasum -a 256 -c SHA256SUMS.txt`。如下载后的包被 macOS 拦截，请按上方步骤在本机从源码构建。
-- **windows-x64-preview** 包含 Windows 预览 ZIP。用 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64-preview.zip` 核对校验值，再完整解压其中的安装 ZIP，按 Windows 安装步骤操作。
+如需试用 `main` 上更新的提交，可登录 GitHub，从成功的 **Verify Prism** 推送记录下载 **Artifacts** 下对应平台的预览包。[主分支的验证记录](https://github.com/JasperSage/Codex-Prism/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush)
 
 ## 小鳐和光效
 
@@ -57,7 +58,7 @@
 - 在**用量**页，开启**本机会话统计**，查看当前会话的 Token 和每轮输出。
 - 在**光效**页，选择折射形态或棱镜光谱，分别调整**光场强度**和**描边亮度**。可以开关启动折射动画，随时**预览动画**或**恢复默认**。
 
-在 `main` 预览版打开**小鳐 → 光效 → 工作场景**，即可切换三组设置。
+打开**小鳐 → 光效 → 工作场景**，即可切换三组设置。
 
 - **专注**采用低亮度静态光线和经典布局，适合写代码。
 - **审阅**搭配潮汐晶面与工作台，在宽窗口显示会话目录。
@@ -77,9 +78,9 @@ macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻�
 
 ## 场景联动与分享
 
-Windows 和 macOS 的 `main` 预览版中，打开**小鳐 → 光效 → 场景联动**，给运行中、等待审批、刚完成三个阶段分别选光效。可以先点每行的预览按钮。要随实际状态切换，请在会话页接入任务状态。阶段结束或切换对话后，浮光恢复保存的光效。规则保留当前布局，并遵循系统的减少动态效果设置。
+打开**小鳐 → 光效 → 场景联动**，给运行中、等待审批、刚完成三个阶段分别选光效。可以先点每行的预览按钮。要随实际状态切换，请在会话页接入任务状态。阶段结束或切换对话后，浮光恢复保存的光效。规则保留当前布局，并遵循系统的减少动态效果设置。
 
-要使用**数据**和**对比轮次**，请安装 Windows 或 macOS 的最新 `main` 预览包。[GitHub 预览包](#github-预览包)
+要使用**数据**和**对比轮次**，请安装 v0.4.0-beta.1 或更新的预览版。[GitHub 预览包](#github-预览包)
 
 打开**小鳐 → 数据**。选择**导出场景**，把六项光效与布局设置保存为 JSON。点击**导入场景**或拖入文件，核对预览后选择**应用场景**。也可以复制设置，用**粘贴配方**分享。应用后可用**撤销**恢复此前设置。
 

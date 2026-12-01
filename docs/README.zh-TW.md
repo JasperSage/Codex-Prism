@@ -2,9 +2,9 @@
 
 [English](USER-GUIDE.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-浮光是為 Windows x64 和 macOS 原生 Codex 開發的社群外掛。你可以調整工作區的稜鏡光效，把小鰩拖到手邊，也可以在輸入框旁查看本機對話用量。Windows 提供穩定版，macOS 提供 Universal 預覽版。
+浮光是為 Windows x64 和 macOS 原生 Codex 開發的社群外掛。你可以調整工作區的稜鏡光效，把小鰩拖到手邊，也可以在輸入框旁查看本機對話用量。
 
-[下載 Windows 穩定版](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [取得 macOS 預覽版](#macos-預覽) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
+[Windows x64 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip) · [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [v0.4.0-beta.1 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
 
 ![深色工作區、小鰩用量面板與輸入框下方的 Token 數據](images/usage.png)
 
@@ -14,17 +14,17 @@
 
 需要 Windows x64 和[支援的 Microsoft Store 版 Codex](../native/compatibility.json)。浮光使用 Windows 隨附的 .NET Framework 和 Codex 隨附的 Node 執行環境。
 
-1. 下載上方的 Windows 穩定版 ZIP 並完整解壓縮。如要試用最新變更，請取得 `main` 的預覽套件。[預覽套件說明（英文）](USER-GUIDE.md#preview-builds-on-github)
-2. 在解壓縮的資料夾裡按兩下 **Install-Codex-Prism.cmd**。
+1. 下載上方的 Windows ZIP 並完整解壓縮。
+2. 若浮光正在執行，先從 Codex 選單結束程式，再於解壓縮的資料夾裡按兩下 **Install-Codex-Prism.cmd**。
 3. 從桌面或開始功能表開啟 **Codex Prism**。如果 Codex 已在執行，請先儲存工作，再依提示從 Codex 選單結束程式。浮光會重新開啟原生視窗。
 
 想先試用，可執行 `Start-Native-Prism.cmd` 查看啟動進度。如果 Windows 封鎖下載的 PowerShell 指令碼，請先確認來源。確定信任後，到 ZIP 的**內容 → 解除封鎖**，再重新解壓縮。
 
 ## macOS 預覽
 
-需要 macOS 14 或更新版本。目前 Apple Silicon 的測試對象是官方 Codex **26.1120.50957（30866）**，仍待原生環境驗收。Universal 套件含有 Intel 啟動器與執行環境，目前相容清單尚未列出可啟動的 Intel 版 Codex。[相容清單](../native/compatibility.json)
+需要 macOS 14 或更新版本。預覽版可在 Apple Silicon 上啟動官方 Codex **26.1120.50957（30866）**。Universal 套件也含有供封裝測試的 Intel 啟動器與執行環境。[相容清單](../native/compatibility.json)
 
-登入 GitHub，從 `main` 上成功的驗證記錄下載 **macos-universal-preview**。解壓縮後執行 `shasum -a 256 -c SHA256SUMS.txt`，再打開 DMG，將 **Codex Prism** 拖入「應用程式」。預覽版採用臨時簽署（ad-hoc signing）。若 macOS 封鎖下載的應用程式，可從 `main` 的原始碼在本機建置。[下載與驗證（英文）](USER-GUIDE.md#preview-builds-on-github) · [建置步驟（英文）](USER-GUIDE.md#macos-preview)
+下載並打開上方的 DMG，將 **Codex Prism** 拖入「應用程式」。預覽版採用臨時簽署（ad-hoc signing）。若 macOS 封鎖應用程式，可用同一版本的原始碼在本機建置。[下載與驗證（英文）](USER-GUIDE.md#preview-builds-on-github) · [建置步驟（英文）](USER-GUIDE.md#macos-preview)
 
 ## 介面語言
 
@@ -34,7 +34,7 @@
 
 點選小鰩可開啟面板。拖曳小鰩，或將焦點移到小鰩後按方向鍵，就能移動它。在**光效**頁變更折射形態與光譜，分別調整光場強度和描邊亮度，或試播啟動動畫。浮光會依照系統的減少動態效果設定運作。空間足夠時，**光學工作台**會顯示對話索引。選擇**暫停佈景**可暫時移除視覺效果。
 
-在 `main` 預覽版開啟**小鰩 → 光效 → 工作場景**，即可切換三組設定。
+開啟**小鰩 → 光效 → 工作場景**，即可切換三組設定。
 
 - **專注**採用低亮度靜態光線與經典版面，適合寫程式。
 - **審閱**搭配潮汐晶面與工作台，在寬視窗顯示對話目錄。
@@ -48,9 +48,9 @@
 
 ## 場景連動與分享
 
-在 Windows 和 macOS 的 `main` 預覽版，開啟**小鰩 → 光效 → 場景連動**，分別為任務執行中、等待核准及剛完成選擇光效。每列的預覽按鈕可試用對應光效。在對話頁連接任務狀態後，規則會依目前對話的任務階段執行。階段結束或切換對話後會恢復已儲存的光效。規則保留目前版面，並遵循系統的減少動態效果設定。
+開啟**小鰩 → 光效 → 場景連動**，分別為任務執行中、等待核准及剛完成選擇光效。每列的預覽按鈕可試用對應光效。在對話頁連接任務狀態後，規則會依目前對話的任務階段執行。階段結束或切換對話後會恢復已儲存的光效。規則保留目前版面，並遵循系統的減少動態效果設定。
 
-如要使用**資料**和**比較輪次**，請安裝 Windows 或 macOS 的最新 `main` 預覽版。[取得預覽版（英文）](USER-GUIDE.md#preview-builds-on-github)
+如要使用**資料**和**比較輪次**，請安裝 v0.4.0-beta.1 或更新的預覽版。[取得預覽版（英文）](USER-GUIDE.md#preview-builds-on-github)
 
 開啟**小鰩 → 資料**。選擇**匯出場景**，將六項光效和版面設定儲存為 JSON。點選**匯入場景**或拖入檔案，檢查預覽後再**套用場景**。也可以複製設定並用**貼上配方**分享。套用後可復原先前設定。
 

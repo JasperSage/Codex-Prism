@@ -12,6 +12,7 @@ jobs:
     uses: ./.github/workflows/verify.yml
 
   macos:
+    if: ${{ !contains(github.ref_name, '-beta.') }}
     needs: verify
     runs-on: macos-26
     steps:
@@ -60,10 +61,12 @@ jobs:
 
   publish:
     needs: [verify, macos]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.macos.result == 'success' || (contains(github.ref_name, '-beta.') && needs.macos.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
@@ -71,10 +74,15 @@ jobs:
       - name: Publish both installers
         env:
           GH_TOKEN: ${{ github.token }}
+          PRISM_MAC_ARCHIVE: ${{ contains(github.ref_name, '-beta.') && 'Codex-Prism-macOS-universal-preview.dmg' || 'Codex-Prism-macOS-universal.dmg' }}
         run: |
+          set -euo pipefail
           cd artifacts
-          sha256sum Codex-Prism-Windows-x64.zip Codex-Prism-macOS-universal.dmg > SHA256SUMS.txt
+          sha256sum Codex-Prism-Windows-x64.zip "$PRISM_MAC_ARCHIVE" > SHA256SUMS.txt
           flags=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" \
-            Codex-Prism-Windows-x64.zip Codex-Prism-macOS-universal.dmg SHA256SUMS.txt
+          notes="$GITHUB_WORKSPACE/docs/releases/$GITHUB_REF_NAME.md"
+          if [[ -f "$notes" ]]; then flags+=(--notes-file "$notes"); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Codex Prism $GITHUB_REF_NAME" --generate-notes "${flags[@]}" \
+            Codex-Prism-Windows-x64.zip "$PRISM_MAC_ARCHIVE" SHA256SUMS.txt

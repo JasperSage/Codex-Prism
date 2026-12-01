@@ -2,9 +2,9 @@
 
 [English](USER-GUIDE.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · 한국어
 
-Codex Prism은 Windows x64와 macOS용 네이티브 Codex를 위한 커뮤니티 애드온입니다. 조명을 조절하고, 동반자 레이를 작업 옆에 두고, 현재 대화에서 사용한 토큰을 로컬로 확인할 수 있습니다. Windows는 안정판, macOS는 Universal 미리 보기 버전을 제공합니다.
+Codex Prism은 Windows x64와 macOS용 네이티브 Codex를 위한 커뮤니티 애드온입니다. 조명을 조절하고, 동반자 레이를 작업 옆에 두고, 현재 대화에서 사용한 토큰을 로컬로 확인할 수 있습니다.
 
-[Windows 안정판 다운로드](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 미리 보기](#macos-미리-보기) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
+[Windows x64 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip) · [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [v0.4.0-beta.1 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
 
 ![어두운 작업 공간의 레이 사용량 패널과 입력창 아래 토큰 요약](images/usage.png)
 
@@ -14,17 +14,17 @@ Codex Prism은 Windows x64와 macOS용 네이티브 Codex를 위한 커뮤니티
 
 Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatibility.json)가 필요합니다. Prism은 Windows의 .NET Framework와 Codex에 포함된 Node 런타임을 사용합니다.
 
-1. 위의 Windows 안정판 ZIP을 내려받아 전체 파일의 압축을 풉니다. 최신 변경 사항을 테스트하려면 `main`의 미리 보기 패키지를 받으세요. [미리 보기 다운로드 안내(영어)](USER-GUIDE.md#preview-builds-on-github)
-2. 압축을 푼 폴더에서 **Install-Codex-Prism.cmd**를 두 번 클릭합니다.
+1. 위의 Windows ZIP을 내려받아 전체 파일의 압축을 풉니다.
+2. Codex Prism이 열려 있으면 Codex 메뉴에서 종료한 뒤 압축을 푼 폴더의 **Install-Codex-Prism.cmd**를 두 번 클릭합니다.
 3. 바탕 화면 또는 시작 메뉴의 **Codex Prism**을 엽니다. Codex가 실행 중이라면 작업을 저장하고 안내에 따라 Codex 메뉴에서 종료하세요. Prism이 네이티브 창을 다시 엽니다.
 
 설치 전에 사용해 보려면 `Start-Native-Prism.cmd`를 실행하세요. 콘솔에서 시작 과정을 확인할 수 있습니다. Windows가 다운로드한 PowerShell 스크립트를 차단하는 경우 먼저 배포처를 확인하세요. 신뢰하는 ZIP의 **속성 → 차단 해제**를 선택한 뒤 압축을 다시 풉니다.
 
 ## macOS 미리 보기
 
-macOS 14 이상이 필요합니다. 현재 Apple Silicon용 공식 Codex **26.1120.50957 (30866)**이 미리 보기 대상으로 등록되어 있으며 실기기 검증은 아직 진행 전입니다. Universal 패키지에 Intel용 실행기가 포함되어 있지만 호환 목록에 등록된 Intel용 Codex 빌드는 아직 없습니다. [호환 목록](../native/compatibility.json)
+macOS 14 이상이 필요합니다. 이 미리 보기는 Apple Silicon에서 공식 Codex **26.1120.50957 (30866)**을 실행할 수 있습니다. Universal DMG에는 패키징 검증용 Intel 실행기와 런타임도 들어 있습니다. [호환 목록](../native/compatibility.json)
 
-GitHub에 로그인한 뒤 `main`의 성공한 검증 실행에서 **macos-universal-preview**를 받습니다. 압축을 풀고 `shasum -a 256 -c SHA256SUMS.txt`로 검사한 다음 DMG를 열어 **Codex Prism**을 응용 프로그램 폴더로 드래그하세요. 미리 보기 패키지에는 임시 서명(ad-hoc signing)을 사용합니다. macOS가 다운로드한 앱을 차단하면 `main` 소스로 직접 빌드할 수 있습니다. [패키지 다운로드 안내(영어)](USER-GUIDE.md#preview-builds-on-github) · [빌드 안내(영어)](USER-GUIDE.md#macos-preview)
+위의 DMG를 내려받아 열고 **Codex Prism**을 응용 프로그램 폴더로 드래그하세요. 미리 보기에는 임시 서명(ad-hoc signing)을 사용합니다. macOS가 앱을 차단하면 같은 버전의 소스로 직접 빌드할 수 있습니다. [다운로드 및 검증(영어)](USER-GUIDE.md#preview-builds-on-github) · [빌드 안내(영어)](USER-GUIDE.md#macos-preview)
 
 ## 표시 언어
 
@@ -34,7 +34,7 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 
 레이를 클릭하면 패널이 열립니다. 레이를 드래그하거나 포커스를 둔 상태에서 방향키를 눌러 이동할 수 있습니다. **조명 효과** 탭에서 굴절 형태와 색상을 선택하고, 빛 강도와 테두리 밝기를 각각 조절하거나 시작 애니메이션을 미리 볼 수 있습니다. 시스템에서 동작 줄이기를 설정하면 해당 설정을 따릅니다. 공간이 충분하면 **워크벤치**가 대화 목차를 표시합니다. **스킨 일시 중지**를 선택하면 시각 효과가 잠시 사라집니다.
 
-`main` 미리 보기에서 **레이 → 조명 효과 → 작업 장면**을 열면 조명과 레이아웃을 함께 전환할 수 있습니다.
+**레이 → 조명 효과 → 작업 장면**을 열면 조명과 레이아웃을 함께 전환할 수 있습니다.
 
 - **집중**은 낮은 밝기의 정적인 빛과 기본 레이아웃을 적용합니다.
 - **검토**는 물빛 프리즘을 적용하고 넓은 창에 대화 목차를 표시합니다.
@@ -48,9 +48,9 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 
 ## 장면 연동과 공유
 
-Windows와 macOS의 `main` 미리 보기에서 **레이 → 조명 효과 → 장면 연동**을 열고 작업 중, 승인 대기, 완료 직후에 쓸 조명을 고릅니다. 각 행의 버튼으로 조명을 먼저 시험할 수 있습니다. 대화 탭에서 작업 상태를 연결하면 열어 둔 로컬 대화의 상태에 맞춰 조명이 바뀝니다. 단계가 끝나거나 대화를 바꾸면 저장한 조명으로 돌아옵니다. 레이아웃과 시스템의 동작 줄이기 설정은 유지됩니다.
+**레이 → 조명 효과 → 장면 연동**을 열고 작업 중, 승인 대기, 완료 직후에 쓸 조명을 고릅니다. 각 행의 버튼으로 조명을 먼저 시험할 수 있습니다. 대화 탭에서 작업 상태를 연결하면 열어 둔 로컬 대화의 상태에 맞춰 조명이 바뀝니다. 단계가 끝나거나 대화를 바꾸면 저장한 조명으로 돌아옵니다. 레이아웃과 시스템의 동작 줄이기 설정은 유지됩니다.
 
-**데이터**와 **턴 비교**를 사용하려면 Windows 또는 macOS의 최신 `main` 미리 보기를 설치하세요. [미리 보기 다운로드(영어)](USER-GUIDE.md#preview-builds-on-github)
+**데이터**와 **턴 비교**를 사용하려면 v0.4.0-beta.1 이상의 미리 보기를 설치하세요. [미리 보기 다운로드(영어)](USER-GUIDE.md#preview-builds-on-github)
 
 **레이 → 데이터**를 엽니다. **장면 내보내기**로 조명과 레이아웃 설정 여섯 개를 JSON에 저장할 수 있습니다. **장면 가져오기**로 파일을 선택하거나 패널에 놓고, 미리 보기에서 확인한 뒤 **장면 적용**을 누르세요. 텍스트로 공유하려면 **레시피 붙여넣기**를 사용합니다. 실행 취소로 이전 설정을 복원할 수 있습니다.
 

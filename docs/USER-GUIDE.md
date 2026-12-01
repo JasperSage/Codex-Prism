@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-Prism adds refracted light, Ray, and optional local usage charts to native Codex on Windows x64 and macOS. Use a preview from `main` for the Data tab and turn comparison. Windows also has a stable ZIP with the original lighting controls and usage panel. [Preview packages](#preview-builds-on-github) · [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [Compatibility](../native/compatibility.json)
+Prism adds refracted light, Ray, and optional local usage charts to native Codex on Windows x64 and macOS. The v0.4.0-beta.1 preview includes scene files, usage CSV, and turn comparison. [Preview downloads](#preview-builds-on-github) · [Windows v0.3.0 stable](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.3.0) · [Compatibility](../native/compatibility.json)
 
 - [Windows installation](#windows-installation)
 - [macOS preview](#macos-preview)
@@ -20,26 +20,26 @@ Prism adds refracted light, Ray, and optional local usage charts to native Codex
 
 Use Windows x64 and a compatible Microsoft Store build of Codex. Prism uses Windows .NET Framework and looks for the Node runtime bundled with Codex first. [Supported Codex builds](../native/compatibility.json)
 
-1. [Get the Windows preview](#preview-builds-on-github) for the Data tab and turn comparison, or [download the stable Windows ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip). Extract the installer ZIP before proceeding.
-2. Double-click **Install-Codex-Prism.cmd** in the extracted folder.
+1. Download and fully extract the Windows ZIP. [Windows x64](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip)
+2. Quit Codex Prism if it is open, then double-click **Install-Codex-Prism.cmd** in the extracted folder.
 3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it.
 
 Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without installing it and see startup progress in the console.
 
 ## macOS preview
 
-Use macOS 14 or later. The official Apple Silicon Codex **26.1120.50957 (30866)** is listed for preview testing and still awaits native acceptance. The Universal DMG includes an Intel launcher and runtime, but the launcher has no compatible Intel Codex host listed yet. [Compatibility](../native/compatibility.json)
+Use macOS 14 or later. Native Codex launch in this preview is for Apple Silicon with official Codex **26.1120.50957 (30866)**. The Universal DMG includes an Intel launcher and runtime for packaging tests. [Compatibility](../native/compatibility.json)
 
-To try the prebuilt DMG, download **macos-universal-preview** from a successful verification run, check its SHA-256, then open the DMG and drag **Codex Prism** to Applications. The preview uses ad-hoc signing. If macOS blocks the download, build the same revision on your Mac. [Find and verify a package](#preview-builds-on-github)
+Download and open the DMG, then drag **Codex Prism** to Applications. The preview uses ad-hoc signing. If macOS blocks the app, build the same version on your Mac using the steps below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#preview-builds-on-github)
 
-To build the current preview from source:
+To build v0.4.0-beta.1 from source:
 
 1. Install Xcode and Node.js 18 or later on the Mac, then run these commands in Terminal.
 
    ```sh
-   git clone --branch main --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.4.0-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs
+   node scripts/build-macos.cjs --version v0.4.0-beta.1
    ```
 
 2. Open `dist/Codex-Prism-macOS-universal-preview.dmg`, drag **Codex Prism** to Applications, and open it. The app bundles its runtime. The preview uses ad-hoc signing and is intended for testing on the Mac that built it.
@@ -49,10 +49,9 @@ For smoke tests and signed distribution builds, see the [macOS development guide
 
 ## Preview builds on GitHub
 
-Sign in to GitHub and open a successful **Verify Prism** push run on `main` for the commit you want. Download the artifact named for your platform and unzip it. Each download contains an installer and `SHA256SUMS.txt`. If the artifact has expired, select a newer run or build locally. [Verification runs](https://github.com/JasperSage/Codex-Prism/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush)
+The public v0.4.0-beta.1 release contains both installers and a shared `SHA256SUMS.txt`. On Windows, run `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`. On Mac, run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. Compare the result with the line for your file. [Release assets](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
 
-- **macos-universal-preview** contains the ad-hoc-signed Universal DMG. Run `shasum -a 256 -c SHA256SUMS.txt` in the extracted folder. If macOS blocks the downloaded app, use the local build steps above.
-- **windows-x64-preview** contains the Windows preview ZIP. Compare `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64-preview.zip` with the checksum, then fully extract the installer ZIP and follow the Windows installation steps.
+To test a newer commit on `main`, sign in to GitHub and open a successful **Verify Prism** push run. Its **Artifacts** section offers `windows-x64-preview` and `macos-universal-preview`. Each archive includes an installer and its checksum. [Verification runs](https://github.com/JasperSage/Codex-Prism/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush)
 
 ## Ray and effects
 
@@ -63,7 +62,7 @@ Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow 
 - **Effects** adjusts refraction, spectrum, beam intensity, and rim brightness. Use **Preview animation** to replay the startup refraction or **Reset defaults** to restore the original settings.
 - **Data** imports and exports saved scenes, and exports usage for the open local thread.
 
-In the `main` preview, **Effects → Workspace scenes** applies a light and layout preset in one click. **Focus** uses low, still light with the Classic layout. **Review** pairs Tidal facets with a Workbench outline in wide windows. **Showcase** uses bright amber aurora light with the Classic layout. Adjust a scene to suit your workspace. A combination outside the presets appears as **Custom**. Select **Undo** to reverse the last scene switch before editing a scene setting or reloading the window. The Windows v0.3.0 stable package has the individual controls.
+In **Effects → Workspace scenes**, apply a light and layout preset in one click. **Focus** uses low, still light with the Classic layout. **Review** pairs Tidal facets with a Workbench outline in wide windows. **Showcase** uses bright amber aurora light with the Classic layout. Adjust a scene to suit your workspace. A combination outside the presets appears as **Custom**. Select **Undo** to reverse the last scene switch before editing a scene setting or reloading the window.
 
 Choose **Workbench** under **Thread layout** to see a side outline when there is room. **Pause skin** removes the visual overlay until you select **Resume skin**.
 
@@ -75,7 +74,7 @@ Ray, the outline, task messages, chart labels, and number formats follow the dis
 
 ## Live scenes
 
-In the Windows and macOS previews from `main`, open **Ray → Effects → Live scenes**. Choose a scene for **While working**, **Awaiting approval**, or **Just finished**. For a first setup, try **Focus** while working, **Showcase** for approval, and **Review** at completion. A row’s preview button applies its light temporarily, even before you connect task activity.
+Open **Ray → Effects → Live scenes**. Choose a scene for **While working**, **Awaiting approval**, or **Just finished**. For a first setup, try **Focus** while working, **Showcase** for approval, and **Review** at completion. A row’s preview button applies its light temporarily, even before you connect task activity.
 
 To run the rules on real tasks, connect task activity and open a local thread. Rules follow events from that thread. The lighting returns to your saved scene when the stage ends or you switch threads. A manual lighting adjustment takes precedence for the current stage. Rules preserve the thread layout and respect Pause skin and system Reduce Motion. Choose **Keep current** for any stage you want to leave alone.
 
@@ -122,7 +121,7 @@ Manage the optional activity hook on the Codex plugin page.
 
 - **Windows blocks the installer script.** Verify the ZIP's source and checksum. For a trusted archive, use **Properties → Unblock** on the ZIP and extract it again.
 - **Ray is missing.** Launch from **Codex Prism** and open the Codex workspace. After a Codex update, check the build against the compatibility file and look at the launch log. [Compatibility](../native/compatibility.json)
-- **Data and Compare turns are missing.** Install the latest `main` preview for your platform. [Preview packages](#preview-builds-on-github)
+- **Data and Compare turns are missing.** Install v0.4.0-beta.1 or a newer preview for your platform. [Preview downloads](#preview-builds-on-github)
 - **The chart is empty.** Open a local thread, enable **Local thread usage**, and wait for a completed turn with timing and token data.
 - **Preview animation is disabled.** Resume the skin and select a motion setting with animation. Prism uses still visuals when the system requests reduced motion.
 - **Activity stays disconnected.** Check that the plugin is enabled, review its hooks in Codex settings, and run a local task.

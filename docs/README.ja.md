@@ -2,9 +2,9 @@
 
 [English](USER-GUIDE.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · 日本語 · [한국어](README.ko.md)
 
-Codex Prism は Windows x64 と macOS のネイティブ Codex 向けに開発しているコミュニティ製アドオンです。光の強さを整えたり、相棒のレイを作業のそばに置いたり、長いスレッドの使用量を手元で確認したりできます。Windows は安定版、macOS は Universal プレビュー版を提供しています。
+Codex Prism は Windows x64 と macOS のネイティブ Codex 向けに開発しているコミュニティ製アドオンです。光の強さを整えたり、相棒のレイを作業のそばに置いたり、長いスレッドの使用量を手元で確認したりできます。
 
-[Windows 安定版を入手](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS プレビュー](#macos-プレビュー) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
+[Windows x64 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip) · [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [v0.4.0-beta.1 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
 
 ![ダークテーマのワークスペース、レイの使用量パネル、入力欄の下のトークン情報](images/usage.png)
 
@@ -14,17 +14,17 @@ Codex Prism は Windows x64 と macOS のネイティブ Codex 向けに開発�
 
 Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility.json) が必要です。Prism は Windows の .NET Framework と Codex に付属の Node ランタイムを使用します。
 
-1. 上記の安定版 Windows ZIP をダウンロードし、すべて展開します。最新版を試す場合は `main` のプレビューパッケージを使います。[プレビューの入手方法（英語）](USER-GUIDE.md#preview-builds-on-github)
-2. 展開先の **Install-Codex-Prism.cmd** をダブルクリックします。
+1. 上記の Windows ZIP をダウンロードし、すべて展開します。
+2. Codex Prism が開いている場合は Codex のメニューから終了し、展開先の **Install-Codex-Prism.cmd** をダブルクリックします。
 3. デスクトップまたはスタートメニューから **Codex Prism** を開きます。Codex が開いている場合は、作業を保存し、案内に従って Codex のメニューから終了してください。Prism がネイティブウィンドウを開き直します。
 
 インストール前に試す場合は `Start-Native-Prism.cmd` を実行すると、起動の進行状況がコンソールに表示されます。Windows がダウンロードしたスクリプトをブロックする場合は、配布元を確認してください。信頼できる ZIP の **プロパティ**でブロックを解除し、再度展開します。
 
 ## macOS プレビュー
 
-対象は macOS 14 以降です。現在、Apple Silicon では公式 Codex **26.1120.50957 (30866)** をプレビュー対象としており、実機での受け入れ確認は未完了です。Universal パッケージには Intel 用ランチャーも含まれていますが、互換性一覧にはまだ Intel 版 Codex が登録されていません。[互換性一覧](../native/compatibility.json)
+対象は macOS 14 以降です。プレビュー版は Apple Silicon で公式 Codex **26.1120.50957 (30866)** を起動できます。Universal DMG にはパッケージの検証用に Intel 向けのランチャーとランタイムも含まれます。[互換性一覧](../native/compatibility.json)
 
-GitHub にサインインし、`main` の検証に成功した実行から **macos-universal-preview** を取得します。展開後に `shasum -a 256 -c SHA256SUMS.txt` を実行し、DMG を開いて **Codex Prism** を「アプリケーション」にドラッグします。プレビュー版にはアドホック署名を使用しています。ダウンロードしたアプリがブロックされた場合は `main` のソースからビルドできます。[パッケージの入手方法（英語）](USER-GUIDE.md#preview-builds-on-github) · [ビルド手順（英語）](USER-GUIDE.md#macos-preview)
+上記の DMG をダウンロードして開き、**Codex Prism** を「アプリケーション」にドラッグします。プレビュー版にはアドホック署名を使用しています。アプリがブロックされた場合は、同じバージョンのソースからビルドできます。[ダウンロードと検証（英語）](USER-GUIDE.md#preview-builds-on-github) · [ビルド手順（英語）](USER-GUIDE.md#macos-preview)
 
 ## 表示言語
 
@@ -34,7 +34,7 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 
 レイをクリックするとパネルが開きます。ドラッグするか、レイにフォーカスして矢印キーを押すと移動できます。**光の演出**では屈折の形や配色を選択し、光の強さと縁の明るさを別々に調整できます。起動アニメーションも試せます。システムの動きを減らす設定が優先されます。幅に余裕があると、**ワークベンチ**にスレッドの目次が表示されます。**スキンを一時停止**で光学エフェクトを一時的に解除できます。
 
-`main` のプレビュー版で **レイ → 光の演出 → ワークスペースのシーン**を開くと、照明とレイアウトをまとめて切り替えられます。
+**レイ → 光の演出 → ワークスペースのシーン**を開くと、照明とレイアウトをまとめて切り替えられます。
 
 - **集中**は、控えめな静止光とクラシックなレイアウトで作業できます。
 - **レビュー**は潮色のプリズムを使い、幅に余裕があるときにスレッドの目次を表示します。
@@ -48,9 +48,9 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 
 ## シーン連動と共有
 
-Windows と macOS の `main` プレビュー版で、**レイ → 光の演出 → シーン連動**を開き、実行中、承認待ち、完了直後の照明をそれぞれ選びます。各行のボタンで効果を試せます。スレッドタブでタスクの状態を接続すると、開いているローカルスレッドの状態に連動します。段階が変わるか別のスレッドを開くと、保存済みの照明に戻ります。レイアウトとシステムの「視差効果を減らす」設定は引き継がれます。
+**レイ → 光の演出 → シーン連動**を開き、実行中、承認待ち、完了直後の照明をそれぞれ選びます。各行のボタンで効果を試せます。スレッドタブでタスクの状態を接続すると、開いているローカルスレッドの状態に連動します。段階が変わるか別のスレッドを開くと、保存済みの照明に戻ります。レイアウトとシステムの「視差効果を減らす」設定は引き継がれます。
 
-**データ**と**ターンを比較**を使うには、Windows または macOS の最新の `main` プレビューをインストールしてください。[プレビューの入手方法（英語）](USER-GUIDE.md#preview-builds-on-github)
+**データ**と**ターンを比較**を使うには、v0.4.0-beta.1 以降のプレビュー版をインストールしてください。[プレビューの入手方法（英語）](USER-GUIDE.md#preview-builds-on-github)
 
 **レイ → データ**を開きます。**シーンを書き出す**と、光とレイアウトの六つの設定を JSON ファイルに保存できます。**シーンを読み込む**か、ファイルをパネルにドロップします。内容を確認して**シーンを適用**し、必要に応じて元に戻せます。テキストで共有するときは**レシピを貼り付け**を使います。
 

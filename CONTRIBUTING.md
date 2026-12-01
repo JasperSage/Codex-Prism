@@ -56,7 +56,9 @@ Repository maintainers can run **Verify Prism** with **Verify scene file transfe
 
 For a local release build, set `PRISM_MAC_SIGN_IDENTITY` to the Developer ID Application identity and `PRISM_MAC_NOTARY_PROFILE` to an existing notarytool profile. Then run `node scripts/build-macos.cjs --release --version 0.4.0-beta.1`. Try the signed, stapled DMG from Finder in a clean environment.
 
-Tagging `v*` runs the verification matrix and builds the signed Mac installer. Publishing uses the Windows ZIP from verification and adds the notarized DMG and a shared SHA-256 list. A version suffix publishes as a prerelease. GitHub Actions uses the base64 PKCS#12 certificate and App Store Connect key secrets `PRISM_MAC_CERTIFICATE` and `PRISM_NOTARY_API_KEY`. Configure `PRISM_MAC_CERTIFICATE_PASSWORD` as a secret and the identity, key ID, and issuer as `PRISM_MAC_SIGN_IDENTITY`, `PRISM_NOTARY_KEY_ID`, and `PRISM_NOTARY_ISSUER` variables.
+Tags such as `v0.4.0-beta.1` publish the verified Windows ZIP and ad-hoc-signed Universal DMG as a GitHub prerelease. Other `v*` tags use the Developer ID and notarization workflow. Both paths run the platform verification matrix and publish one `SHA256SUMS.txt` for the installers. Put release-specific notes in `docs/releases/<tag>.md` to include them in the GitHub release.
+
+For Developer ID builds, GitHub Actions uses the base64 PKCS#12 certificate and App Store Connect key secrets `PRISM_MAC_CERTIFICATE` and `PRISM_NOTARY_API_KEY`. Configure `PRISM_MAC_CERTIFICATE_PASSWORD` as a secret and the identity, key ID, and issuer as `PRISM_MAC_SIGN_IDENTITY`, `PRISM_NOTARY_KEY_ID`, and `PRISM_NOTARY_ISSUER` variables.
 
 ## Translate and capture
 
