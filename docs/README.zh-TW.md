@@ -4,7 +4,9 @@
 
 浮光是為 Windows x64 和 macOS 原生 Codex 開發的社群外掛。你可以調整工作區的稜鏡光效，把小鰩拖到手邊，也可以在輸入框旁查看本機對話用量。
 
-[Windows x64 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip) · [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [v0.4.0-beta.1 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) · [macOS 預覽版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+
+[Windows v0.4.0 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS v0.4.0-beta.1 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
 
 ![深色工作區、小鰩用量面板與輸入框下方的 Token 數據](images/usage.png)
 
@@ -24,7 +26,7 @@
 
 需要 macOS 14 或更新版本。預覽版可在 Apple Silicon 上啟動官方 Codex **26.1120.50957（30866）**。Universal 套件也含有供封裝測試的 Intel 啟動器與執行環境。[相容清單](../native/compatibility.json)
 
-下載並打開上方的 DMG，將 **Codex Prism** 拖入「應用程式」。預覽版採用臨時簽署（ad-hoc signing）。若 macOS 封鎖應用程式，可用同一版本的原始碼在本機建置。[下載與驗證（英文）](USER-GUIDE.md#preview-builds-on-github) · [建置步驟（英文）](USER-GUIDE.md#macos-preview)
+下載並打開上方的 DMG，將 **Codex Prism** 拖入「應用程式」。預覽版採用臨時簽署（ad-hoc signing）。若 macOS 封鎖應用程式，可用同一版本的原始碼在本機建置。[下載與驗證（英文）](USER-GUIDE.md#downloads-and-checksums) · [建置步驟（英文）](USER-GUIDE.md#macos-preview)
 
 ## 介面語言
 
@@ -40,7 +42,7 @@
 - **審閱**搭配潮汐晶面與工作台，在寬視窗顯示對話目錄。
 - **展映**搭配明亮的琥珀極光與經典版面，適合展示。
 
-切換後可選**復原**找回先前的光效與版面。也可以繼續微調，參數與所有預設都不同時會顯示**自訂**。復原只適用於最近一次切換，有效期到手動調整場景參數或重新載入為止。Windows v0.3.0 穩定版提供各項獨立控制項。
+切換後可選**復原**找回先前的光效與版面。也可以繼續微調，參數與所有預設都不同時會顯示**自訂**。復原只適用於最近一次切換，有效期到手動調整場景參數或重新載入為止。
 
 ![啟動時的稜鏡折射動畫](images/startup.png)
 
@@ -50,7 +52,7 @@
 
 開啟**小鰩 → 光效 → 場景連動**，分別為任務執行中、等待核准及剛完成選擇光效。每列的預覽按鈕可試用對應光效。在對話頁連接任務狀態後，規則會依目前對話的任務階段執行。階段結束或切換對話後會恢復已儲存的光效。規則保留目前版面，並遵循系統的減少動態效果設定。
 
-如要使用**資料**和**比較輪次**，請安裝 v0.4.0-beta.1 或更新的預覽版。[取得預覽版（英文）](USER-GUIDE.md#preview-builds-on-github)
+**資料**和**比較輪次**已包含在 Windows v0.4.0 正式版與 macOS v0.4.0-beta.1 預覽版中。[下載與驗證（英文）](USER-GUIDE.md#downloads-and-checksums)
 
 開啟**小鰩 → 資料**。選擇**匯出場景**，將六項光效和版面設定儲存為 JSON。點選**匯入場景**或拖入檔案，檢查預覽後再**套用場景**。也可以複製設定並用**貼上配方**分享。套用後可復原先前設定。
 

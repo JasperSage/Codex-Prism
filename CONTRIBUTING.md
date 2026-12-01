@@ -54,11 +54,11 @@ Repository maintainers can run **Verify Prism** with **Verify scene file transfe
 
 ### Signing and distribution
 
-For a local release build, set `PRISM_MAC_SIGN_IDENTITY` to the Developer ID Application identity and `PRISM_MAC_NOTARY_PROFILE` to an existing notarytool profile. Then run `node scripts/build-macos.cjs --release --version 0.4.0-beta.1`. Try the signed, stapled DMG from Finder in a clean environment.
+For a local release build, set `PRISM_MAC_SIGN_IDENTITY` to the Developer ID Application identity and `PRISM_MAC_NOTARY_PROFILE` to an existing notarytool profile. Then run `node scripts/build-macos.cjs --release --version <version>`. Try the signed, stapled DMG from Finder in a clean environment.
 
-Tags such as `v0.4.0-beta.1` publish the verified Windows ZIP and ad-hoc-signed Universal DMG as a GitHub prerelease. Other `v*` tags use the Developer ID and notarization workflow. Both paths run the platform verification matrix and publish one `SHA256SUMS.txt` for the installers. Put release-specific notes in `docs/releases/<tag>.md` to include them in the GitHub release.
+A stable tag such as `v0.4.0` verifies and publishes the Windows ZIP. A beta tag such as `v0.4.0-beta.1` verifies both platforms and publishes the Windows ZIP and ad-hoc-signed Universal DMG as a GitHub prerelease. Each release includes `SHA256SUMS.txt` and the notes in `docs/releases/<tag>.md`, if present.
 
-For Developer ID builds, GitHub Actions uses the base64 PKCS#12 certificate and App Store Connect key secrets `PRISM_MAC_CERTIFICATE` and `PRISM_NOTARY_API_KEY`. Configure `PRISM_MAC_CERTIFICATE_PASSWORD` as a secret and the identity, key ID, and issuer as `PRISM_MAC_SIGN_IDENTITY`, `PRISM_NOTARY_KEY_ID`, and `PRISM_NOTARY_ISSUER` variables.
+To add a notarized Universal DMG to stable releases, complete the native acceptance checks and set the repository variable `PRISM_MAC_RELEASE_ENABLED` to `true`. Configure the base64 PKCS#12 certificate, certificate password, and App Store Connect key as `PRISM_MAC_CERTIFICATE`, `PRISM_MAC_CERTIFICATE_PASSWORD`, and `PRISM_NOTARY_API_KEY` secrets. Set the identity, key ID, and issuer as `PRISM_MAC_SIGN_IDENTITY`, `PRISM_NOTARY_KEY_ID`, and `PRISM_NOTARY_ISSUER` variables. Stable releases then require successful verification and signing on both platforms.
 
 ## Translate and capture
 

@@ -5,6 +5,11 @@ on:
     branches: [main, macos-universal-preview]
   pull_request:
   workflow_call:
+    inputs:
+      windows_only:
+        description: Run only the Windows verification job
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       native_macos:
@@ -16,16 +21,9 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: ${{ matrix.os }} / ${{ matrix.arch }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: windows-latest, arch: x64 }
-          - { os: macos-26, arch: arm64 }
-          - { os: macos-26-intel, arch: x64 }
+  windows:
+    name: windows-latest / x64
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -33,11 +31,9 @@ jobs:
           node-version: 24
       - run: node --test
       - name: Verify Windows renderer
-        if: runner.os == 'Windows'
         shell: pwsh
         run: node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
       - name: Package and verify Windows installer
-        if: runner.os == 'Windows'
         shell: pwsh
         env:
           PRISM_WINDOWS_ARCHIVE: ${{ github.ref_type == 'tag' && 'Codex-Prism-Windows-x64.zip' || 'Codex-Prism-Windows-x64-preview.zip' }}
@@ -78,7 +74,7 @@ jobs:
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
           Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') -Encoding ascii -NoNewline -Value "$hash  $env:PRISM_WINDOWS_ARCHIVE`n"
       - name: Upload Windows preview
-        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_type == 'branch'
+        if: github.event_name == 'push' && github.ref_type == 'branch'
         uses: actions/upload-artifact@v7
         with:
           name: windows-x64-preview
@@ -87,18 +83,33 @@ jobs:
             ${{ runner.temp }}/SHA256SUMS.txt
           if-no-files-found: error
       - name: Upload verified Windows release ZIP
-        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: actions/upload-artifact@v7
         with:
           name: windows
           path: ${{ runner.temp }}/Codex-Prism-Windows-x64.zip
           if-no-files-found: error
+
+  macos:
+    if: ${{ !inputs.windows_only }}
+    name: ${{ matrix.os }} / ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, arch: arm64 }
+          - { os: macos-26-intel, arch: x64 }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --test
       - name: Verify macOS renderer
-        if: runner.os == 'macOS'
         timeout-minutes: 4
         run: node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos ${{ matrix.arch == 'x64' && '--capture-downloads' || '' }}
       - name: Verify macOS installer and bundled runtime
-        if: runner.os == 'macOS'
         timeout-minutes: 10
         env:
           PRISM_EXPECTED_ARCH: ${{ matrix.arch }}
@@ -112,7 +123,7 @@ jobs:
           hdiutil verify Codex-Prism-macOS-universal-preview.dmg
           shasum -a 256 Codex-Prism-macOS-universal-preview.dmg > SHA256SUMS.txt
       - name: Verify file transfer in signed macOS Codex
-        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.native_macos
+        if: github.event_name == 'workflow_dispatch' && inputs.native_macos
         timeout-minutes: 10
         env:
           PRISM_HOST_ARCH: ${{ matrix.arch }}
@@ -135,7 +146,7 @@ jobs:
           codesign --verify --strict -R '=anchor apple generic and identifier "com.openai.codex" and certificate leaf[subject.OU] = "2DC432GLL2"' "$host_app"
           "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/Codex Prism" --smoke-shell --codex-app "$host_app"
       - name: Upload Universal macOS preview
-        if: runner.os == 'macOS' && matrix.arch == 'arm64' && github.event_name == 'push' && (github.ref_type == 'branch' || contains(github.ref_name, '-beta.'))
+        if: matrix.arch == 'arm64' && github.event_name == 'push' && (github.ref_type == 'branch' || contains(github.ref_name, '-beta.'))
         uses: actions/upload-artifact@v7
         with:
           name: macos-universal-preview

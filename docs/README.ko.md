@@ -4,7 +4,9 @@
 
 Codex Prism은 Windows x64와 macOS용 네이티브 Codex를 위한 커뮤니티 애드온입니다. 조명을 조절하고, 동반자 레이를 작업 옆에 두고, 현재 대화에서 사용한 토큰을 로컬로 확인할 수 있습니다.
 
-[Windows x64 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip) · [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [v0.4.0-beta.1 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
+[Windows x64 안정판 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) · [macOS 미리 보기 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+
+[Windows v0.4.0 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS v0.4.0-beta.1 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
 
 ![어두운 작업 공간의 레이 사용량 패널과 입력창 아래 토큰 요약](images/usage.png)
 
@@ -24,7 +26,7 @@ Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatib
 
 macOS 14 이상이 필요합니다. 이 미리 보기는 Apple Silicon에서 공식 Codex **26.1120.50957 (30866)**을 실행할 수 있습니다. Universal DMG에는 패키징 검증용 Intel 실행기와 런타임도 들어 있습니다. [호환 목록](../native/compatibility.json)
 
-위의 DMG를 내려받아 열고 **Codex Prism**을 응용 프로그램 폴더로 드래그하세요. 미리 보기에는 임시 서명(ad-hoc signing)을 사용합니다. macOS가 앱을 차단하면 같은 버전의 소스로 직접 빌드할 수 있습니다. [다운로드 및 검증(영어)](USER-GUIDE.md#preview-builds-on-github) · [빌드 안내(영어)](USER-GUIDE.md#macos-preview)
+위의 DMG를 내려받아 열고 **Codex Prism**을 응용 프로그램 폴더로 드래그하세요. 미리 보기에는 임시 서명(ad-hoc signing)을 사용합니다. macOS가 앱을 차단하면 같은 버전의 소스로 직접 빌드할 수 있습니다. [다운로드 및 검증(영어)](USER-GUIDE.md#downloads-and-checksums) · [빌드 안내(영어)](USER-GUIDE.md#macos-preview)
 
 ## 표시 언어
 
@@ -40,7 +42,7 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 - **검토**는 물빛 프리즘을 적용하고 넓은 창에 대화 목차를 표시합니다.
 - **쇼케이스**는 기본 레이아웃에 밝은 호박색 오로라를 더합니다.
 
-**실행 취소**를 누르면 마지막 전환 전의 조명과 레이아웃이 복원됩니다. 장면의 설정을 조정해 어느 장면과도 일치하지 않으면 **사용자 지정**으로 표시됩니다. 장면 설정을 수동으로 바꾸거나 창을 새로고침하면 전환을 취소할 수 없습니다. Windows 안정판 v0.3.0에서는 각 항목을 개별 설정합니다.
+**실행 취소**를 누르면 마지막 전환 전의 조명과 레이아웃이 복원됩니다. 장면의 설정을 조정해 어느 장면과도 일치하지 않으면 **사용자 지정**으로 표시됩니다. 장면 설정을 수동으로 바꾸거나 창을 새로고침하면 전환을 취소할 수 없습니다.
 
 ![시작할 때 표시되는 프리즘 굴절 애니메이션](images/startup.png)
 
@@ -50,7 +52,7 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 
 **레이 → 조명 효과 → 장면 연동**을 열고 작업 중, 승인 대기, 완료 직후에 쓸 조명을 고릅니다. 각 행의 버튼으로 조명을 먼저 시험할 수 있습니다. 대화 탭에서 작업 상태를 연결하면 열어 둔 로컬 대화의 상태에 맞춰 조명이 바뀝니다. 단계가 끝나거나 대화를 바꾸면 저장한 조명으로 돌아옵니다. 레이아웃과 시스템의 동작 줄이기 설정은 유지됩니다.
 
-**데이터**와 **턴 비교**를 사용하려면 v0.4.0-beta.1 이상의 미리 보기를 설치하세요. [미리 보기 다운로드(영어)](USER-GUIDE.md#preview-builds-on-github)
+**데이터**와 **턴 비교**는 Windows v0.4.0 안정판과 macOS v0.4.0-beta.1 미리 보기에서 사용할 수 있습니다. [다운로드 및 검증(영어)](USER-GUIDE.md#downloads-and-checksums)
 
 **레이 → 데이터**를 엽니다. **장면 내보내기**로 조명과 레이아웃 설정 여섯 개를 JSON에 저장할 수 있습니다. **장면 가져오기**로 파일을 선택하거나 패널에 놓고, 미리 보기에서 확인한 뒤 **장면 적용**을 누르세요. 텍스트로 공유하려면 **레시피 붙여넣기**를 사용합니다. 실행 취소로 이전 설정을 복원할 수 있습니다.
 

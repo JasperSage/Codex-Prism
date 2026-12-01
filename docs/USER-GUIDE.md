@@ -2,11 +2,11 @@
 
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-Prism adds refracted light, Ray, and optional local usage charts to native Codex on Windows x64 and macOS. The v0.4.0-beta.1 preview includes scene files, usage CSV, and turn comparison. [Preview downloads](#preview-builds-on-github) · [Windows v0.3.0 stable](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.3.0) · [Compatibility](../native/compatibility.json)
+Prism adds refracted light, Ray, and optional local usage charts to desktop Codex. Windows x64 has a stable installer, and macOS has a Universal preview for Apple Silicon Codex. [Windows v0.4.0](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS preview](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [Compatibility](../native/compatibility.json)
 
 - [Windows installation](#windows-installation)
 - [macOS preview](#macos-preview)
-- [Preview builds on GitHub](#preview-builds-on-github)
+- [Downloads and checksums](#downloads-and-checksums)
 - [Ray and effects](#ray-and-effects)
 - [Local thread usage](#local-thread-usage)
 - [Compare and export turns](#compare-and-export-turns)
@@ -20,7 +20,7 @@ Prism adds refracted light, Ray, and optional local usage charts to native Codex
 
 Use Windows x64 and a compatible Microsoft Store build of Codex. Prism uses Windows .NET Framework and looks for the Node runtime bundled with Codex first. [Supported Codex builds](../native/compatibility.json)
 
-1. Download and fully extract the Windows ZIP. [Windows x64](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip)
+1. Download and fully extract the Windows ZIP. [Windows x64 stable](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip)
 2. Quit Codex Prism if it is open, then double-click **Install-Codex-Prism.cmd** in the extracted folder.
 3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it.
 
@@ -30,7 +30,7 @@ Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without inst
 
 Use macOS 14 or later. Native Codex launch in this preview is for Apple Silicon with official Codex **26.1120.50957 (30866)**. The Universal DMG includes an Intel launcher and runtime for packaging tests. [Compatibility](../native/compatibility.json)
 
-Download and open the DMG, then drag **Codex Prism** to Applications. The preview uses ad-hoc signing. If macOS blocks the app, build the same version on your Mac using the steps below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#preview-builds-on-github)
+Download and open the DMG, then drag **Codex Prism** to Applications. The preview uses ad-hoc signing. If macOS blocks the app, build the same version on your Mac using the steps below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#downloads-and-checksums)
 
 To build v0.4.0-beta.1 from source:
 
@@ -47,9 +47,14 @@ To build v0.4.0-beta.1 from source:
 
 For smoke tests and signed distribution builds, see the [macOS development guide](../CONTRIBUTING.md#macos).
 
-## Preview builds on GitHub
+## Downloads and checksums
 
-The public v0.4.0-beta.1 release contains both installers and a shared `SHA256SUMS.txt`. On Windows, run `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`. On Mac, run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. Compare the result with the line for your file. [Release assets](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
+Compare the SHA-256 of the installer with the line for your file in the release's `SHA256SUMS.txt`.
+
+- **Windows x64.** Run `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`. [Windows stable release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0)
+- **macOS.** Run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. [macOS preview release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
+
+### Preview builds on GitHub
 
 To test a newer commit on `main`, sign in to GitHub and open a successful **Verify Prism** push run. Its **Artifacts** section offers `windows-x64-preview` and `macos-universal-preview`. Each archive includes an installer and its checksum. [Verification runs](https://github.com/JasperSage/Codex-Prism/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush)
 
@@ -121,7 +126,7 @@ Manage the optional activity hook on the Codex plugin page.
 
 - **Windows blocks the installer script.** Verify the ZIP's source and checksum. For a trusted archive, use **Properties → Unblock** on the ZIP and extract it again.
 - **Ray is missing.** Launch from **Codex Prism** and open the Codex workspace. After a Codex update, check the build against the compatibility file and look at the launch log. [Compatibility](../native/compatibility.json)
-- **Data and Compare turns are missing.** Install v0.4.0-beta.1 or a newer preview for your platform. [Preview downloads](#preview-builds-on-github)
+- **Data and Compare turns are missing.** Install the current release for your platform. [Downloads](#downloads-and-checksums)
 - **The chart is empty.** Open a local thread, enable **Local thread usage**, and wait for a completed turn with timing and token data.
 - **Preview animation is disabled.** Resume the skin and select a motion setting with animation. Prism uses still visuals when the system requests reduced motion.
 - **Activity stays disconnected.** Check that the plugin is enabled, review its hooks in Codex settings, and run a local task.

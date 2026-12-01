@@ -4,11 +4,13 @@
 
 浮光是为 Windows x64 和 macOS 原生 Codex 开发的社区插件。写代码时可以调低光效，审阅长对话时可以展开目录，也可以让小鳐在输入框旁显示本机会话用量。两个平台在 `main` 共同开发。
 
-[Windows x64 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip) · [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [v0.4.0-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+
+[Windows v0.4.0 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS v0.4.0-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
 
 - [Windows 安装](#windows-安装)
 - [macOS 预览](#macos-预览)
-- [GitHub 预览包](#github-预览包)
+- [下载与校验](#下载与校验)
 - [小鳐和光效](#小鳐和光效)
 - [本机会话用量](#本机会话用量)
 - [任务状态](#任务状态)
@@ -19,7 +21,7 @@
 
 需要 Windows x64 和兼容的 Microsoft Store 版 Codex。启动器使用 Windows 的 .NET Framework，优先使用 Codex 随附的 Node 运行时。[支持的 Codex 版本](../native/compatibility.json)
 
-1. 下载并完整解压 ZIP。[Windows x64](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip)
+1. 下载并完整解压 ZIP。[Windows x64 正式版](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip)
 2. 如果浮光正在运行，先从 Codex 菜单退出，再双击解压目录里的 **Install-Codex-Prism.cmd**。
 3. 从桌面或开始菜单打开 **Codex Prism**。若 Codex 正在运行，先保存工作，再按提示从 Codex 菜单退出。浮光会重新打开 Codex。
 
@@ -29,7 +31,7 @@
 
 需要 macOS 14 或更新版本。预览版支持在 Apple Silicon 上启动官方 Codex **26.1120.50957（30866）**。Universal 包也包含供打包测试的 Intel 启动器和运行时。[兼容清单](../native/compatibility.json)
 
-下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#github-预览包)
+下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
 
 1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，然后在终端中运行以下命令。
 
@@ -44,9 +46,14 @@
 
 构建、冒烟测试和正式包签名见[开发指南](../CONTRIBUTING.md#macos)。
 
-## GitHub 预览包
+## 下载与校验
 
-v0.4.0-beta.1 发布页提供两个安装包和 `SHA256SUMS.txt`，可直接下载。用 Windows 的 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip` 或 Mac 的 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg` 计算校验值，与文件中的对应一行比较。[发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
+从安装包的发布页下载 `SHA256SUMS.txt`，与本地算出的 SHA-256 比较。
+
+- **Windows x64。** 运行 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`。[Windows 正式版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0)
+- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1)
+
+### GitHub 预览包
 
 如需试用 `main` 上更新的提交，可登录 GitHub，从成功的 **Verify Prism** 推送记录下载 **Artifacts** 下对应平台的预览包。[主分支的验证记录](https://github.com/JasperSage/Codex-Prism/actions/workflows/verify.yml?query=branch%3Amain+event%3Apush)
 
@@ -64,7 +71,7 @@ v0.4.0-beta.1 发布页提供两个安装包和 `SHA256SUMS.txt`，可直接下�
 - **审阅**搭配潮汐晶面与工作台，在宽窗口显示会话目录。
 - **展映**搭配明亮的琥珀极光与经典布局，适合演示。
 
-切换后可点**撤销**找回之前的光效与布局。也可以继续微调，参数与三个预设都不匹配时会显示**自定义**。撤销只针对最近一次切换，有效期到手动调整场景参数或重新加载为止。Windows v0.3.0 稳定版提供各项独立控件。
+切换后可点**撤销**找回之前的光效与布局。也可以继续微调，参数与三个预设都不匹配时会显示**自定义**。撤销只针对最近一次切换，有效期到手动调整场景参数或重新加载为止。
 
 「会话布局」选**光学工作台**时，窗口空间充足便会在侧边显示会话索引。用**暂停皮肤**暂时撤下覆盖层，再从小鳐面板选择**恢复皮肤**。
 
@@ -80,7 +87,7 @@ macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻�
 
 打开**小鳐 → 光效 → 场景联动**，给运行中、等待审批、刚完成三个阶段分别选光效。可以先点每行的预览按钮。要随实际状态切换，请在会话页接入任务状态。阶段结束或切换对话后，浮光恢复保存的光效。规则保留当前布局，并遵循系统的减少动态效果设置。
 
-要使用**数据**和**对比轮次**，请安装 v0.4.0-beta.1 或更新的预览版。[GitHub 预览包](#github-预览包)
+**数据**和**对比轮次**已包含在 Windows v0.4.0 正式版和 macOS v0.4.0-beta.1 预览版中。[下载与校验](#下载与校验)
 
 打开**小鳐 → 数据**。选择**导出场景**，把六项光效与布局设置保存为 JSON。点击**导入场景**或拖入文件，核对预览后选择**应用场景**。也可以复制设置，用**粘贴配方**分享。应用后可用**撤销**恢复此前设置。
 

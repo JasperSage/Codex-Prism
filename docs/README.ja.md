@@ -4,7 +4,9 @@
 
 Codex Prism は Windows x64 と macOS のネイティブ Codex 向けに開発しているコミュニティ製アドオンです。光の強さを整えたり、相棒のレイを作業のそばに置いたり、長いスレッドの使用量を手元で確認したりできます。
 
-[Windows x64 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-Windows-x64.zip) · [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [v0.4.0-beta.1 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
+[Windows x64 安定版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip) · [macOS プレビュー DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+
+[Windows v0.4.0 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0) · [macOS v0.4.0-beta.1 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.4.0-beta.1) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
 
 ![ダークテーマのワークスペース、レイの使用量パネル、入力欄の下のトークン情報](images/usage.png)
 
@@ -24,7 +26,7 @@ Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility
 
 対象は macOS 14 以降です。プレビュー版は Apple Silicon で公式 Codex **26.1120.50957 (30866)** を起動できます。Universal DMG にはパッケージの検証用に Intel 向けのランチャーとランタイムも含まれます。[互換性一覧](../native/compatibility.json)
 
-上記の DMG をダウンロードして開き、**Codex Prism** を「アプリケーション」にドラッグします。プレビュー版にはアドホック署名を使用しています。アプリがブロックされた場合は、同じバージョンのソースからビルドできます。[ダウンロードと検証（英語）](USER-GUIDE.md#preview-builds-on-github) · [ビルド手順（英語）](USER-GUIDE.md#macos-preview)
+上記の DMG をダウンロードして開き、**Codex Prism** を「アプリケーション」にドラッグします。プレビュー版にはアドホック署名を使用しています。アプリがブロックされた場合は、同じバージョンのソースからビルドできます。[ダウンロードと検証（英語）](USER-GUIDE.md#downloads-and-checksums) · [ビルド手順（英語）](USER-GUIDE.md#macos-preview)
 
 ## 表示言語
 
@@ -40,7 +42,7 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 - **レビュー**は潮色のプリズムを使い、幅に余裕があるときにスレッドの目次を表示します。
 - **ショーケース**は、クラシックなレイアウトを琥珀色のオーロラで彩ります。
 
-**元に戻す**を選ぶと、最後の切り替え前の光とレイアウトに戻ります。調整した設定がどのシーンにも一致しない場合は**カスタム**と表示されます。シーンの設定を手動で変更したり、ウィンドウを再読み込みしたりすると、切り替えを元に戻す操作は使えなくなります。Windows 安定版 v0.3.0 では各項目を個別に設定できます。
+**元に戻す**を選ぶと、最後の切り替え前の光とレイアウトに戻ります。調整した設定がどのシーンにも一致しない場合は**カスタム**と表示されます。シーンの設定を手動で変更したり、ウィンドウを再読み込みしたりすると、切り替えを元に戻す操作は使えなくなります。
 
 ![起動時の屈折アニメーション](images/startup.png)
 
@@ -50,7 +52,7 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 
 **レイ → 光の演出 → シーン連動**を開き、実行中、承認待ち、完了直後の照明をそれぞれ選びます。各行のボタンで効果を試せます。スレッドタブでタスクの状態を接続すると、開いているローカルスレッドの状態に連動します。段階が変わるか別のスレッドを開くと、保存済みの照明に戻ります。レイアウトとシステムの「視差効果を減らす」設定は引き継がれます。
 
-**データ**と**ターンを比較**を使うには、v0.4.0-beta.1 以降のプレビュー版をインストールしてください。[プレビューの入手方法（英語）](USER-GUIDE.md#preview-builds-on-github)
+**データ**と**ターンを比較**は、Windows v0.4.0 安定版と macOS v0.4.0-beta.1 プレビュー版で利用できます。[ダウンロードと検証（英語）](USER-GUIDE.md#downloads-and-checksums)
 
 **レイ → データ**を開きます。**シーンを書き出す**と、光とレイアウトの六つの設定を JSON ファイルに保存できます。**シーンを読み込む**か、ファイルをパネルにドロップします。内容を確認して**シーンを適用**し、必要に応じて元に戻せます。テキストで共有するときは**レシピを貼り付け**を使います。
 

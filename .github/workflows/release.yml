@@ -10,9 +10,11 @@ permissions:
 jobs:
   verify:
     uses: ./.github/workflows/verify.yml
+    with:
+      windows_only: ${{ !contains(github.ref_name, '-beta.') && vars.PRISM_MAC_RELEASE_ENABLED != 'true' }}
 
   macos:
-    if: ${{ !contains(github.ref_name, '-beta.') }}
+    if: ${{ !contains(github.ref_name, '-beta.') && vars.PRISM_MAC_RELEASE_ENABLED == 'true' }}
     needs: verify
     runs-on: macos-26
     steps:
@@ -61,7 +63,7 @@ jobs:
 
   publish:
     needs: [verify, macos]
-    if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.macos.result == 'success' || (contains(github.ref_name, '-beta.') && needs.macos.result == 'skipped')) }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.macos.result == 'success' || needs.macos.result == 'skipped') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -71,18 +73,25 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
-      - name: Publish both installers
+      - name: Publish verified installers
         env:
           GH_TOKEN: ${{ github.token }}
-          PRISM_MAC_ARCHIVE: ${{ contains(github.ref_name, '-beta.') && 'Codex-Prism-macOS-universal-preview.dmg' || 'Codex-Prism-macOS-universal.dmg' }}
+          PRISM_MAC_ARCHIVE: ${{ contains(github.ref_name, '-beta.') && 'Codex-Prism-macOS-universal-preview.dmg' || (needs.macos.result == 'success' && 'Codex-Prism-macOS-universal.dmg' || '') }}
         run: |
           set -euo pipefail
           cd artifacts
-          sha256sum Codex-Prism-Windows-x64.zip "$PRISM_MAC_ARCHIVE" > SHA256SUMS.txt
+          installers=(Codex-Prism-Windows-x64.zip)
+          title="Codex Prism $GITHUB_REF_NAME"
+          if [[ -n "$PRISM_MAC_ARCHIVE" ]]; then
+            installers+=("$PRISM_MAC_ARCHIVE")
+          else
+            title+=" for Windows"
+          fi
+          sha256sum "${installers[@]}" > SHA256SUMS.txt
           flags=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
           notes="$GITHUB_WORKSPACE/docs/releases/$GITHUB_REF_NAME.md"
           if [[ -f "$notes" ]]; then flags+=(--notes-file "$notes"); fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Codex Prism $GITHUB_REF_NAME" --generate-notes "${flags[@]}" \
-            Codex-Prism-Windows-x64.zip "$PRISM_MAC_ARCHIVE" SHA256SUMS.txt
+            --title "$title" --generate-notes "${flags[@]}" \
+            "${installers[@]}" SHA256SUMS.txt
