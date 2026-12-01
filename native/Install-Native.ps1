@@ -89,6 +89,21 @@ function Remove-ManagedFiles([string]$Directory) {
     }
 }
 
+function Move-ManagedDirectory([string]$Source, [string]$Destination) {
+    Assert-ManagedDirectory $Source
+    Assert-ManagedDirectory $Destination
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        try {
+            [IO.Directory]::Move($Source, $Destination)
+            return
+        } catch {
+            $code = $_.Exception.InnerException.HResult -band 0xffff
+            if ($attempt -eq 5 -or $code -notin @(5, 32, 33)) { throw }
+            Start-Sleep -Milliseconds (250 * $attempt)
+        }
+    }
+}
+
 function New-LinkInfo([string]$Path, [string]$Target, [string]$Arguments, [string]$Description) {
     [pscustomobject]@{ Path=$Path; Target=$Target; Arguments=$Arguments; Description=$Description }
 }
@@ -198,8 +213,8 @@ try {
         if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($stagedExe)) { throw 'Could not compile the desktop launcher.' }
         [IO.File]::WriteAllText((Join-Path $stage $markerName), $expectedMarker)
 
-        if ($hasInstall) { [IO.Directory]::Move($installRoot, $previous) }
-        [IO.Directory]::Move($stage, $installRoot)
+        if ($hasInstall) { Move-ManagedDirectory $installRoot $previous }
+        Move-ManagedDirectory $stage $installRoot
         $swapped = $true
         $app = Get-AppxPackage -Name OpenAI.Codex | Where-Object {
             $_.Architecture -eq 'X64' -and $_.PackageFamilyName -eq 'OpenAI.Codex_2p2nqsd0c76g0'
@@ -218,8 +233,8 @@ try {
         }
         $installed = $true
     } catch {
-        if ($swapped) { [IO.Directory]::Move($installRoot, $stage) }
-        if ([IO.Directory]::Exists($previous)) { [IO.Directory]::Move($previous, $installRoot) }
+        if ($swapped) { Move-ManagedDirectory $installRoot $stage }
+        if ([IO.Directory]::Exists($previous)) { Move-ManagedDirectory $previous $installRoot }
         elseif ($swapped -and -not $hasInstall) { Remove-OwnedLinks }
         throw
     } finally {
