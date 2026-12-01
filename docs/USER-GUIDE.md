@@ -63,7 +63,7 @@ To test a newer commit on `main`, sign in to GitHub and open a successful **Veri
 Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow keys. Hold Shift to move it farther per press. Press Esc with focus on Ray or inside the panel to close the panel and return focus to Ray.
 
 - **Thread** jumps to a question in the open conversation. To start a new question, write it and select **Open as a Codex draft**, then review and send it in Codex.
-- **Usage** shows token counts and output by turn after you turn on **Local thread usage**.
+- **Usage** shows token counts and output by turn while **Local thread usage** is on.
 - **Effects** adjusts refraction, spectrum, beam intensity, and rim brightness. Use **Preview animation** to replay the startup refraction or **Reset defaults** to restore the original settings.
 - **Data** imports and exports saved scenes, and exports usage for the open local thread.
 
@@ -93,7 +93,9 @@ Choose **Import scene** or drop a JSON file onto the import area. Review the swa
 
 ## Local thread usage
 
-Usage starts off. Open a local thread and turn on **Ray → Usage → Local thread usage**. A compact readout appears under the composer. Select it to open the usage panel.
+Builds from `main` enable usage when there is no saved preference. Change it in **Ray → Usage → Local thread usage**. Prism remembers the choice across windows and launches. Published Windows v0.4.0 and macOS v0.4.0-beta.1 start with usage off on a fresh profile.
+
+Open a local thread to see the usage readout under the composer. Select it to open the usage panel.
 
 - **Thread total** is the token total recorded by Codex. The input count includes cached input.
 - **Context usage** is the token count from the latest model call divided by the context limit.

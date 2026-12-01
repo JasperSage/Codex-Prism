@@ -194,7 +194,11 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       await evaluate(`document.querySelector('[data-tg-intro]').getAnimations({ subtree: true }).forEach(animation => animation.play())`);
     }
     await until("document.querySelector('[data-tg-intro]').hidden");
-    assert.equal(await evaluate("a.usageRequest()"), null);
+    const request = await evaluate("a.usageRequest()");
+    assert.equal(request.thread, thread);
+    assert.equal(await evaluate("s.querySelector('.usage-enabled').checked"), true);
+    await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot }) + ")");
+    await until("s.querySelector('.panel').hidden && document.querySelector('[data-tg-readout]')?.hidden === false");
     await evaluate('a.setActivity({phase:"working",connected:true,count:1})');
     await click(".handle");
     if (mac) {
@@ -207,11 +211,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       })()`), 1);
       await until("s.querySelector('#tg-view-usage').getAnimations().length === 0");
     } else await click("#tg-tab-usage");
-    await click(".usage-enabled");
-    const request = await evaluate("a.usageRequest()");
-    assert.equal(request.thread, thread);
-    await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot }) + ")");
-    await until("s.querySelectorAll('.turn-bars button').length === 8 && document.querySelector('[data-tg-readout]')?.hidden === false");
+    assert.equal(await evaluate("s.querySelectorAll('.turn-bars button').length"), 8);
     assert.equal(await evaluate('s.querySelector("[data-reading=context]").textContent'), "43%");
     assert.equal(await evaluate("document.querySelector('[data-tg-readout]').getBoundingClientRect().top > document.querySelector('[data-codex-composer-root]').getBoundingClientRect().bottom"), true);
     await capture("usage.png");
@@ -555,6 +555,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     });
     await cmd("Page.reload");
     await until("a?.state().mounted && document.documentElement.dataset.tgGeometry === 'ribbon' && document.querySelector('[data-tg-intro]').hidden");
+    assert.ok(await evaluate("!s.querySelector('.usage-enabled').checked && a.usageRequest() === null"));
     assert.equal(await selectedScene(), "showcase");
     assert.equal(await evaluate("s.querySelector('.scene-undo').hidden"), true);
     assert.equal(await evaluate("s.getElementById('tg-rule-working').value"), "focus");
@@ -562,8 +563,27 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     await click(".handle");
     await click("#tg-tab-effects");
     await evaluate("(() => {const el=s.querySelector('.rim-strength');el.value=37;el.dispatchEvent(new Event('input'));})()");
+    await evaluate(`(() => {
+      const settingsKey = 'tideglass-native-optics';
+      const previous = JSON.parse(localStorage.getItem(settingsKey));
+      localStorage.setItem(settingsKey, JSON.stringify({ ...previous, usage: false }));
+      localStorage.removeItem('tideglass-native-usage');
+    })()`);
     await cmd("Page.reload");
     await until("a?.state().mounted && s.querySelector('.panel').hidden && s.querySelector('.rim-strength').value === '37'");
+    assert.ok(await evaluate("!s.querySelector('.usage-enabled').checked && localStorage.getItem('tideglass-native-usage') === 'false'"));
+    await evaluate(`(() => {
+      const sibling = document.createElement('iframe');
+      sibling.hidden = true;
+      document.body.append(sibling);
+      sibling.contentWindow.localStorage.setItem('tideglass-native-usage', 'true');
+      sibling.remove();
+    })()`);
+    await until("s.querySelector('.usage-enabled').checked && a.usageRequest()?.thread === " + JSON.stringify(thread));
+    await evaluate("location.hash = " + JSON.stringify("/remote/" + thread));
+    await until("a.usageRequest() === null && !document.querySelector('[data-tg-readout]')");
+    await evaluate("location.hash = " + JSON.stringify("/local/" + thread));
+    await until("a.usageRequest()?.thread === " + JSON.stringify(thread));
     assert.equal(await selectedScene(), null);
     assert.equal(await evaluate("s.querySelector('.scene-custom').hidden"), false);
     if (mac) {

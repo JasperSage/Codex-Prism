@@ -405,6 +405,9 @@ async function smokeTest(app, bridge, configuredLocale, report, shellOnly = fals
     }, "the isolated Codex display preference " + configuredLocale);
   }
   const panelRoot = "document.getElementById('tideglass-native-companion').shadowRoot";
+  if (await bridge.evaluate(record, `${panelRoot}.querySelector('.usage-enabled').checked`) !== true) {
+    throw new Error("Local usage did not start enabled in the disposable profile.");
+  }
   await bridge.evaluate(record, `(() => { const panel = ${panelRoot}; panel.querySelector('.handle').click();
     panel.getElementById('tg-tab-effects').click(); panel.querySelector('[data-scene=focus]').click(); })()`);
   for (const [host, locale] of languageUpdates) {

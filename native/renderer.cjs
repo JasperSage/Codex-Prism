@@ -96,6 +96,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   };
 
   const settingsKey = "tideglass-native-optics";
+  const usageKey = "tideglass-native-usage";
   const scenes = {
     focus: { tone: "mint", layout: "classic", motion: "still", geometry: "linear", strength: 16, rim: 26 },
     review: { tone: "ice", layout: "studio", motion: "live", geometry: "facets", strength: 72, rim: 68 },
@@ -122,7 +123,12 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   let rulePreview = "";
   let ruleThread = null;
   let manualStage = "";
-  let usageEnabled = stored.usage === true;
+  let usageEnabled = stored.usage !== false;
+  try {
+    const savedUsage = localStorage.getItem(usageKey);
+    if (savedUsage === "true" || savedUsage === "false") usageEnabled = savedUsage === "true";
+    else if (typeof stored.usage === "boolean") localStorage.setItem(usageKey, String(stored.usage));
+  } catch {}
   let usageThread = null;
   let usageRevision = 0;
   let usageSnapshot = null;
@@ -158,7 +164,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
 
   function savePreferences() {
     try {
-      localStorage.setItem(settingsKey, JSON.stringify({ ...preferences, usage: usageEnabled, position, rules }));
+      localStorage.setItem(settingsKey, JSON.stringify({ ...preferences, position, rules }));
     } catch {}
   }
 
@@ -464,6 +470,14 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
 
   function usageRequest() {
     return usageEnabled ? localThread() : null;
+  }
+
+  function setUsageEnabled(value) {
+    if (usageEnabled === value) return;
+    usageEnabled = value;
+    usageControl.checked = value;
+    syncUsageRoute();
+    scheduleRefresh();
   }
 
   function syncUsageRoute() {
@@ -1249,10 +1263,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   });
   listen(usageControl, "change", (event) => {
     if (!event.isTrusted) { usageControl.checked = usageEnabled; return; }
-    usageEnabled = usageControl.checked;
-    savePreferences();
-    syncUsageRoute();
-    scheduleRefresh();
+    const checked = usageControl.checked;
+    try { localStorage.setItem(usageKey, String(checked)); } catch {}
+    setUsageEnabled(checked);
+  });
+  listen(window, "storage", (event) => {
+    if (!event.isTrusted || (event.key !== usageKey && event.key !== null)) return;
+    if (event.storageArea === localStorage) setUsageEnabled(localStorage.getItem(usageKey) !== "false");
   });
   listen(toggle, "click", () => {
     enabled = !enabled;

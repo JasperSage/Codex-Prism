@@ -33,7 +33,7 @@ In the Windows and macOS preview builds from `main`, open **Ray → Effects → 
 | Review | Revisit an earlier decision in a long thread | Faceted light and the Workbench layout bring back the question outline when the window has room. |
 | Showcase | Walk someone through a conversation on screen | Bright amber ribbons and the classic layout frame the conversation. Prism follows the OS reduced-motion setting. |
 
-Ray applies the settings together. You can undo a scene switch or adjust individual controls to make a custom combination. Choosing a scene keeps local usage collection under the separate opt-in on the Usage tab. The stable Windows v0.3.0 package predates this experiment.
+Ray applies the settings together. You can undo a scene switch or adjust individual controls to make a custom combination. Control local usage separately in the Usage tab. The stable Windows v0.3.0 package predates this experiment.
 
 ## Task-aware lighting and sharing
 
@@ -49,7 +49,7 @@ CodePet combines task notifications with a way to return to a conversation. Code
 | --- | --- |
 | Exchange scene recipes between Windows and macOS | The six settings transfer, the recipient understands any motion adjustment, and the previous scene can be restored. |
 | Use a three-stage lighting setup during a real Codex task | Users can tell working from waiting for approval at a glance. Moving to another conversation restores its saved appearance. |
-| Return to a completed turn in a long thread | Users can find the question faster using Ray. With opt-in usage enabled, the numbers match that exact turn. |
+| Return to a completed turn in a long thread | Users can find the question faster using Ray. With local usage enabled, the numbers match that exact turn. |
 
 Try the three workflows from the Windows and macOS preview packages. [User guide](USER-GUIDE.md)
 

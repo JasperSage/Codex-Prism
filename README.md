@@ -19,7 +19,7 @@ Codex Prism adds adjustable prism lighting, workspace scenes, and a draggable co
 ## What you can do
 
 - **Set the light and layout.** Switch between Focus, Review, and Showcase. Use Live scenes to turn the light amber when Codex needs approval. [Scenes and effects](docs/USER-GUIDE.md#ray-and-effects) · [Live scenes](docs/USER-GUIDE.md#live-scenes)
-- **Compare two turns.** Enable local usage, then compare output tokens, elapsed time, and average output rate. Ray can take you back to an available question in the conversation. [Turn comparison](docs/USER-GUIDE.md#compare-and-export-turns)
+- **Compare two turns.** With local usage enabled, compare output tokens, elapsed time, and average output rate. Ray can take you back to an available question in the conversation. [Turn comparison](docs/USER-GUIDE.md#compare-and-export-turns)
 - **Share a scene or export usage.** Preview imported lighting and layout settings before applying them. Export scene settings as JSON or save the open chat’s usage as CSV. [Scene files](docs/USER-GUIDE.md#share-a-scene) · [Usage export](docs/USER-GUIDE.md#compare-and-export-turns)
 
 ## Development
