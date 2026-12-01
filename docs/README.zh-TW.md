@@ -4,9 +4,9 @@
 
 浮光是為 Windows x64 和 macOS 原生 Codex 開發的社群外掛。你可以調整工作區的稜鏡光效，把小鰩拖到手邊，也可以在輸入框旁查看本機對話用量。
 
-[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 預覽版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 預覽版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows 發布頁](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.1 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
+[Windows 發布頁](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.2 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
 
 [使用 Agent 安裝或更新（可複製指令）](INSTALL-WITH-AN-AGENT.md)
 
@@ -22,7 +22,7 @@
 2. 若浮光正在執行，先從 Codex 選單結束程式，再於解壓縮的資料夾裡按兩下 **Install-Codex-Prism.cmd**。
 3. 從桌面或開始功能表開啟 **Codex Prism**。如果 Codex 已在執行，請先儲存工作，再依提示從 Codex 選單結束程式。浮光會重新開啟原生視窗。
 
-從 **Codex Prism** 捷徑即可開啟浮光，也可固定到工作列。開始功能表的 **ChatGPT** 會開啟 Microsoft Store 版。`main` 版會在更新時復原舊版接入的捷徑。若 Codex 在浮光載入前異常結束，浮光會透過系統入口開啟原版一次。
+從 **Codex Prism** 捷徑即可開啟浮光，也可固定到工作列。Microsoft Store 的應用程式項目可直接開啟 Codex。若 Codex 在浮光載入前異常結束，浮光會透過系統入口開啟原版一次。
 
 首次安裝時選 **Yes** 可一併建立開啟浮光的 **ChatGPT** 桌面捷徑，選 **No** 則使用獨立的 **Codex Prism** 捷徑。Microsoft Store 的同名項目仍可直接開啟 Codex。更新會保留選擇，解除安裝時會還原原有的個人捷徑。
 
@@ -42,7 +42,7 @@
 
 ## 光效與版面
 
-點選小鰩可開啟面板。拖曳小鰩，或將焦點移到小鰩後按方向鍵，就能移動它。在**光效**頁變更折射形態與光譜，分別調整光場強度和描邊亮度，或試播啟動動畫。浮光會依照系統的減少動態效果設定運作。空間足夠時，**光學工作台**會顯示對話索引。`main` 版可在**光效**頁選擇**暫停浮光**。光效、用量和任務更新會暫停，設定會在重啟後保留。再次點選小鰩可恢復。
+點選小鰩可開啟面板。拖曳小鰩，或將焦點移到小鰩後按方向鍵，就能移動它。在**光效**頁變更折射形態與光譜，分別調整光場強度和描邊亮度，或試播啟動動畫。浮光會依照系統的減少動態效果設定運作。空間足夠時，**光學工作台**會顯示對話索引。可在**光效**頁選擇**暫停浮光**。光效、用量和任務更新會暫停，設定會在重啟後保留。再次點選小鰩可恢復。
 
 開啟**小鰩 → 光效 → 工作場景**，即可切換三組設定。
 
@@ -60,7 +60,7 @@
 
 開啟**小鰩 → 光效 → 場景連動**，分別為任務執行中、等待核准及剛完成選擇光效。每列的預覽按鈕可試用對應光效。在對話頁連接任務狀態後，規則會依目前對話的任務階段執行。階段結束或切換對話後會恢復已儲存的光效。規則保留目前版面，並遵循系統的減少動態效果設定。
 
-**資料**和**比較輪次**已包含在 Windows 正式版與 macOS 預覽版中。 **資料**和**比較輪次**已包含在 Windows v0.4.0 正式版與 macOS v0.4.0-beta.1 預覽版中。[下載與驗證（英文）](USER-GUIDE.md#downloads-and-checksums)
+**資料**和**比較輪次**已包含在 Windows 正式版與 macOS 預覽版中。[下載與驗證（英文）](USER-GUIDE.md#downloads-and-checksums)
 
 開啟**小鰩 → 資料**。選擇**匯出場景**，將六項光效和版面設定儲存為 JSON。點選**匯入場景**或拖入檔案，檢查預覽後再**套用場景**。也可以複製設定並用**貼上配方**分享。套用後可復原先前設定。
 

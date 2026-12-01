@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-Prism adds refracted light, Ray, and optional local usage charts to desktop Codex. Windows x64 has a stable installer, and macOS has a preview for Apple Silicon Codex. [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS preview](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) · [Compatibility](../native/compatibility.json)
+Prism adds refracted light, Ray, and optional local usage charts to desktop Codex. Windows x64 has a stable installer, and macOS has a preview for Apple Silicon Codex. [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS preview](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2) · [Compatibility](../native/compatibility.json)
 
 - [Windows installation](#windows-installation)
 - [macOS preview](#macos-preview)
@@ -33,16 +33,16 @@ Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without inst
 
 Use macOS 14 or later. Native Codex launch in this preview is for Apple Silicon with official Codex **26.1120.50957 (30866)**. The Universal DMG includes an Intel launcher and runtime for packaging tests. [Compatibility](../native/compatibility.json)
 
-Download and open the DMG, then drag **Codex Prism** to Applications and open it from there. The preview uses ad-hoc signing. If macOS offers **Open Anyway** in **System Settings → Privacy & Security**, follow Apple's steps after verifying the download. If approval is unavailable, use the local build below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#downloads-and-checksums) · [Apple's instructions](https://support.apple.com/en-us/102445)
+Download and open the DMG, then drag **Codex Prism** to Applications and open it from there. The preview uses ad-hoc signing. If macOS offers **Open Anyway** in **System Settings → Privacy & Security**, follow Apple's steps after verifying the download. If approval is unavailable, use the local build below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#downloads-and-checksums) · [Apple's instructions](https://support.apple.com/en-us/102445)
 
 Build the same preview locally if you need a source installation.
 
 1. Install Xcode and Node.js 18 or later on the Mac, then run these commands in Terminal.
 
    ```sh
-   git clone --branch v0.5.0-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.5.0-beta.2 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs --version v0.5.0-beta.1
+   node scripts/build-macos.cjs --version v0.5.0-beta.2
    ```
 
 2. Open `dist/Codex-Prism-macOS-universal-preview.dmg`, drag **Codex Prism** to Applications, and open it. The app bundles its runtime. The preview uses ad-hoc signing and is intended for testing on the Mac that built it.
@@ -57,7 +57,7 @@ For smoke tests and signed distribution builds, see the [macOS development guide
 Compare the SHA-256 of the installer with the line for your file in the release's `SHA256SUMS.txt`.
 
 - **Windows x64.** Run `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`. [Windows stable release](https://github.com/JasperSage/Codex-Prism/releases/latest)
-- **macOS.** Run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. [macOS preview release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1)
+- **macOS.** Run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. [macOS preview release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2)
 
 ### Preview builds on GitHub
 
@@ -74,7 +74,7 @@ Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow 
 
 In **Effects → Workspace scenes**, apply a light and layout preset in one click. **Focus** uses low, still light with the Classic layout. **Review** pairs Tidal facets with a Workbench outline in wide windows. **Showcase** uses bright amber aurora light with the Classic layout. Adjust a scene to suit your workspace. A combination outside the presets appears as **Custom**. Select **Undo** to reverse the last scene switch before editing a scene setting or reloading the window.
 
-Choose **Workbench** under **Thread layout** to see a side outline when there is room. In `main` builds, **Pause Prism** in the Effects tab removes the overlay and pauses usage and task updates. Ray stays available with a **Resume Prism** button. The pause setting carries across windows and launches.
+Choose **Workbench** under **Thread layout** to see a side outline when there is room. **Pause Prism** in the Effects tab removes the overlay and pauses usage and task updates. Ray stays available with a **Resume Prism** button. The pause setting carries across windows and launches.
 
 The macOS preview offers **Gentle**, **Enhanced**, and **Still** under **Light motion**. Gentle is the default. It adds a short startup refraction and brief animations for drag release, panel opening and tab switches, task state, and new chart bars. Prism follows the system's reduced-motion setting.
 

@@ -12,6 +12,7 @@ jobs:
     uses: ./.github/workflows/verify.yml
     with:
       windows_only: ${{ !contains(github.ref_name, '-beta.') && vars.PRISM_MAC_RELEASE_ENABLED != 'true' }}
+      macos_preview_release: ${{ contains(github.ref_name, '-beta.') }}
 
   macos:
     if: ${{ !contains(github.ref_name, '-beta.') && vars.PRISM_MAC_RELEASE_ENABLED == 'true' }}

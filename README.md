@@ -5,7 +5,7 @@ Codex Prism adds adjustable prism lighting, workspace scenes, and a draggable co
 | Platform | Download | Release notes and checksum |
 | --- | --- | --- |
 | **Windows x64** | [Download ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) | [**Stable release**](https://github.com/JasperSage/Codex-Prism/releases/latest) |
-| **macOS Apple Silicon** | [Download DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) | [**macOS preview**](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) |
+| **macOS Apple Silicon** | [Download DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg) | [**macOS preview**](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2) |
 
 [English guide](docs/USER-GUIDE.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
 

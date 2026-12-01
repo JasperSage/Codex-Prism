@@ -4,9 +4,9 @@
 
 Codex Prism은 Windows x64와 macOS용 네이티브 Codex를 위한 커뮤니티 애드온입니다. 조명을 조절하고, 동반자 레이를 작업 옆에 두고, 현재 대화에서 사용한 토큰을 로컬로 확인할 수 있습니다.
 
-[Windows x64 안정판 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 미리 보기 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 안정판 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 미리 보기 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows 릴리스](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.1 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
+[Windows 릴리스](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.2 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
 
 [에이전트로 설치 및 업데이트하기(영어)](INSTALL-WITH-AN-AGENT.md)
 
@@ -22,7 +22,7 @@ Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatib
 2. Codex Prism이 열려 있으면 Codex 메뉴에서 종료한 뒤 압축을 푼 폴더의 **Install-Codex-Prism.cmd**를 두 번 클릭합니다.
 3. 바탕 화면 또는 시작 메뉴의 **Codex Prism**을 엽니다. Codex가 실행 중이라면 작업을 저장하고 안내에 따라 Codex 메뉴에서 종료하세요. Prism이 네이티브 창을 다시 엽니다.
 
-**Codex Prism** 바로가기로 Prism을 함께 실행할 수 있으며 작업 표시줄에 고정할 수도 있습니다. 시작 메뉴의 **ChatGPT**는 Microsoft Store 버전을 엽니다. `main` 빌드로 업데이트하면 이전 버전에서 연결한 바로가기가 복원됩니다. Prism을 불러오기 전에 Codex가 비정상 종료되면 등록된 앱을 한 번 엽니다.
+**Codex Prism** 바로가기로 Prism을 함께 실행할 수 있으며 작업 표시줄에 고정할 수도 있습니다. Microsoft Store 앱 항목에서 Codex를 직접 열 수 있습니다. Prism을 불러오기 전에 Codex가 비정상 종료되면 등록된 앱을 한 번 엽니다.
 
 처음 설치할 때 **Yes**를 선택하면 Prism을 여는 **ChatGPT** 바탕 화면 바로가기도 추가됩니다. **No**를 선택하면 별도의 **Codex Prism** 바로가기를 사용합니다. Microsoft Store 항목에서 Codex를 직접 열 수 있습니다. 업데이트 후에도 선택이 유지됩니다.
 
@@ -42,7 +42,7 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 
 ## 조명 효과와 레이아웃
 
-레이를 클릭하면 패널이 열립니다. 레이를 드래그하거나 포커스를 둔 상태에서 방향키를 눌러 이동할 수 있습니다. **조명 효과** 탭에서 굴절 형태와 색상을 선택하고, 빛 강도와 테두리 밝기를 각각 조절하거나 시작 애니메이션을 미리 볼 수 있습니다. 시스템에서 동작 줄이기를 설정하면 해당 설정을 따릅니다. 공간이 충분하면 **워크벤치**가 대화 목차를 표시합니다. `main` 빌드에서 **조명 효과 → Prism 일시 중지**를 선택하면 시각 효과, 사용량 및 작업 상태 새로 고침이 중지됩니다. 다시 시작해도 선택이 유지되며, 레이를 열어 다시 켤 수 있습니다.
+레이를 클릭하면 패널이 열립니다. 레이를 드래그하거나 포커스를 둔 상태에서 방향키를 눌러 이동할 수 있습니다. **조명 효과** 탭에서 굴절 형태와 색상을 선택하고, 빛 강도와 테두리 밝기를 각각 조절하거나 시작 애니메이션을 미리 볼 수 있습니다. 시스템에서 동작 줄이기를 설정하면 해당 설정을 따릅니다. 공간이 충분하면 **워크벤치**가 대화 목차를 표시합니다. **조명 효과 → Prism 일시 중지**를 선택하면 시각 효과, 사용량 및 작업 상태 새로 고침이 중지됩니다. 다시 시작해도 선택이 유지되며, 레이를 열어 다시 켤 수 있습니다.
 
 **레이 → 조명 효과 → 작업 장면**을 열면 조명과 레이아웃을 함께 전환할 수 있습니다.
 

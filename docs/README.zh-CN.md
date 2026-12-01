@@ -4,9 +4,9 @@
 
 浮光是为 Windows x64 和 macOS 原生 Codex 开发的社区插件。写代码时可以调低光效，审阅长对话时可以展开目录，也可以让小鳐在输入框旁显示本机会话用量。两个平台在 `main` 共同开发。
 
-[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows 发布页](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1)
+[Windows 发布页](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.2 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2)
 
 [用 Agent 安装或升级（可复制指令）](INSTALL-WITH-AN-AGENT.md)
 
@@ -27,7 +27,7 @@
 2. 如果浮光正在运行，先从 Codex 菜单退出，再双击解压目录里的 **Install-Codex-Prism.cmd**。
 3. 从桌面或开始菜单打开 **Codex Prism**。若 Codex 正在运行，先保存工作，再按提示从 Codex 菜单退出。浮光会重新打开 Codex。
 
-日常从 **Codex Prism** 快捷方式一键启动，可把它固定到任务栏。若 Codex 在浮光加载前异常退出，`main` 版会通过系统入口打开原版一次。
+日常从 **Codex Prism** 快捷方式一键启动，可把它固定到任务栏。若 Codex 在浮光加载前异常退出，浮光会通过系统入口打开原版一次。
 
 首次安装时，点 **Yes** 可同时添加启动浮光的 **ChatGPT** 桌面快捷方式，点 **No** 则使用独立的 **Codex Prism** 快捷方式。微软商店的同名应用项仍可直接打开 Codex。升级会保留选择，卸载时会恢复原有个人快捷方式。
 
@@ -37,14 +37,14 @@
 
 需要 macOS 14 或更新版本。预览版支持在 Apple Silicon 上启动官方 Codex **26.1120.50957（30866）**。Universal 包也包含供打包测试的 Intel 启动器和运行时。[兼容清单](../native/compatibility.json)
 
-下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
+下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
 
 1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，然后在终端中运行以下命令。
 
    ```sh
-   git clone --branch v0.5.0-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.5.0-beta.2 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs --version v0.5.0-beta.1
+   node scripts/build-macos.cjs --version v0.5.0-beta.2
    ```
 
 2. 打开 `dist/Codex-Prism-macOS-universal-preview.dmg`，把 **Codex Prism** 拖进「应用程序」，再打开它。应用已附带运行时。浮光预览包采用开发用即席签名，建议在构建它的 Mac 上试用。
@@ -59,7 +59,7 @@
 从安装包的发布页下载 `SHA256SUMS.txt`，与本地算出的 SHA-256 比较。
 
 - **Windows x64。** 运行 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`。[Windows 正式版发布页](https://github.com/JasperSage/Codex-Prism/releases/latest)
-- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.1)
+- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2)
 
 ### GitHub 预览包
 
@@ -81,7 +81,7 @@
 
 切换后可点**撤销**找回之前的光效与布局。也可以继续微调，参数与三个预设都不匹配时会显示**自定义**。撤销只针对最近一次切换，有效期到手动调整场景参数或重新加载为止。
 
-「会话布局」选**光学工作台**时，窗口空间充足便会在侧边显示会话索引。`main` 版的**小鳐 → 光效 → 暂停浮光**会暂停光效、用量和任务更新，并保留小鳐作为恢复入口。下次打开时继续使用你选择的状态。
+「会话布局」选**光学工作台**时，窗口空间充足便会在侧边显示会话索引。**小鳐 → 光效 → 暂停浮光**会暂停光效、用量和任务更新，并保留小鳐作为恢复入口。下次打开时继续使用你选择的状态。
 
 macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻盈为默认，包含短时入场折光、拖拽回弹、面板和页签过渡、任务状态光脉冲和新用量柱过渡。浮光遵循系统的「减少动态效果」设置。
 
@@ -95,7 +95,7 @@ macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻�
 
 打开**小鳐 → 光效 → 场景联动**，给运行中、等待审批、刚完成三个阶段分别选光效。可以先点每行的预览按钮。要随实际状态切换，请在会话页接入任务状态。阶段结束或切换对话后，浮光恢复保存的光效。规则保留当前布局，并遵循系统的减少动态效果设置。
 
-**数据**和**对比轮次**已包含在 Windows 正式版和 macOS 预览版中。 **数据**和**对比轮次**已包含在 Windows v0.4.0 正式版和 macOS v0.4.0-beta.1 预览版中。[下载与校验](#下载与校验)
+**数据**和**对比轮次**已包含在 Windows 正式版和 macOS 预览版中。[下载与校验](#下载与校验)
 
 打开**小鳐 → 数据**。选择**导出场景**，把六项光效与布局设置保存为 JSON。点击**导入场景**或拖入文件，核对预览后选择**应用场景**。也可以复制设置，用**粘贴配方**分享。应用后可用**撤销**恢复此前设置。
 
