@@ -12,7 +12,7 @@ const { connectPipe } = require("../native/devtools.cjs");
 const { catalogs } = require("../native/i18n.cjs");
 const { rendererSource, verifySceneTransfer } = require("../native/launch.cjs");
 
-async function run(browserPath, outputDir, mac) {
+async function run(browserPath, outputDir, mac, captureDownloads) {
   const fixture = fs.readFileSync(path.join(__dirname, "fixture.html"));
   const server = http.createServer((request, response) => {
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(fixture);
@@ -106,6 +106,13 @@ async function run(browserPath, outputDir, mac) {
       transfer.items.add(new File([${JSON.stringify(scene)}], ${JSON.stringify(name)}, { type: "application/json" }));
       return !s.querySelector('.recipe-drop').dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
     })()`);
+    const captureDownload = captureDownloads ? async (name, type) => {
+      const url = await evaluate("globalThis.prismDownloadRequests.get(" + JSON.stringify(name) + ")");
+      if (!url) return null;
+      const prefix = "data:" + type + ",";
+      assert.ok(url.startsWith(prefix), "Unexpected download type for " + name);
+      return decodeURIComponent(url.slice(prefix.length));
+    } : undefined;
     const task = (phase, taskThread = thread, completed) => {
       const at = Date.now();
       return evaluate("a.setActivity(" + JSON.stringify({
@@ -322,7 +329,18 @@ async function run(browserPath, outputDir, mac) {
     assert.ok(await evaluate("s.activeElement === s.querySelector('.usage-enabled') && !s.getElementById('tg-view-usage').hidden"));
     await click("#tg-tab-data");
     await until("s.getElementById('tg-view-data').getAnimations().length === 0");
-    const downloads = await verifySceneTransfer(app, sessionId, evaluate, click, profile);
+    if (captureDownloads) {
+      await evaluate(`(() => {
+        globalThis.prismDownloadRequests = new Map();
+        s.addEventListener('click', (event) => {
+          const link = event.target.closest('a[download]');
+          if (!link || !['codex-prism-scene.json','codex-prism-usage.csv'].includes(link.download)) return;
+          event.preventDefault();
+          globalThis.prismDownloadRequests.set(link.download, link.href);
+        });
+      })()`);
+    }
+    const downloads = await verifySceneTransfer({ app, sessionId, evaluate, activate: click, scratch: profile, captureDownload });
     await evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject() } })");
     await click(".recipe-copy");
     const share = JSON.parse(await evaluate("s.getElementById('tg-scene-recipe').value"));
@@ -431,6 +449,11 @@ async function run(browserPath, outputDir, mac) {
     await until("!s.querySelector('.usage-export').disabled && s.getElementById('tg-view-data').getAnimations().length === 0");
     await click(".usage-export");
     const csvFile = path.join(downloads, "codex-prism-usage.csv");
+    if (captureDownload) {
+      const content = await captureDownload("codex-prism-usage.csv", "text/csv;charset=utf-8");
+      assert.ok(content, "Usage export did not generate CSV");
+      fs.writeFileSync(csvFile, content, "utf8");
+    }
     for (let i = 0; i < 70 && !fs.existsSync(csvFile); i++) await wait(60);
     const csv = fs.readFileSync(csvFile, "utf8").trimEnd().split("\r\n");
     assert.equal(csv.length, 10);
@@ -593,6 +616,8 @@ async function run(browserPath, outputDir, mac) {
 }
 
 const options = process.argv.slice(2);
-const [browserPath, outputDir] = options.filter((value) => value !== "--macos");
+const flags = ["--macos", "--capture-downloads"];
+const [browserPath, outputDir] = options.filter(value => !flags.includes(value));
 if (!browserPath) throw new Error("Pass the Chrome or Edge path, an optional screenshot directory, and --macos to exercise Mac motion.");
-run(browserPath, outputDir, options.includes("--macos")).catch((error) => { console.error(error); process.exitCode = 1; });
+run(browserPath, outputDir, options.includes("--macos"), options.includes("--capture-downloads"))
+  .catch((error) => { console.error(error); process.exitCode = 1; });

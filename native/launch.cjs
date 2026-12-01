@@ -272,7 +272,7 @@ function createBridge(app, { smoke }) {
   return { startup, scan, readState, evaluate, syncActivity, syncUsage, dispose };
 }
 
-async function verifySceneTransfer(app, sessionId, evaluate, click, scratch) {
+async function verifySceneTransfer({ app, sessionId, evaluate, activate, scratch, captureDownload }) {
   const downloads = fs.mkdtempSync(path.join(scratch, "prism-transfer-"));
   const exported = path.join(downloads, "codex-prism-scene.json");
   const imported = path.join(downloads, "import-scene.json");
@@ -290,14 +290,18 @@ async function verifySceneTransfer(app, sessionId, evaluate, click, scratch) {
   }
   const savedSettings = () => read("['.geometry','.spectrum','.layout','.motion','.strength','.rim-strength'].map(selector => panel.querySelector(selector).value)");
   const saved = JSON.stringify(await savedSettings());
-  await app.call("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads, eventsEnabled: true });
+  if (!captureDownload) await app.call("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads, eventsEnabled: true });
   const downloadEvents = [];
   const unbindDownload = app.onEvent(({ method, params }) => {
     if (method === "Browser.downloadWillBegin") downloadEvents.push("started");
     if (method === "Browser.downloadProgress") downloadEvents.push(params.state);
   });
   try {
-    await click(".recipe-export");
+    await activate(".recipe-export");
+    if (captureDownload) {
+      const content = await waitFor(() => captureDownload("codex-prism-scene.json", "application/json"), "The scene export did not generate JSON.");
+      fs.writeFileSync(exported, content, "utf8");
+    }
     await waitFor(() => fs.existsSync(exported), "The browser did not save the scene export.");
   } catch (error) {
     const state = await read("({ status: panel.querySelector('.recipe-status').textContent, visible: !panel.getElementById('tg-view-data').hidden, focused: document.hasFocus() })")
@@ -320,14 +324,14 @@ async function verifySceneTransfer(app, sessionId, evaluate, click, scratch) {
     if (event.sessionId === sessionId && event.method === "Page.fileChooserOpened") picker = event.params.backendNodeId;
   });
   try {
-    await click(".recipe-import");
+    await activate(".recipe-import");
     const backendNodeId = await waitFor(() => picker, "The scene import button did not open a file picker.");
     await app.call("DOM.setFileInputFiles", { files: [imported], backendNodeId }, sessionId);
     await waitFor(() => read("!panel.querySelector('.recipe-preview').hidden"), "The scene file did not produce a preview.");
     if (JSON.stringify(await savedSettings()) !== saved) throw new Error("Scene import changed the workspace before application.");
-    await click(".recipe-apply");
+    await activate(".recipe-apply");
     await waitFor(() => read(`panel.querySelector('.spectrum').value === ${JSON.stringify(tone)}`), "The imported scene was not applied.");
-    await click(".data-undo");
+    await activate(".data-undo");
     if (JSON.stringify(await savedSettings()) !== saved) throw new Error("Undo did not restore the exported scene.");
   } finally {
     unsubscribe();
@@ -425,7 +429,9 @@ async function smokeTest(app, bridge, configuredLocale, report, shellOnly = fals
     await app.call("Input.dispatchKeyEvent", { ...key, type: "keyUp" }, record.sessionId);
   };
   await press("#tg-tab-data");
-  await verifySceneTransfer(app, record.sessionId, expression => bridge.evaluate(record, expression), press, app.scratch);
+  await verifySceneTransfer({
+    app, sessionId: record.sessionId, evaluate: expression => bridge.evaluate(record, expression), activate: press, scratch: app.scratch,
+  });
   await bridge.evaluate(record, "document.documentElement.setAttribute('data-tg-old-document', '1')");
   await app.call("Page.reload", {}, record.sessionId);
   const result = await waitForMount(true);

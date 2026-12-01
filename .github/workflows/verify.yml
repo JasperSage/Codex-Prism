@@ -96,7 +96,7 @@ jobs:
       - name: Verify macOS renderer
         if: runner.os == 'macOS'
         timeout-minutes: 4
-        run: node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos
+        run: node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos ${{ matrix.arch == 'x64' && '--capture-downloads' || '' }}
       - name: Verify macOS installer and bundled runtime
         if: runner.os == 'macOS'
         timeout-minutes: 10

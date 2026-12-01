@@ -21,7 +21,7 @@ node --test
 node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
-The native smoke test uses a disposable Codex profile to check mounting, scene file transfer, language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks actual file import and downloads, stale data after thread switches, turn comparison and question links, and layout with sample data. Run first install, update, and uninstall checks for changes to the installer.
+The native smoke test uses a disposable Codex profile to check mounting, scene file transfer, language signals, reload, and removal. Run the same PowerShell script with `-SmokeLocale ja` to verify that Codex starts with Japanese configured. The Chromium fixture checks file import, export content, stale data after thread switches, turn comparison, question links, and layout with sample data. The Intel macOS fixture captures the download payload before the headless Chrome save step. The signed-host test exercises the on-disk download. Run first install, update, and uninstall checks for changes to the installer.
 
 **Verify Prism** runs on pull requests and pushes to `main` or `macos-universal-preview`. On a Windows runner it builds the ZIP, installs it, updates it, and uninstalls it while checking the launcher and shortcuts. On Apple Silicon and Intel runners it tests the Chromium fixture and validates the Universal DMG and bundled runtime. Successful push runs on `main` attach both preview installers with checksums. Native Codex acceptance is tracked separately for each Mac host build. [Preview artifacts](docs/USER-GUIDE.md#preview-builds-on-github)
 
