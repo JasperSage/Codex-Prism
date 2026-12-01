@@ -52,6 +52,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const handle = shadow.querySelector(".handle");
   const panel = shadow.querySelector(".panel");
   const tabs = [...panel.querySelectorAll('[role="tab"]')];
+  const effectsTab = shadow.getElementById("tg-tab-effects");
   const renderUsage = createUsageView(shadow, readout, i18n, mac ? animateBar : null, findUsageQuestion);
   const phaseLabel = shadow.querySelector(".phase");
   if (mac) phaseLabel.setAttribute("aria-live", "polite");
@@ -97,6 +98,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
 
   const settingsKey = "tideglass-native-optics";
   const usageKey = "tideglass-native-usage";
+  const enabledKey = "tideglass-native-enabled";
   const scenes = {
     focus: { tone: "mint", layout: "classic", motion: "still", geometry: "linear", strength: 16, rim: 26 },
     review: { tone: "ice", layout: "studio", motion: "live", geometry: "facets", strength: 72, rim: 68 },
@@ -134,6 +136,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   let usageSnapshot = null;
   let metricsAnchor = null;
   let enabled = true;
+  try { enabled = localStorage.getItem(enabledKey) !== "false"; } catch {}
   let active = false;
   let ready = false;
   let composer = null;
@@ -469,7 +472,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   function usageRequest() {
-    return usageEnabled ? localThread() : null;
+    return enabled && usageEnabled ? localThread() : null;
   }
 
   function setUsageEnabled(value) {
@@ -746,6 +749,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (mac) panel.inert = !open;
     if (open) {
       panel.hidden = false;
+      if (!enabled) activateTab(effectsTab);
       updateOutline();
       updatePosition(position);
       if (!mac) playPulse();
@@ -1268,12 +1272,27 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     setUsageEnabled(checked);
   });
   listen(window, "storage", (event) => {
-    if (!event.isTrusted || (event.key !== usageKey && event.key !== null)) return;
-    if (event.storageArea === localStorage) setUsageEnabled(localStorage.getItem(usageKey) !== "false");
+    if (!event.isTrusted || event.storageArea !== localStorage) return;
+    if (event.key === usageKey || event.key === null) setUsageEnabled(localStorage.getItem(usageKey) !== "false");
+    if (event.key === enabledKey || event.key === null) setPrismEnabled(localStorage.getItem(enabledKey) !== "false");
   });
-  listen(toggle, "click", () => {
-    enabled = !enabled;
-    if (!enabled) clearQuestionHighlight();
+  listen(toggle, "click", (event) => {
+    if (!event.isTrusted) return;
+    const next = !enabled;
+    try { localStorage.setItem(enabledKey, String(next)); } catch {}
+    setPrismEnabled(next);
+  });
+
+  function setPrismEnabled(value) {
+    if (enabled === value) return;
+    enabled = value;
+    if (!enabled) {
+      clearQuestionHighlight();
+      if (panelOpen) {
+        activateTab(effectsTab);
+        toggle.focus({ preventScroll: true });
+      }
+    }
     rulePreview = "";
     updateLiveScene();
     if (mac && !enabled) {
@@ -1281,8 +1300,9 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       optics.suspend();
     }
     updateToggleLabel();
+    syncUsageRoute();
     scheduleRefresh();
-  });
+  }
 
   listen(window, "pointermove", (event) => {
     pointer = { x: event.clientX, y: event.clientY };
@@ -1361,6 +1381,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
 
   function updateToggleLabel() {
     toggle.textContent = i18n.text(enabled ? "effects.pause" : "effects.resume");
+    dock.toggleAttribute("data-tg-paused", !enabled);
   }
 
   function syncLanguage() {

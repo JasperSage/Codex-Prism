@@ -507,7 +507,6 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       })()`), locale);
     }
     await switchLanguage("en", "en");
-    await click(".usage-enabled");
     await click("#tg-tab-effects");
     if (mac) {
       await evaluate("(() => {const el=s.querySelector('.motion');el.value='enhanced';el.dispatchEvent(new Event('change'));})()");
@@ -534,8 +533,17 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     }
     await click(".toggle");
     await until("!a.state().enabled && !document.querySelector('[data-tg-chrome]')");
+    await cmd("Page.reload");
+    await until("a?.state().mounted && !a.state().enabled && !document.querySelector('[data-tg-chrome]') && a.usageRequest() === null");
+    assert.equal(await evaluate("s.querySelector('.usage-enabled').checked"), true);
+    await click(".handle");
+    assert.ok(await evaluate("!s.getElementById('tg-view-effects').hidden && getComputedStyle(s.querySelector('.tabs')).display === 'none'"));
     await click(".toggle");
     await until("a.state().enabled && !!document.querySelector('[data-tg-chrome]')");
+    assert.equal(await evaluate("a.usageRequest()?.thread"), thread);
+    await click("#tg-tab-usage");
+    await click(".usage-enabled");
+    await click("#tg-tab-effects");
     if (mac) {
       await evaluate("(() => {const button = s.querySelector('.panel-head .close');button.focus();button.dispatchEvent(new KeyboardEvent('keydown',{ key:'Escape', bubbles:true }));})()");
       assert.ok(await evaluate("s.querySelector('.panel').hidden && s.activeElement === s.querySelector('.handle') && a.state().animations === 0"));

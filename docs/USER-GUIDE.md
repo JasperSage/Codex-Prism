@@ -22,7 +22,9 @@ Use Windows x64 and a compatible Microsoft Store build of Codex. Prism uses Wind
 
 1. Download and fully extract the Windows ZIP. [Windows x64 stable](https://github.com/JasperSage/Codex-Prism/releases/download/v0.4.0/Codex-Prism-Windows-x64.zip)
 2. Quit Codex Prism if it is open, then double-click **Install-Codex-Prism.cmd** in the extracted folder.
-3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it.
+3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it. Use this shortcut for daily launches, or pin it to the taskbar once.
+
+The installer from `main` also links **Codex** or **ChatGPT** shortcuts in your desktop or Start menu that point directly to the installed Microsoft Store Codex executable. Those shortcuts then open Codex with Prism. Uninstalling Prism restores the saved shortcuts. Use a linked shortcut or **Codex Prism** in place of the Microsoft Store app tile.
 
 Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without installing it and see startup progress in the console.
 
@@ -44,6 +46,8 @@ To build v0.4.0-beta.1 from source:
 
 2. Open `dist/Codex-Prism-macOS-universal-preview.dmg`, drag **Codex Prism** to Applications, and open it. The app bundles its runtime. The preview uses ad-hoc signing and is intended for testing on the Mac that built it.
 3. If Codex is running, save your work, choose **Wait for Codex**, and quit Codex from its menu. Prism reopens Codex. Look for Ray when the workspace opens. If Prism shows a compatibility message, choose **Open Original Codex** to open the official app.
+
+Keep **Codex Prism** in the Dock for daily launches.
 
 For smoke tests and signed distribution builds, see the [macOS development guide](../CONTRIBUTING.md#macos).
 
@@ -69,7 +73,7 @@ Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow 
 
 In **Effects → Workspace scenes**, apply a light and layout preset in one click. **Focus** uses low, still light with the Classic layout. **Review** pairs Tidal facets with a Workbench outline in wide windows. **Showcase** uses bright amber aurora light with the Classic layout. Adjust a scene to suit your workspace. A combination outside the presets appears as **Custom**. Select **Undo** to reverse the last scene switch before editing a scene setting or reloading the window.
 
-Choose **Workbench** under **Thread layout** to see a side outline when there is room. **Pause skin** removes the visual overlay until you select **Resume skin**.
+Choose **Workbench** under **Thread layout** to see a side outline when there is room. In `main` builds, **Pause Prism** in the Effects tab removes the overlay and pauses usage and task updates. Ray stays available with a **Resume Prism** button. The pause setting carries across windows and launches.
 
 The macOS preview offers **Gentle**, **Enhanced**, and **Still** under **Light motion**. Gentle is the default. It adds a short startup refraction and brief animations for drag release, panel opening and tab switches, task state, and new chart bars. Prism follows the system's reduced-motion setting.
 
@@ -81,7 +85,7 @@ Ray, the outline, task messages, chart labels, and number formats follow the dis
 
 Open **Ray → Effects → Live scenes**. Choose a scene for **While working**, **Awaiting approval**, or **Just finished**. For a first setup, try **Focus** while working, **Showcase** for approval, and **Review** at completion. A row’s preview button applies its light temporarily, even before you connect task activity.
 
-To run the rules on real tasks, connect task activity and open a local thread. Rules follow events from that thread. The lighting returns to your saved scene when the stage ends or you switch threads. A manual lighting adjustment takes precedence for the current stage. Rules preserve the thread layout and respect Pause skin and system Reduce Motion. Choose **Keep current** for any stage you want to leave alone.
+To run the rules on real tasks, connect task activity and open a local thread. Rules follow events from that thread. The lighting returns to your saved scene when the stage ends or you switch threads. A manual lighting adjustment takes precedence for the current stage. Rules preserve the thread layout and respect the pause setting and system Reduce Motion. Choose **Keep current** for any stage you want to leave alone.
 
 ## Share a scene
 
@@ -119,7 +123,7 @@ In **Ray → Thread**, select **Connect task activity**. Follow the Codex prompt
 
 ## Update, restore, and uninstall
 
-- On **Windows**, quit Codex and run the new `Install-Codex-Prism.cmd` to update. Your shortcuts still work. For the original appearance, quit Codex and reopen it from its original shortcut. To uninstall, quit Prism and run **Uninstall Codex Prism** from the Start menu.
+- On **Windows**, quit Codex and run the new `Install-Codex-Prism.cmd` to update. Open Ray and pause Prism to return to the original appearance. To uninstall and restore linked shortcuts, quit Codex and run **Uninstall Codex Prism** from the Start menu.
 - On **macOS**, quit Prism and replace the app in Applications to update. To restore the original appearance in an open Codex window, choose **Quit Codex Prism** from Prism's Dock menu. To uninstall, quit Prism and move **Codex Prism.app** to the Trash.
 
 Manage the optional activity hook on the Codex plugin page.

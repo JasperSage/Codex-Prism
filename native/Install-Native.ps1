@@ -1,7 +1,8 @@
 ﻿[CmdletBinding()]
-param([switch]$Uninstall, [switch]$ConfirmRemoval)
+param([switch]$Uninstall, [switch]$ConfirmRemoval, [switch]$LinkCodexShortcuts)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'WindowsShortcuts.ps1')
 $sourceRoot = Split-Path -Parent $PSScriptRoot
 $localRoot = [IO.Path]::GetFullPath($env:LOCALAPPDATA).TrimEnd('\')
 $installRoot = Join-Path $localRoot 'CodexPrism'
@@ -17,6 +18,7 @@ $files = @(
     'LICENSE'
     'native\Install-Native.ps1'
     'native\Start-Native.ps1'
+    'native\WindowsShortcuts.ps1'
     'native\compatibility.json'
     'native\companion.css'
     'native\companion.html'
@@ -50,6 +52,7 @@ $managedFolders = @(
     '.agents'
     'native\locales'
     'native'
+    'shortcuts'
 )
 
 function Assert-ManagedDirectory([string]$Path) {
@@ -91,10 +94,7 @@ function New-LinkInfo([string]$Path, [string]$Target, [string]$Arguments, [strin
 }
 
 function Test-OwnedLink($Definition) {
-    $item = Get-Item -LiteralPath $Definition.Path -Force
-    if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
-    $link = $wsh.CreateShortcut($Definition.Path)
-    return $link.TargetPath -ieq $Definition.Target -and [string]$link.Arguments -eq $Definition.Arguments
+    return Test-PrismShortcutTarget $wsh $Definition.Path $Definition.Target $Definition.Arguments
 }
 
 function Remove-OwnedLinks {
@@ -119,6 +119,15 @@ try {
     Assert-ManagedDirectory $installRoot
     if (-not $desktop -or -not $programs) { throw 'Could not find your desktop or Start menu folder.' }
     $wsh = New-Object -ComObject WScript.Shell
+    $codexLinks = foreach ($folder in @(@{Name='desktop'; Path=$desktop}, @{Name='start'; Path=$programs})) {
+        foreach ($name in @('Codex', 'ChatGPT')) {
+            [pscustomobject]@{
+                Path = Join-Path $folder.Path "$name.lnk"
+                Backup = 'shortcuts\{0}-{1}.lnk' -f $folder.Name, $name
+            }
+        }
+    }
+    $managedFiles += $codexLinks.Backup
     $uninstallArgs = '-NoProfile -WindowStyle Hidden -File "{0}" -Uninstall -ConfirmRemoval' -f $uninstaller
     $links = @(
         New-LinkInfo (Join-Path $desktop 'Codex Prism.lnk') $entry '' 'Open native Codex with Prism'
@@ -138,7 +147,12 @@ try {
             $confirm = [Windows.Forms.MessageBox]::Show('Uninstall Codex Prism and remove its shortcuts?', 'Codex Prism', 'OKCancel', 'Question')
             if ($confirm -ne [Windows.Forms.DialogResult]::OK) { exit 0 }
         }
-        if ($hasInstall) { Remove-ManagedFiles $installRoot }
+        if ($hasInstall) {
+            foreach ($shortcut in $codexLinks) {
+                Restore-PrismCodexShortcut $wsh $shortcut.Path (Join-Path $installRoot $shortcut.Backup) $entry
+            }
+            Remove-ManagedFiles $installRoot
+        }
         Remove-OwnedLinks
         Show-InstallMessage 'Codex Prism was removed. You can open Codex from its original shortcut.'
         exit 0
@@ -168,6 +182,18 @@ try {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
             Copy-Item -LiteralPath (Join-Path $sourceRoot $file) -Destination $target
         }
+        if ($hasInstall) {
+            foreach ($shortcut in $codexLinks) {
+                $backup = Get-Item -LiteralPath (Join-Path $installRoot $shortcut.Backup) -Force -ErrorAction SilentlyContinue
+                if (!$backup) { continue }
+                if ($backup.PSIsContainer -or ($backup.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    throw "Invalid shortcut backup path: $($backup.FullName)"
+                }
+                $destination = Join-Path $stage $shortcut.Backup
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
+                [IO.File]::Copy($backup.FullName, $destination)
+            }
+        }
         & $compiler /nologo /target:winexe /platform:x64 /langversion:5 /codepage:65001 '/reference:System.Windows.Forms.dll' "/out:$stagedExe" $launcherSource
         if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($stagedExe)) { throw 'Could not compile the desktop launcher.' }
         [IO.File]::WriteAllText((Join-Path $stage $markerName), $expectedMarker)
@@ -175,8 +201,11 @@ try {
         if ($hasInstall) { [IO.Directory]::Move($installRoot, $previous) }
         [IO.Directory]::Move($stage, $installRoot)
         $swapped = $true
-        $app = Get-AppxPackage -Name OpenAI.Codex | Where-Object { $_.PackageFamilyName -eq 'OpenAI.Codex_2p2nqsd0c76g0' } | Select-Object -First 1
-        $icon = if ($app) { (Join-Path $app.InstallLocation 'app\ChatGPT.exe') + ',0' } else { $entry + ',0' }
+        $app = Get-AppxPackage -Name OpenAI.Codex | Where-Object {
+            $_.Architecture -eq 'X64' -and $_.PackageFamilyName -eq 'OpenAI.Codex_2p2nqsd0c76g0'
+        } | Sort-Object Version -Descending | Select-Object -First 1
+        $codex = if ($app) { Join-Path $app.InstallLocation 'app\ChatGPT.exe' }
+        $icon = if ($codex) { "$codex,0" } else { "$entry,0" }
         foreach ($definition in $links) {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($definition.Path))
             $link = $wsh.CreateShortcut($definition.Path)
@@ -196,6 +225,17 @@ try {
     } finally {
         Remove-ManagedFiles $stage
         if ($installed) { Remove-ManagedFiles $previous }
+    }
+    if ($LinkCodexShortcuts -and $codex -and [IO.File]::Exists($codex)) {
+        foreach ($shortcut in $codexLinks) {
+            try {
+                if (Set-PrismCodexShortcut $wsh $shortcut.Path (Join-Path $installRoot $shortcut.Backup) $codex $entry) {
+                    Write-Host "Opens Codex with Prism: $($shortcut.Path)"
+                }
+            } catch {
+                Write-Warning "Could not link $($shortcut.Path). Use the Codex Prism shortcut to open Codex."
+            }
+        }
     }
     Show-InstallMessage 'Installation complete. Open Codex Prism from the desktop or Start menu.'
 } catch {

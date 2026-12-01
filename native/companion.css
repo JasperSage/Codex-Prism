@@ -382,6 +382,11 @@ textarea {
 .effect-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .effect-actions button { flex: 1 0 auto; min-height: 32px; text-align: center; }
 .effect-actions button:disabled { opacity: .48; cursor: default; }
+:host([data-tg-paused]) .tabs,
+:host([data-tg-paused]) .phase,
+:host([data-tg-paused]) .view:not(#tg-view-effects),
+:host([data-tg-paused]) #tg-view-effects > :not(.effect-actions),
+:host([data-tg-paused]) .effect-actions > :not(.toggle) { display: none; }
 .usage-state { margin-top: 12px; }
 .usage-data { margin-top: 12px; }
 .context-reading, .readings > div, .turn-figure { padding: 10px; margin: 0; border: 1px solid var(--tg-widget-line); border-radius: 8px; background: var(--tg-widget-well); min-width: 0; }

@@ -460,7 +460,7 @@ async function watchRenderer(app, bridge, report, signal) {
     const state = ${bridge.readState};
     const skin = !state?.active || !state.mounted ? "waiting" :
       !state.enabled ? "paused" : document.documentElement.dataset.tideglass ? "mounted" : "waiting";
-    return { skin, thread: globalThis.__tideglassNative?.localThread(), usage: globalThis.__tideglassNative?.usageRequest() };
+    return { skin, thread: state?.enabled ? globalThis.__tideglassNative.localThread() : null, usage: globalThis.__tideglassNative?.usageRequest() };
   })()`;
   let lastMessage;
   let mounted = false;
@@ -474,11 +474,14 @@ async function watchRenderer(app, bridge, report, signal) {
         mounted = true;
         message = "Prism is active. Look for Ray in the Codex window.";
       } else if (states.some((state) => state?.skin === "paused")) {
-        message = "Prism is paused. Resume it from Ray's Effects tab.";
+        mounted = true;
+        message = "Prism is paused. Open Ray to resume it.";
       } else {
         message = records.length ? "Connected to Codex. Waiting for the workspace." : "Startup pipe connected. Waiting for the Codex window.";
       }
-      await bridge.syncActivity(records, states).catch(() => {});
+      if (states.some((state) => state && state.skin !== "paused")) {
+        await bridge.syncActivity(records, states).catch(() => {});
+      }
       await bridge.syncUsage(records, states).catch(() => {});
     } catch (error) {
       if (app.exited()) break;

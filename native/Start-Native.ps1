@@ -84,11 +84,17 @@ try {
     $package = Get-AppxPackage -Name $compatibility.package | Where-Object {
         $_.Architecture -eq 'X64' -and $_.PackageFamilyName -eq $packageFamily
     } | Sort-Object Version -Descending | Select-Object -First 1
-    if (-not $package -or $package.Version.ToString() -notin $compatibility.versions) {
-        throw ('This release supports Microsoft Store Codex on Windows x64, versions {0}.' -f ($compatibility.versions -join ', '))
-    }
+    if (-not $package) { throw 'Install Microsoft Store Codex for Windows x64 first.' }
     $executable = Join-Path $package.InstallLocation 'app\ChatGPT.exe'
     if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw 'The native Codex executable was not found.' }
+    if ($package.Version.ToString() -notin $compatibility.versions) {
+        if ($Shortcut -and !$isolated) {
+            Write-LaunchStatus "Opening Codex $($package.Version) with its original appearance until Prism supports this build."
+            Start-Process -FilePath $executable -WorkingDirectory ([IO.Path]::GetDirectoryName($executable))
+            exit 0
+        }
+        throw ('This release supports Microsoft Store Codex on Windows x64, versions {0}.' -f ($compatibility.versions -join ', '))
+    }
     $node = Join-Path $package.InstallLocation 'app\resources\cua_node\bin\node.exe'
     if (-not (Test-Path -LiteralPath $node -PathType Leaf)) {
         $node = (Get-Command node.exe -ErrorAction SilentlyContinue).Source

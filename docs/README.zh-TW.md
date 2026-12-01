@@ -20,6 +20,8 @@
 2. 若浮光正在執行，先從 Codex 選單結束程式，再於解壓縮的資料夾裡按兩下 **Install-Codex-Prism.cmd**。
 3. 從桌面或開始功能表開啟 **Codex Prism**。如果 Codex 已在執行，請先儲存工作，再依提示從 Codex 選單結束程式。浮光會重新開啟原生視窗。
 
+日常使用可將 **Codex Prism** 固定到工作列。`main` 的安裝程式也會接入桌面或開始功能表中直接指向 Microsoft Store 版 Codex 的 **Codex** 或 **ChatGPT** 捷徑，解除安裝時會復原原有捷徑。
+
 想先試用，可執行 `Start-Native-Prism.cmd` 查看啟動進度。如果 Windows 封鎖下載的 PowerShell 指令碼，請先確認來源。確定信任後，到 ZIP 的**內容 → 解除封鎖**，再重新解壓縮。
 
 ## macOS 預覽
@@ -28,13 +30,15 @@
 
 下載並打開上方的 DMG，將 **Codex Prism** 拖入「應用程式」。預覽版採用臨時簽署（ad-hoc signing）。若 macOS 封鎖應用程式，可用同一版本的原始碼在本機建置。[下載與驗證（英文）](USER-GUIDE.md#downloads-and-checksums) · [建置步驟（英文）](USER-GUIDE.md#macos-preview)
 
+將 **Codex Prism** 保留在 Dock，即可用它日常啟動 Codex。
+
 ## 介面語言
 
 浮光會跟隨 Codex 設定的顯示語言。Codex 套用後，小鰩、對話索引、任務提示、圖表和數字格式都會更新。支援繁體中文、簡體中文、英文、日文和韓文，其他語言會顯示英文。安裝程式、啟動器訊息與選用外掛的目錄資訊採用英文。
 
 ## 光效與版面
 
-點選小鰩可開啟面板。拖曳小鰩，或將焦點移到小鰩後按方向鍵，就能移動它。在**光效**頁變更折射形態與光譜，分別調整光場強度和描邊亮度，或試播啟動動畫。浮光會依照系統的減少動態效果設定運作。空間足夠時，**光學工作台**會顯示對話索引。選擇**暫停佈景**可暫時移除視覺效果。
+點選小鰩可開啟面板。拖曳小鰩，或將焦點移到小鰩後按方向鍵，就能移動它。在**光效**頁變更折射形態與光譜，分別調整光場強度和描邊亮度，或試播啟動動畫。浮光會依照系統的減少動態效果設定運作。空間足夠時，**光學工作台**會顯示對話索引。`main` 版可在**光效**頁選擇**暫停浮光**。光效、用量和任務更新會暫停，設定會在重啟後保留。再次點選小鰩可恢復。
 
 開啟**小鰩 → 光效 → 工作場景**，即可切換三組設定。
 
@@ -78,7 +82,7 @@
 
 ## 更新、解除安裝與疑難排解
 
-- **Windows x64**　結束 Codex 後執行新版 `Install-Codex-Prism.cmd` 即可更新。要恢復原生外觀，可從原版 Codex 圖示重新開啟。要解除安裝，請從開始功能表開啟 **Uninstall Codex Prism**。
+- **Windows x64**　結束 Codex 後執行新版 `Install-Codex-Prism.cmd` 即可更新。要恢復原生外觀，可從小鰩暫停浮光。從開始功能表執行 **Uninstall Codex Prism** 即可解除安裝並復原已接入的捷徑。
 - **macOS**　結束浮光後，替換「應用程式」中的浮光即可更新。從 Dock 選單選擇 **Quit Codex Prism** 可恢復目前視窗的原生外觀。若要移除，結束浮光並將 **Codex Prism.app** 移到垃圾桶。
 - 兩個平台皆可在 Codex 外掛頁面管理選用的任務 Hook。
 - **啟動失敗**　Windows 可查看 `%LOCALAPPDATA%\Tideglass\native-launch.log`，macOS 可查看 `~/Library/Logs/Codex Prism/native-launch.log`。若 Codex 剛更新，請核對[相容版本](../native/compatibility.json)。

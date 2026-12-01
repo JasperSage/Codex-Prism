@@ -33,6 +33,9 @@ jobs:
       - name: Verify Windows renderer
         shell: pwsh
         run: node renderer-probe/preview.cjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
+      - name: Verify Codex shortcut linking and restoration
+        shell: powershell
+        run: .\test\windows-shortcuts.ps1
       - name: Package and verify Windows installer
         shell: pwsh
         env:
@@ -56,7 +59,7 @@ jobs:
             (Join-Path $programs 'Uninstall Codex Prism.lnk')
           )
           foreach ($operation in @('install', 'update')) {
-            & powershell.exe -NoProfile -NonInteractive -File $installer
+            & powershell.exe -NoProfile -NonInteractive -File $installer -LinkCodexShortcuts
             if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $entry -PathType Leaf)) {
               throw "Windows $operation failed."
             }
