@@ -568,10 +568,20 @@ async function run(browserPath, outputDir, mac) {
       : "Verified Windows renderer interaction, scene JSON and usage CSV files, turn comparison, locales, layout, and reload.");
   } finally {
     server.close();
+    server.closeAllConnections?.();
     if (!exited) await call("Browser.close", {}, undefined, 1500).catch(() => {});
     await Promise.race([done, wait(2000)]);
     if (!exited) browser.kill();
     await Promise.race([done, wait(1000)]);
+    app.disconnect();
+    if (!exited) {
+      browser.kill("SIGKILL");
+      await Promise.race([done, wait(1000)]);
+    }
+    if (!exited) {
+      browser.unref();
+      throw new Error("The isolated Chromium process did not exit.");
+    }
     if (exited && fs.existsSync(profile) && path.dirname(fs.realpathSync(profile)) === temp) {
       fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }

@@ -93,12 +93,16 @@ jobs:
           name: windows
           path: ${{ runner.temp }}/Codex-Prism-Windows-x64.zip
           if-no-files-found: error
-      - name: Verify macOS renderer and bundled runtime
+      - name: Verify macOS renderer
         if: runner.os == 'macOS'
+        timeout-minutes: 4
+        run: node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos
+      - name: Verify macOS installer and bundled runtime
+        if: runner.os == 'macOS'
+        timeout-minutes: 10
         env:
           PRISM_EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
-          node renderer-probe/preview.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --macos
           node scripts/build-macos.cjs --out "$RUNNER_TEMP/prism"
           "$RUNNER_TEMP/prism/Codex Prism.app/Contents/MacOS/node" --jitless -e 'require("node:assert/strict").equal(process.arch, process.env.PRISM_EXPECTED_ARCH)'
           cd "$RUNNER_TEMP/prism"
