@@ -82,7 +82,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     };
     async function click(selector, inShadow = true) {
       if (mac && inShadow && selector !== ".handle") {
-        await until("s.querySelector('.panel').getAnimations().length === 0");
+        await until("s.querySelector('.panel').getAnimations().length === 0 && s.querySelector('#tg-view-usage').getAnimations().length === 0");
       }
       if (inShadow && selector === "#tg-tab-usage") {
         if (await evaluate("!s.querySelector('.panel').hidden && s.querySelector('.panel').hasAttribute('data-usage')")) return;
