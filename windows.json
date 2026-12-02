@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "0.5.3",
+  "version": "0.5.4",
   "channel": "stable",
   "asset": "Codex-Prism-Windows-x64.zip",
-  "sha256": "24a02d8b86cd3a5f3281e34045491678a6160b29c4ba25ed8dd604421a4ccbe3",
-  "bytes": 4857700
+  "sha256": "ed7c1d700c2b1f261db0a8b9a0f710bc1bc905c39d01a7c71ef508dc4b53d1d5",
+  "bytes": 4929627
 }
