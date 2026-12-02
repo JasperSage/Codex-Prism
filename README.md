@@ -11,7 +11,7 @@ Codex Prism adds adjustable prism lighting, workspace scenes, and a draggable co
 
 ## Install
 
-- **Windows x64.** Extract the ZIP and double-click `Install-Codex-Prism.cmd` once. Choose whether a **ChatGPT** desktop shortcut should open Prism. Use that shortcut or **Codex Prism** for daily launches. [Windows guide](docs/USER-GUIDE.md#windows-installation)
+- **Windows x64.** Extract the ZIP and double-click `Install-Codex-Prism.cmd` once. Pin the **Codex Prism** shortcut with the Prism icon to the taskbar for daily launches. Setup can also add a **ChatGPT** desktop shortcut. [Windows guide](docs/USER-GUIDE.md#windows-installation)
 - **macOS 14+.** Open the DMG, drag **Codex Prism** to Applications, and keep it in the Dock. The preview supports Apple Silicon and the listed native Codex build. [macOS guide](docs/USER-GUIDE.md#macos-preview) · [Compatibility](native/compatibility.json)
 
 [Install with an agent](docs/INSTALL-WITH-AN-AGENT.md). The installer picks the public package for your platform and verifies it. You can keep your existing Prism settings when upgrading.

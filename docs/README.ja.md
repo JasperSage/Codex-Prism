@@ -22,7 +22,7 @@ Windows x64 と [対応する Microsoft Store 版 Codex](../native/compatibility
 2. Codex Prism が開いている場合は Codex のメニューから終了し、展開先の **Install-Codex-Prism.cmd** をダブルクリックします。
 3. デスクトップまたはスタートメニューから **Codex Prism** を開きます。Codex が開いている場合は、作業を保存し、案内に従って Codex のメニューから終了してください。Prism がネイティブウィンドウを開き直します。
 
-**Codex Prism** のショートカットから Prism 付きで起動でき、タスクバーにも固定できます。Microsoft Store のアプリ項目からは Codex を直接開けます。Prism の読み込み前に Codex が異常終了した場合は、登録済みのアプリを一度開きます。
+プリズムのアイコンが付いた **Codex Prism** をタスクバーに固定してください。そのアイコンから毎回 Prism 付きで起動でき、開いたウィンドウも同じアイコンにまとまります。Microsoft Store 版の ChatGPT を固定している場合は、そこから通常のアプリが開きます。Prism の読み込み前に Codex が異常終了した場合は、登録済みのアプリを一度開きます。
 
 初回のセットアップで **Yes** を選ぶと、Prism 付きで開く **ChatGPT** のデスクトップショートカットも追加できます。**No** なら個別の **Codex Prism** ショートカットを使います。Microsoft Store の項目からは Codex を直接開けます。更新しても選択は引き継がれます。
 

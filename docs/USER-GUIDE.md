@@ -23,9 +23,11 @@ Use Windows x64 and a compatible Microsoft Store build of Codex. Prism uses Wind
 
 1. Download the Windows ZIP and choose **Extract All** in File Explorer. [Windows x64 stable](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip)
 2. Quit Codex Prism if it is open, then double-click **Install-Codex-Prism.cmd** in the extracted folder. Choose **Yes** to also set up a **ChatGPT** desktop shortcut, or **No** to use the separate **Codex Prism** shortcut.
-3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it. Use this shortcut for daily launches, or pin it to the taskbar once.
+3. Open **Codex Prism** from the desktop or Start menu. If Codex is running, save your work and quit Codex from its menu when prompted. Prism will reopen it.
 
-If Codex exits before the overlay loads, Prism tries the registered Microsoft Store app once. With the optional **ChatGPT** shortcut, use the desktop icon to open it with Prism. The Microsoft Store app entry opens Codex directly. Updates keep your shortcut choice, and uninstall restores the original shortcuts.
+To launch from the taskbar, pin the **Codex Prism** shortcut with the Prism icon once. The running Codex window groups under that pin. An existing Microsoft Store ChatGPT pin opens the original app. The optional **ChatGPT** desktop shortcut also opens Codex with Prism.
+
+If Codex exits before the overlay loads, Prism tries the registered Microsoft Store app once. Updates keep your shortcut choice, and uninstall restores the original shortcuts.
 
 Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without installing it and see startup progress in the console.
 

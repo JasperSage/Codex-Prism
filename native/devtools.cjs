@@ -96,6 +96,7 @@ function assertStoreExecutable(file) {
 
 function spawnHost(executable, { isolated = false, isolatedLocale } = {}) {
   const env = { ...process.env };
+  delete env.CODEX_PRISM_TASKBAR;
   if (process.platform === "darwin") {
     env.CODEX_PRISM_NODE = process.execPath;
   } else {
@@ -140,6 +141,7 @@ function spawnHost(executable, { isolated = false, isolatedLocale } = {}) {
     call,
     onEvent,
     done,
+    pid: child.pid,
     scratch,
     exited: () => finished,
     disconnect() {

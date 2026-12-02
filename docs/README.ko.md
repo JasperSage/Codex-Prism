@@ -22,7 +22,7 @@ Windows x64와 [지원되는 Microsoft Store 버전의 Codex](../native/compatib
 2. Codex Prism이 열려 있으면 Codex 메뉴에서 종료한 뒤 압축을 푼 폴더의 **Install-Codex-Prism.cmd**를 두 번 클릭합니다.
 3. 바탕 화면 또는 시작 메뉴의 **Codex Prism**을 엽니다. Codex가 실행 중이라면 작업을 저장하고 안내에 따라 Codex 메뉴에서 종료하세요. Prism이 네이티브 창을 다시 엽니다.
 
-**Codex Prism** 바로가기로 Prism을 함께 실행할 수 있으며 작업 표시줄에 고정할 수도 있습니다. Microsoft Store 앱 항목에서 Codex를 직접 열 수 있습니다. Prism을 불러오기 전에 Codex가 비정상 종료되면 등록된 앱을 한 번 엽니다.
+프리즘 아이콘이 있는 **Codex Prism** 바로가기를 작업 표시줄에 고정하세요. 그 아이콘으로 Codex를 열면 Prism이 함께 시작되고 열린 창도 같은 아이콘에 묶입니다. 기존 Microsoft Store ChatGPT 고정 항목은 기본 앱을 엽니다. Prism을 불러오기 전에 Codex가 비정상 종료되면 등록된 앱을 한 번 엽니다.
 
 처음 설치할 때 **Yes**를 선택하면 Prism을 여는 **ChatGPT** 바탕 화면 바로가기도 추가됩니다. **No**를 선택하면 별도의 **Codex Prism** 바로가기를 사용합니다. Microsoft Store 항목에서 Codex를 직접 열 수 있습니다. 업데이트 후에도 선택이 유지됩니다.
 

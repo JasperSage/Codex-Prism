@@ -217,7 +217,12 @@ try {
     $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     if (-not [IO.File]::Exists($compiler)) { throw 'The .NET Framework C# compiler was not found. Try Start-Native-Prism.cmd to launch in portable mode.' }
     $launcherSource = Join-Path $PSScriptRoot 'DesktopLauncher.cs'
-    if (-not [IO.File]::Exists($launcherSource)) { throw 'The installer source file is missing. Extract the complete release archive.' }
+    $taskbarSource = Join-Path $PSScriptRoot 'WindowsTaskbar.cs'
+    $launcherIcon = Join-Path $PSScriptRoot 'Prism.ico'
+    if (@($launcherSource, $taskbarSource, $launcherIcon) | Where-Object { -not [IO.File]::Exists($_) }) {
+        throw 'The installer source files are missing. Extract the complete release archive.'
+    }
+    Add-Type -Path $taskbarSource
     foreach ($link in $links) {
         if ((Test-Path -LiteralPath $link.Path) -and -not (Test-OwnedLink $link)) {
             throw "Another application is using this shortcut. $($link.Path)"
@@ -247,23 +252,23 @@ try {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
             [IO.File]::Copy($backup.FullName, $destination)
         }
-        & $compiler /nologo /target:winexe /platform:x64 /langversion:5 /codepage:65001 '/reference:System.Windows.Forms.dll' "/out:$stagedExe" $launcherSource
+        & $compiler /nologo /target:winexe /platform:x64 /langversion:5 /codepage:65001 '/reference:System.Windows.Forms.dll' "/out:$stagedExe" "/win32icon:$launcherIcon" $launcherSource $taskbarSource
         if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($stagedExe)) { throw 'Could not compile the desktop launcher.' }
         [IO.File]::WriteAllText((Join-Path $stage $markerName), $expectedMarker)
 
         if ($hasInstall) { Move-ManagedDirectory $installRoot $previous }
         Move-ManagedDirectory $stage $installRoot
         $swapped = $true
-        $icon = if ($codex) { "$codex,0" } else { "$entry,0" }
         foreach ($definition in $links) {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($definition.Path))
             $link = $wsh.CreateShortcut($definition.Path)
             $link.TargetPath = $definition.Target
             $link.Arguments = $definition.Arguments
             $link.Description = $definition.Description
-            $link.IconLocation = $icon
+            $link.IconLocation = "$entry,0"
             $link.WorkingDirectory = if ($definition.Target -eq $entry) { $installRoot } else { $localRoot }
             $link.Save()
+            if ($definition.Target -eq $entry) { [WindowsTaskbar]::SetShortcutIdentity($definition.Path) }
         }
         $installed = $true
     } catch {
@@ -283,6 +288,9 @@ try {
             try {
                 Set-PrismChatGPTShortcut -Shell $wsh -Path $shortcut.Path -Backup (Join-Path $installRoot $shortcut.Backup) `
                     -Codex $codex -Launcher $entry -Create:$shortcut.Desktop -Template $template
+                if (Test-PrismChatGPTShortcut $wsh $shortcut.Path $entry) {
+                    [WindowsTaskbar]::SetShortcutIdentity($shortcut.Path)
+                }
             } catch {
                 Write-Warning $_.Exception.Message
             }

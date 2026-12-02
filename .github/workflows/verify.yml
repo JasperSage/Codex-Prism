@@ -92,6 +92,7 @@ jobs:
             (Join-Path $programs 'Update Codex Prism.lnk')
             (Join-Path $programs 'Uninstall Codex Prism.lnk')
           )
+          $explorer = New-Object -ComObject Shell.Application
           $chatGPTFixture = Join-Path $desktop 'ChatGPT.lnk'
           $verifyChatGPT = !(Test-Path -LiteralPath $chatGPTFixture)
           if ($verifyChatGPT) {
@@ -107,6 +108,12 @@ jobs:
             }
             foreach ($shortcut in $shortcuts) {
               if (!(Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw "Shortcut missing after ${operation}: $shortcut" }
+            }
+            foreach ($shortcut in $shortcuts[0..1]) {
+              $item = $explorer.NameSpace((Split-Path -Parent $shortcut)).ParseName((Split-Path -Leaf $shortcut))
+              if ($item.ExtendedProperty('System.AppUserModel.ID') -cne 'JasperSage.CodexPrism') {
+                throw "The Prism launch shortcut lost its taskbar identity during $operation."
+              }
             }
             if ($verifyChatGPT -and $operation -eq 'install') {
               Set-PrismChatGPTShortcut -Shell $shell -Path $chatGPTFixture -Backup $chatGPTBackup -Codex $stockFixture -Launcher $entry -Create

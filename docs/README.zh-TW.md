@@ -22,7 +22,7 @@
 2. 若浮光正在執行，先從 Codex 選單結束程式，再於解壓縮的資料夾裡按兩下 **Install-Codex-Prism.cmd**。
 3. 從桌面或開始功能表開啟 **Codex Prism**。如果 Codex 已在執行，請先儲存工作，再依提示從 Codex 選單結束程式。浮光會重新開啟原生視窗。
 
-從 **Codex Prism** 捷徑即可開啟浮光，也可固定到工作列。Microsoft Store 的應用程式項目可直接開啟 Codex。若 Codex 在浮光載入前異常結束，浮光會透過系統入口開啟原版一次。
+將帶有稜鏡圖示的 **Codex Prism** 捷徑固定到工作列。之後使用這個圖示即可連同浮光開啟 Codex，執行中的視窗也會歸在同一圖示下。原有的 Microsoft Store ChatGPT 固定項目會開啟原版。若 Codex 在浮光載入前異常結束，浮光會透過系統入口開啟原版一次。
 
 首次安裝時選 **Yes** 可一併建立開啟浮光的 **ChatGPT** 桌面捷徑，選 **No** 則使用獨立的 **Codex Prism** 捷徑。Microsoft Store 的同名項目仍可直接開啟 Codex。更新會保留選擇，解除安裝時會還原原有的個人捷徑。
 

@@ -534,6 +534,9 @@ async function main(executable, { probe, smoke, shellOnly, smokeLocale, report }
   if (smokeLocale && !Object.hasOwn(catalogs, smokeLocale)) throw new Error("Unknown smoke test locale.");
   const launch = mac ? launchMacApp : launchStoreApp;
   const app = launch(executable, { isolated: smoke || probe, isolatedLocale: smokeLocale });
+  if (windows && !smoke && !probe && app.pid && process.env.CODEX_PRISM_TASKBAR === "1") {
+    console.log("PRISM_CODEX_PROCESS " + app.pid);
+  }
   async function closeIsolated() {
     try { await app.endIsolated(); }
     catch (error) {
