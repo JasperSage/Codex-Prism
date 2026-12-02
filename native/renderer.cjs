@@ -98,6 +98,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
 
   const settingsKey = "tideglass-native-optics";
   const usageKey = "tideglass-native-usage";
+  const usageRevisionKey = "tideglass-native-usage-migration";
   const enabledKey = "tideglass-native-enabled";
   const scenes = {
     focus: { tone: "mint", layout: "classic", motion: "still", geometry: "linear", strength: 16, rim: 26 },
@@ -128,7 +129,11 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   let usageEnabled = stored.usage !== false;
   try {
     const savedUsage = localStorage.getItem(usageKey);
-    if (savedUsage === "true" || savedUsage === "false") usageEnabled = savedUsage === "true";
+    if (localStorage.getItem(usageRevisionKey) !== "1") {
+      usageEnabled = true;
+      localStorage.setItem(usageKey, "true");
+      localStorage.setItem(usageRevisionKey, "1");
+    } else if (savedUsage === "true" || savedUsage === "false") usageEnabled = savedUsage === "true";
     else if (typeof stored.usage === "boolean") localStorage.setItem(usageKey, String(stored.usage));
   } catch {}
   let usageThread = null;
@@ -156,6 +161,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   let entered = false;
   let panelOpen = false;
   let focused = document.hasFocus();
+  let navigationAt = 0;
   const animations = new Map();
   const composerSize = new ResizeObserver(queueRim);
   const layoutSize = new ResizeObserver(scheduleRefresh);
@@ -164,6 +170,37 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const allowMotion = () => lighting.motion !== "still" && !media.matches;
   const canAnimate = () => active && enabled && !document.hidden && allowMotion() && (!mac || focused);
   const amplitude = () => lighting.motion === "enhanced" ? 1.5 : 1;
+
+  function animateNavigation() {
+    const now = performance.now();
+    if (!canAnimate() || now - navigationAt < 350) return;
+    navigationAt = now;
+    requestAnimationFrame(() => {
+      const target = document.querySelector(selectors.frame);
+      if (!target || !canAnimate()) return;
+      animate(target, [{ opacity: .965 }, { opacity: 1 }], 230);
+      const rect = target.getBoundingClientRect();
+      for (let index = 0; index < 3; index++) {
+        const particle = document.createElement("i");
+        particle.setAttribute("data-tg-particle", "");
+        if (index === 0) {
+          particle.setAttribute("data-number", "");
+          particle.textContent = String(Math.floor(Math.random() * 10));
+        }
+        particle.style.left = Math.min(innerWidth - 10, rect.left + 28 + Math.random() * 95) + "px";
+        particle.style.top = Math.max(50, rect.top + 55 + Math.random() * 25) + "px";
+        chrome.append(particle);
+        const drift = (Math.random() - .5) * 16;
+        const flight = particle.animate([
+          { opacity: 0, transform: "translate(0, 2px) scale(.6)" },
+          { opacity: .55, offset: .3 },
+          { opacity: 0, transform: `translate(${drift}px, -${8 + Math.random() * 12}px) scale(1)` },
+        ], { duration: 420 + Math.random() * 180, easing: "ease-out" });
+        flight.onfinish = () => particle.remove();
+        flight.oncancel = () => particle.remove();
+      }
+    });
+  }
 
   function savePreferences() {
     try {
@@ -265,6 +302,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     petFrame = 0;
     stopEntrance();
     for (const element of animations.keys()) stopAnimation(element);
+    for (const particle of chrome.querySelectorAll("[data-tg-particle]")) {
+      for (const flight of particle.getAnimations()) flight.cancel();
+      particle.remove();
+    }
   }
 
   function animateBar(fill) {
@@ -383,6 +424,17 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (mac) panel.style.setProperty("--tg-panel-origin-x", position.x + width / 2 - left + "px");
     panel.toggleAttribute("data-below", openBelow);
     panel.style.setProperty("--tg-panel-space", Math.max(72, openBelow ? below : above) + "px");
+    if (panel.hasAttribute("data-usage") && !readout.hidden) {
+      const rect = readout.getBoundingClientRect();
+      const panelLeft = clamp(rect.right - panelWidth, 8, innerWidth - panelWidth - 8);
+      panel.style.setProperty("--tg-panel-left", panelLeft - position.x + "px");
+      panel.style.top = "auto";
+      panel.style.bottom = (position.y + height - rect.top + 8) + "px";
+      panel.style.setProperty("--tg-panel-space", Math.max(72, rect.top - top - 12) + "px");
+    } else {
+      panel.style.removeProperty("top");
+      panel.style.removeProperty("bottom");
+    }
   }
 
   function putRim() {
@@ -394,7 +446,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     }
     if (metricsAnchor?.isConnected) {
       const anchor = metricsAnchor.getBoundingClientRect();
-      const top = anchor.bottom + 3;
+      const top = anchor.top - 29;
       const width = Math.min(anchor.width, innerWidth - anchor.left - 8);
       readout.hidden = width < 170 || anchor.left < 0 || top < 0 || top + 21 > innerHeight;
       if (!readout.hidden) {
@@ -565,7 +617,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
         strength: lighting.strength / 100,
         motion: allowMotion() && (!mac || focused),
       });
-      setMetricsAnchor(usageThread ? editor?.closest(selectors.composer) || null : null);
+      setMetricsAnchor(localThread() ? editor?.closest(selectors.composer) || null : null);
       placeStudio(scene, frame?.querySelector(selectors.conversation));
       firstEntrance();
     } else {
@@ -767,6 +819,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   function activateTab(tab) {
+    panel.toggleAttribute("data-usage", tab.id === "tg-tab-usage");
+    panel.setAttribute("aria-labelledby", tab.id === "tg-tab-usage" ? "tg-usage-title" : "tg-panel-title");
     if (tab.id !== "tg-tab-effects" && rulePreview) {
       rulePreview = "";
       updateLiveScene();
@@ -786,6 +840,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       }
     }
     panel.scrollTop = 0;
+    updatePosition(position);
     updateRecap();
     if (panelOpen) renderUsage.updateCompareLinks();
   }
@@ -837,6 +892,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   listen(handle, "lostpointercapture", stopDrag);
   listen(handle, "click", (event) => {
     if (clickWasDrag && event.detail !== 0) { clickWasDrag = false; return; }
+    if (!panelOpen && panel.hasAttribute("data-usage")) activateTab(shadow.getElementById("tg-tab-chat"));
     togglePanel(!panelOpen);
   });
   listen(handle, "keydown", (event) => {
@@ -857,24 +913,28 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (event.key !== "Escape") return;
     event.stopPropagation();
     togglePanel(false);
-    handle.focus();
+    (panel.hasAttribute("data-usage") ? readout : handle).focus();
   });
   listen(shadow.querySelector(".close"), "click", () => { togglePanel(false); handle.focus(); });
+  listen(shadow.querySelector(".usage-close"), "click", () => { togglePanel(false); readout.focus(); });
   for (const [index, tab] of tabs.entries()) {
     listen(tab, "click", () => activateTab(tab));
     listen(tab, "keydown", (event) => {
-      const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+      const visibleTabs = tabs.filter(item => !item.hidden);
+      const visibleIndex = visibleTabs.indexOf(tab);
+      const next = { ArrowRight: (visibleIndex + 1) % visibleTabs.length, ArrowLeft: (visibleIndex + visibleTabs.length - 1) % visibleTabs.length, Home: 0, End: visibleTabs.length - 1 }[event.key];
       if (next === undefined) return;
       event.preventDefault();
-      activateTab(tabs[next]);
-      tabs[next].focus();
+      activateTab(visibleTabs[next]);
+      visibleTabs[next].focus();
     });
   }
   listen(readout, "click", () => {
     const tab = shadow.getElementById("tg-tab-usage");
+    if (panelOpen && panel.hasAttribute("data-usage")) { togglePanel(false); return; }
     activateTab(tab);
     togglePanel(true);
-    tab.focus();
+    shadow.querySelector(".usage-close").focus();
   });
   listen(input, "input", () => { ask.disabled = !input.value.trim(); setDraftStatus(""); });
   listen(ask, "click", (event) => {
@@ -1356,7 +1416,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     syncUsageRoute();
     updateLiveScene();
     scheduleRefresh();
+    animateNavigation();
   });
+  listen(document, "click", (event) => {
+    if (!event.isTrusted || dock.contains(event.target) || !event.target.closest) return;
+    const target = event.target.closest('[data-app-action-sidebar-thread-row], [role="tab"], a[href*="settings"], button[aria-label*="Settings"], button[aria-label*="设置"]');
+    if (target) animateNavigation();
+  }, { capture: true, passive: true });
   listen(document, "scroll", queueRim, { capture: true, passive: true });
   listen(document, "focusin", queueRim);
   listen(document, "visibilitychange", () => {

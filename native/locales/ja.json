@@ -88,11 +88,11 @@
   "usage.turns": "ターン別の出力トークン数",
   "usage.earlier": "過去",
   "usage.latest": "最新",
-  "usage.disabled": "オンにすると、ここや入力欄の下に使用量が表示されます。",
+  "usage.disabled": "使用量の集計はオフです。詳細から有効にできます。",
   "usage.waiting": "このスレッドのトークン情報を待っています。",
   "usage.openThread": "ローカルスレッドを開いて使用量を確認できます。",
   "usage.footerWaiting": "使用量 · データ待ち",
-  "usage.footerOpen": "レイの使用量パネルを開く",
+  "usage.footerOpen": "使用量の詳細を開く",
   "usage.windowMissing": "コンテキストの上限を取得できません。",
   "usage.window": "{used} / {capacity} トークン · 直近のモデル呼び出し",
   "usage.turnValue": "{output} トークン · {speed} トークン/秒",
@@ -130,5 +130,6 @@
   "phase.stopped": "ローカルタスクが完了しました",
   "phase.interrupted": "ローカルタスクが中断されました",
   "phase.idle": "実行中のローカルタスクはありません",
-  "phase.disconnected": "ローカルタスクの状況は未連携です"
+  "phase.disconnected": "ローカルタスクの状況は未連携です",
+  "usage.footerIO": "入力 {input} / 出力 {output}"
 }

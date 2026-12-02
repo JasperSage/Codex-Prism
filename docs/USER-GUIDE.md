@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-Prism adds refracted light, Ray, and optional local usage charts to desktop Codex. Windows x64 has a stable installer, and macOS has a preview for Apple Silicon Codex. [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS preview](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2) · [Compatibility](../native/compatibility.json)
+Prism adds refracted light, Ray, and optional local usage charts to desktop Codex. Windows x64 has a stable installer, and macOS has a preview for Apple Silicon Codex. [Windows stable](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS preview](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1) · [Compatibility](../native/compatibility.json)
 
 - [Windows installation](#windows-installation)
 - [macOS preview](#macos-preview)
@@ -33,16 +33,16 @@ Run `Start-Native-Prism.cmd` from the extracted folder to try Prism without inst
 
 Use macOS 14 or later. Native Codex launch in this preview is for Apple Silicon with official Codex **26.1120.50957 (30866)**. The Universal DMG includes an Intel launcher and runtime for packaging tests. [Compatibility](../native/compatibility.json)
 
-Download and open the DMG, then drag **Codex Prism** to Applications and open it from there. The preview uses ad-hoc signing. If macOS offers **Open Anyway** in **System Settings → Privacy & Security**, follow Apple's steps after verifying the download. If approval is unavailable, use the local build below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#downloads-and-checksums) · [Apple's instructions](https://support.apple.com/en-us/102445)
+Download and open the DMG, then drag **Codex Prism** to Applications and open it from there. The preview uses ad-hoc signing. If macOS offers **Open Anyway** in **System Settings → Privacy & Security**, follow Apple's steps after verifying the download. If approval is unavailable, use the local build below. [macOS DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [Verify the download](#downloads-and-checksums) · [Apple's instructions](https://support.apple.com/en-us/102445)
 
 Build the same preview locally if you need a source installation.
 
 1. Install Xcode and Node.js 18 or later on the Mac, then run these commands in Terminal.
 
    ```sh
-   git clone --branch v0.5.0-beta.2 --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.5.1-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs --version v0.5.0-beta.2
+   node scripts/build-macos.cjs --version v0.5.1-beta.1
    ```
 
 2. Open `dist/Codex-Prism-macOS-universal-preview.dmg`, drag **Codex Prism** to Applications, and open it. The app bundles its runtime. The preview uses ad-hoc signing and is intended for testing on the Mac that built it.
@@ -57,7 +57,7 @@ For smoke tests and signed distribution builds, see the [macOS development guide
 Compare the SHA-256 of the installer with the line for your file in the release's `SHA256SUMS.txt`.
 
 - **Windows x64.** Run `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`. [Windows stable release](https://github.com/JasperSage/Codex-Prism/releases/latest)
-- **macOS.** Run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. [macOS preview release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2)
+- **macOS.** Run `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`. [macOS preview release](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1)
 
 ### Preview builds on GitHub
 
@@ -68,13 +68,13 @@ To test a newer commit on `main`, sign in to GitHub and open a successful **Veri
 Click Ray to open the panel. Drag Ray to move it, or focus it and use the arrow keys. Hold Shift to move it farther per press. Press Esc with focus on Ray or inside the panel to close the panel and return focus to Ray.
 
 - **Thread** jumps to a question in the open conversation. To start a new question, write it and select **Open as a Codex draft**, then review and send it in Codex.
-- **Usage** shows token counts and output by turn while **Local thread usage** is on.
+- The **usage summary above the composer** shows context, token totals, and the latest completed turn’s average output rate when available. Select it to open the detailed charts and controls.
 - **Effects** adjusts refraction, spectrum, beam intensity, and rim brightness. Use **Preview animation** to replay the startup refraction or **Reset defaults** to restore the original settings.
 - **Data** imports and exports saved scenes, and exports usage for the open local thread.
 
 In **Effects → Workspace scenes**, apply a light and layout preset in one click. **Focus** uses low, still light with the Classic layout. **Review** pairs Tidal facets with a Workbench outline in wide windows. **Showcase** uses bright amber aurora light with the Classic layout. Adjust a scene to suit your workspace. A combination outside the presets appears as **Custom**. Select **Undo** to reverse the last scene switch before editing a scene setting or reloading the window.
 
-Choose **Workbench** under **Thread layout** to see a side outline when there is room. **Pause Prism** in the Effects tab removes the overlay and pauses usage and task updates. Ray stays available with a **Resume Prism** button. The pause setting carries across windows and launches.
+Thread switches and tab selections show brief variations of the light field. Select **Still** or enable the system setting for reduced motion to stop them. Choose **Workbench** under **Thread layout** to see a side outline when there is room. **Pause Prism** in the Effects tab removes the overlay and pauses usage and task updates. Ray stays available with a **Resume Prism** button. The pause setting carries across windows and launches.
 
 The macOS preview offers **Gentle**, **Enhanced**, and **Still** under **Light motion**. Gentle is the default. It adds a short startup refraction and brief animations for drag release, panel opening and tab switches, task state, and new chart bars. Prism follows the system's reduced-motion setting.
 
@@ -98,9 +98,9 @@ Choose **Import scene** or drop a JSON file onto the import area. Review the swa
 
 ## Local thread usage
 
-Prism enables local usage on a fresh profile. Change it in **Ray → Usage → Local thread usage**. Prism remembers the choice across windows, launches, and updates.
+Prism enables local usage on a fresh profile. This version also enables it once for existing profiles, including profiles that previously disabled it. Open the summary above the composer to change **Local thread usage**. Prism remembers the new choice across windows and launches.
 
-Open a local thread to see the usage readout under the composer. Select it to open the usage panel.
+Open a local thread to see the usage summary above the composer. Select it to open the usage details.
 
 - **Thread total** is the token total recorded by Codex. The input count includes cached input.
 - **Context usage** is the token count from the latest model call divided by the context limit.
@@ -110,7 +110,7 @@ Open a local thread to see the usage readout under the composer. Select it to op
 
 ## Compare and export turns
 
-After enabling **Local thread usage**, open **Usage → Compare turns**. The two most recent complete records are selected initially. Pick a baseline and another turn to see their output tokens, elapsed time, and average output rate. **Change** subtracts the baseline from the second turn. When Ray can match a displayed question to that turn, **Locate question** scrolls to it and briefly outlines it.
+After enabling **Local thread usage**, open the composer summary and choose **Compare turns**. The two most recent complete records are selected initially. Pick a baseline and another turn to see their output tokens, elapsed time, and average output rate. **Change** subtracts the baseline from the second turn. When Ray can match a displayed question to that turn, **Locate question** scrolls to it and briefly outlines it.
 
 To use the figures in a spreadsheet, open **Data → Export usage CSV**. The CSV contains the open thread's available totals and recent completed turns. Turn numbers refer to positions in that sample. Blank cells indicate missing or inapplicable values. Export requires local usage to be enabled.
 

@@ -88,11 +88,11 @@
   "usage.turns": "各輪的 Token 輸出量",
   "usage.earlier": "較早",
   "usage.latest": "最近",
-  "usage.disabled": "開啟後，這裡和輸入框下方會顯示用量。",
+  "usage.disabled": "用量統計已關閉，點選以開啟。",
   "usage.waiting": "正在等待這段對話的 Token 資料。",
   "usage.openThread": "開啟本機對話以查看用量。",
   "usage.footerWaiting": "用量 · 等待對話資料",
-  "usage.footerOpen": "開啟小鰩的用量面板",
+  "usage.footerOpen": "開啟用量詳情",
   "usage.windowMissing": "此對話未提供上下文容量。",
   "usage.window": "{used} / {capacity} Token · 最近一次模型呼叫",
   "usage.turnValue": "{output} Token · {speed} Token/s",
@@ -130,5 +130,6 @@
   "phase.stopped": "剛完成一項本機任務",
   "phase.interrupted": "本機任務已中斷",
   "phase.idle": "目前沒有進行中的本機任務",
-  "phase.disconnected": "尚未連接本機任務狀態"
+  "phase.disconnected": "尚未連接本機任務狀態",
+  "usage.footerIO": "輸入 {input} / 輸出 {output}"
 }

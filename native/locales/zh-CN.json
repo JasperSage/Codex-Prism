@@ -88,11 +88,11 @@
   "usage.turns": "各轮输出量",
   "usage.earlier": "较早",
   "usage.latest": "最近",
-  "usage.disabled": "开启后，这里和输入框下方会显示用量。",
+  "usage.disabled": "用量统计已关闭，点击开启。",
   "usage.waiting": "正在等待这个会话的 Token 数据。",
   "usage.openThread": "打开一个本机会话后查看用量。",
   "usage.footerWaiting": "用量 · 等待会话数据",
-  "usage.footerOpen": "打开小鳐用量面板",
+  "usage.footerOpen": "打开用量详情",
   "usage.windowMissing": "会话未提供上下文容量。",
   "usage.window": "{used} / {capacity} Token · 最近一次模型调用",
   "usage.turnValue": "{output} Token · {speed} Token/s",
@@ -130,5 +130,6 @@
   "phase.stopped": "本机刚结束一轮任务",
   "phase.interrupted": "本机刚中断一轮任务",
   "phase.idle": "本机暂无活动任务",
-  "phase.disconnected": "本机任务状态尚未接入"
+  "phase.disconnected": "本机任务状态尚未接入",
+  "usage.footerIO": "输入 {input} / 输出 {output}"
 }

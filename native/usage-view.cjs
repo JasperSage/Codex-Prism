@@ -155,7 +155,7 @@ function createUsageView(shadow, footer, i18n, animateBar, findQuestion) {
     data.hidden = !snapshot;
     if (!snapshot) {
       message.textContent = text(!enabled ? "usage.disabled" : thread ? "usage.waiting" : "usage.openThread");
-      footer.textContent = text("usage.footerWaiting");
+      footer.textContent = text(!enabled ? "usage.disabled" : "usage.footerWaiting");
       chart([]);
       renderComparison(thread, []);
       return;
@@ -181,6 +181,7 @@ function createUsageView(shadow, footer, i18n, animateBar, findQuestion) {
     footer.replaceChildren(...[
       percentage == null ? null : text("usage.footerContext", { percent: percentage }),
       total == null ? null : text("usage.footerTotal", { total: number(total, "compact") }),
+      input == null && output == null ? null : text("usage.footerIO", { input: number(input, "compact"), output: number(output, "compact") }),
       speed == null ? null : text("usage.footerSpeed", { speed }),
     ].filter(Boolean).map((label) => {
       const item = document.createElement("span");

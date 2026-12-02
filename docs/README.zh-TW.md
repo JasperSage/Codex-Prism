@@ -4,13 +4,13 @@
 
 浮光是為 Windows x64 和 macOS 原生 Codex 開發的社群外掛。你可以調整工作區的稜鏡光效，把小鰩拖到手邊，也可以在輸入框旁查看本機對話用量。
 
-[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 預覽版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 預覽版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows 發布頁](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.2 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
+[Windows 發布頁](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.1-beta.1 發布頁](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1) · [回報問題](https://github.com/JasperSage/Codex-Prism/issues) · [參與開發](CONTRIBUTING.zh-TW.md)
 
 [使用 Agent 安裝或更新（可複製指令）](INSTALL-WITH-AN-AGENT.md)
 
-![深色工作區、小鰩用量面板與輸入框下方的 Token 數據](images/usage.png)
+![深色工作區、用量詳情與輸入框上方的 Token 數據](images/usage.png)
 
 *英文畫面使用示範對話與範例資料。*
 
@@ -68,9 +68,11 @@
 
 ## 本機用量與任務狀態
 
+在本機對話的輸入框上方點選用量摘要，可查看詳細圖表並控制統計。此版本會為舊版使用者重新啟用一次統計，包含先前關閉的使用者。之後可在詳情中關閉，設定會保留。切換對話或頁籤時會顯示短暫的隨機粒子與數字。選擇靜態光場或系統的減少動態效果可關閉動畫。
+
 開啟**本機對話統計**後，可在**用量 → 比較輪次**選擇基準和比較的輪次，查看輸出 Token、整輪耗時與平均速率。配對到原提問時可選擇**定位提問**。在**資料 → 匯出用量 CSV**可取得目前對話的計數與耗時。
 
-開啟一段本機對話後，精簡數據會出現在輸入框下方。點選**近期各輪的輸出量**中的柱狀圖，可查看最近最多 12 輪資料完整的記錄。
+開啟一段本機對話後，精簡數據會出現在輸入框上方。點選**近期各輪的輸出量**中的柱狀圖，可查看最近最多 12 輪資料完整的記錄。
 
 | 數據 | 意義 |
 | --- | --- |
@@ -78,7 +80,7 @@
 | 上下文使用率 | 最近一次模型呼叫的 Token 數除以上下文上限。 |
 | 上一輪平均 | 輸出 Token 數除以整輪耗時，包含工具操作與等待。 |
 
-首次使用時，浮光會開啟本機對話統計。可從**小鰩 → 用量 → 本機對話統計**調整，設定會在各視窗及重啟後保留。
+首次使用時，浮光會開啟本機對話統計。可從輸入框上方的用量詳情調整，設定會在各視窗及重啟後保留。
 
 浮光讀取目前本機對話的計數與耗時，並在記憶體中計算。缺少資料時會顯示 **—** 或等待提示。
 

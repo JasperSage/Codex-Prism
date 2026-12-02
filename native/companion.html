@@ -14,7 +14,7 @@
 
     <div class="tabs" role="tablist" data-i18n-aria-label="companion.tabs">
       <button type="button" id="tg-tab-chat" role="tab" aria-selected="true" aria-controls="tg-view-chat" data-i18n="tab.chat"></button>
-      <button type="button" id="tg-tab-usage" role="tab" aria-selected="false" aria-controls="tg-view-usage" tabindex="-1" data-i18n="tab.usage"></button>
+      <button type="button" id="tg-tab-usage" role="tab" aria-selected="false" aria-controls="tg-view-usage" tabindex="-1" data-i18n="tab.usage" hidden></button>
       <button type="button" id="tg-tab-effects" role="tab" aria-selected="false" aria-controls="tg-view-effects" tabindex="-1" data-i18n="tab.effects"></button>
       <button type="button" id="tg-tab-data" role="tab" aria-selected="false" aria-controls="tg-view-data" tabindex="-1" data-i18n="tab.data"></button>
     </div>
@@ -40,7 +40,8 @@
     <button type="button" class="secondary connect" data-i18n="outline.connect"></button>
   </section>
 
-  <section class="view usage" id="tg-view-usage" role="tabpanel" aria-labelledby="tg-tab-usage" hidden>
+  <section class="view usage" id="tg-view-usage" role="tabpanel" aria-labelledby="tg-usage-title" hidden>
+    <header class="usage-header"><h2 id="tg-usage-title" data-i18n="tab.usage"></h2><button type="button" class="close usage-close" data-i18n-aria-label="companion.close">×</button></header>
     <label class="switch-row">
       <span><strong data-i18n="usage.enable"></strong><small data-i18n="usage.local"></small></span>
       <input class="usage-enabled" type="checkbox">

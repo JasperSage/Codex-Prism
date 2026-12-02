@@ -4,9 +4,9 @@
 
 浮光是为 Windows x64 和 macOS 原生 Codex 开发的社区插件。写代码时可以调低光效，审阅长对话时可以展开目录，也可以让小鳐在输入框旁显示本机会话用量。两个平台在 `main` 共同开发。
 
-[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows 发布页](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.0-beta.2 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2)
+[Windows 发布页](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.1-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1)
 
 [用 Agent 安装或升级（可复制指令）](INSTALL-WITH-AN-AGENT.md)
 
@@ -37,14 +37,14 @@
 
 需要 macOS 14 或更新版本。预览版支持在 Apple Silicon 上启动官方 Codex **26.1120.50957（30866）**。Universal 包也包含供打包测试的 Intel 启动器和运行时。[兼容清单](../native/compatibility.json)
 
-下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.0-beta.2/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
+下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
 
 1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，然后在终端中运行以下命令。
 
    ```sh
-   git clone --branch v0.5.0-beta.2 --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.5.1-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs --version v0.5.0-beta.2
+   node scripts/build-macos.cjs --version v0.5.1-beta.1
    ```
 
 2. 打开 `dist/Codex-Prism-macOS-universal-preview.dmg`，把 **Codex Prism** 拖进「应用程序」，再打开它。应用已附带运行时。浮光预览包采用开发用即席签名，建议在构建它的 Mac 上试用。
@@ -59,7 +59,7 @@
 从安装包的发布页下载 `SHA256SUMS.txt`，与本地算出的 SHA-256 比较。
 
 - **Windows x64。** 运行 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`。[Windows 正式版发布页](https://github.com/JasperSage/Codex-Prism/releases/latest)
-- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.0-beta.2)
+- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1)
 
 ### GitHub 预览包
 
@@ -70,7 +70,7 @@
 单击小鳐打开面板。拖拽小鳐可移动位置，也可先聚焦，再用方向键移动。按住 Shift 可加大步幅。焦点在小鳐或面板内时，按 Esc 关闭面板，焦点回到小鳐。
 
 - 在**会话**页，从「当前会话提问」跳到消息。也可写下问题后选择**打开 Codex 草稿**，到 Codex 确认内容后再发送。
-- 在**用量**页，查看当前会话的 Token 和每轮输出，并可切换**本机会话统计**。
+- 输入框上方的用量摘要显示当前会话的上下文占比、Token 总量和最近一轮平均速率。点击摘要可打开详情和设置。
 - 在**光效**页，选择折射形态或棱镜光谱，分别调整**光场强度**和**描边亮度**。可以开关启动折射动画，随时**预览动画**或**恢复默认**。
 
 打开**小鳐 → 光效 → 工作场景**，即可切换三组设置。
@@ -83,7 +83,7 @@
 
 「会话布局」选**光学工作台**时，窗口空间充足便会在侧边显示会话索引。**小鳐 → 光效 → 暂停浮光**会暂停光效、用量和任务更新，并保留小鳐作为恢复入口。下次打开时继续使用你选择的状态。
 
-macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻盈为默认，包含短时入场折光、拖拽回弹、面板和页签过渡、任务状态光脉冲和新用量柱过渡。浮光遵循系统的「减少动态效果」设置。
+会话切换、页签和设置入口会触发短暂的随机微粒和数字动效。选择静态光场或开启系统的「减少动态效果」可关闭它们。macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻盈为默认，包含短时入场折光、拖拽回弹、面板和页签过渡、任务状态光脉冲和新用量柱过渡。浮光遵循系统的「减少动态效果」设置。
 
 小鳐、会话索引、任务提示、图表和数字格式跟随 Codex 的显示语言。支持简体中文、繁体中文、英语、日语和韩语，其他语言使用英语。安装程序、启动器提示和可选插件的目录信息采用英语。
 
@@ -105,9 +105,9 @@ macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻�
 
 开启**本机会话统计**后，可在**用量 → 对比轮次**选一轮作基准，再挑一轮比较输出 Token、整轮耗时和平均速率。能匹配到原提问时，**定位提问**会跳回对话。打开**数据 → 导出用量 CSV**可把当前会话的计数与耗时带到表格中。
 
-首次使用时，浮光会开启本机会话统计。从**小鳐 → 用量 → 本机会话统计**可随时切换，设置会跨窗口和重启保留。
+首次使用时，浮光会开启本机会话统计。此版本会为已有用户重新开启一次，包括此前关闭过统计的用户。可点击输入框上方的摘要，在详情里关闭，之后会记住你的选择。
 
-打开本机会话后，用量读数会出现在输入框下方。点击读数可打开用量面板。
+打开本机会话后，用量读数会出现在输入框上方。点击读数可打开独立的用量详情。
 
 - **会话累计**是 Codex 记录的 Token 总量，缓存输入包含在输入计数内。
 - **上下文占用**是最近一次模型调用使用的 Token 数除以上下文容量。
@@ -121,8 +121,8 @@ macOS 的「光场动效」有**轻盈**、**增强**和**静态**三档。轻�
 
 ## 更新、恢复和卸载
 
-- 在 **Windows** 上，更新前先退出 Codex，再运行新版的 `Install-Codex-Prism.cmd`。从小鳐暂停浮光可恢复原版外观。卸载时先退出 Codex，再从开始菜单运行 **Uninstall Codex Prism**。
-- 在 **macOS** 上，更新前先退出浮光，再用新版应用替换「应用程序」里的浮光。要在当前 Codex 窗口恢复原版外观，从浮光的程序坞菜单选择**退出 Codex Prism**。卸载时退出浮光，再把 **Codex Prism.app** 移到废纸篓。
+- 在 **Windows** 上，从开始菜单选择 **Update Codex Prism**，按提示正常退出 Codex 后完成更新。从小鳐暂停浮光可恢复原版外观。卸载时先退出 Codex，再从开始菜单运行 **Uninstall Codex Prism**。
+- 在 **macOS** 上，右键浮光的 Dock 图标选择 **Check for Updates**，然后正常退出 Codex。要在当前 Codex 窗口恢复原版外观，从浮光的程序坞菜单选择**退出 Codex Prism**。卸载时退出浮光，再把 **Codex Prism.app** 移到废纸篓。
 
 在 Codex 插件页管理或移除可选的任务 Hook。
 

@@ -88,11 +88,11 @@
   "usage.turns": "Token output by turn",
   "usage.earlier": "Earlier",
   "usage.latest": "Latest",
-  "usage.disabled": "Enable this to see usage here and under the composer.",
+  "usage.disabled": "Usage is off. Open details to enable it.",
   "usage.waiting": "Waiting for this thread’s token data.",
   "usage.openThread": "Open a local thread to see its usage.",
   "usage.footerWaiting": "Usage · waiting for data",
-  "usage.footerOpen": "Open the Ray usage panel",
+  "usage.footerOpen": "Open usage details",
   "usage.windowMissing": "Context window size is unavailable.",
   "usage.window": "{used} / {capacity} tokens · latest model call",
   "usage.turnValue": "{output} tokens · {speed} tokens/s",
@@ -130,5 +130,6 @@
   "phase.stopped": "A local task just finished",
   "phase.interrupted": "A local task was interrupted",
   "phase.idle": "No active local tasks",
-  "phase.disconnected": "Local task activity is disconnected"
+  "phase.disconnected": "Local task activity is disconnected",
+  "usage.footerIO": "In {input} / Out {output}"
 }

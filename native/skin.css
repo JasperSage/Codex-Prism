@@ -205,7 +205,7 @@
   max-inline-size: calc(100% - var(--tg-rail-space)) !important;
 }
 
-:root[data-tideglass] [data-tg-metrics-anchor] { margin-block-end: 31px; }
+:root[data-tideglass] [data-tg-metrics-anchor] { margin-block-start: 29px; }
 
 [data-tg-readout] {
   position: fixed;
@@ -216,10 +216,10 @@
   justify-content: flex-start;
   overflow: hidden;
   white-space: nowrap;
-  height: 21px;
-  padding: 0 7px;
+  min-height: 24px;
+  padding: 0 10px;
   border: 1px solid color-mix(in srgb, var(--tg-line) 65%, transparent);
-  border-radius: 5px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--tg-workspace) 90%, var(--tg-accent));
   color: var(--tg-ink);
   font: 11px / 1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
@@ -268,6 +268,23 @@
 
 [data-tg-field] { position: absolute; display: block; }
 [data-tg-field][hidden] { display: none; }
+
+[data-tg-particle] {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--tg-accent);
+  box-shadow: 0 0 6px var(--tg-accent);
+}
+[data-tg-particle][data-number] {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  color: var(--tg-accent);
+  font: 9px / 1 monospace;
+}
 
 [data-tg-rim] {
   position: absolute;

@@ -124,7 +124,19 @@ button { color: inherit; cursor: pointer; }
 h2 { margin: 0; font-size: 16px; font-weight: 680; letter-spacing: .025em; }
 p { margin: 4px 0 0; color: var(--tg-widget-muted); font-size: 11px; }
 .close { width: 30px; height: 30px; border: 1px solid var(--tg-widget-line); border-radius: 7px; background: var(--tg-widget-control); font-size: 18px; line-height: 1; }
-.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 3px; background: var(--tg-widget-well); border: 1px solid var(--tg-widget-line); border-radius: 8px; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; background: var(--tg-widget-well); border: 1px solid var(--tg-widget-line); border-radius: 8px; }
+.panel[data-usage] .panel-top { display: none; }
+.usage-header {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: -8px -16px 12px;
+  padding: 8px 16px;
+  background: var(--tg-widget);
+}
 .tabs button { min-height: 34px; padding: 3px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--tg-widget-muted); }
 .tabs button:hover { background: var(--tg-widget-control); }
 .tabs button[aria-selected="true"] { background: var(--tg-widget-raise); color: inherit; border-color: var(--tg-widget-line); box-shadow: inset 0 -1px var(--tg-widget-accent); }
