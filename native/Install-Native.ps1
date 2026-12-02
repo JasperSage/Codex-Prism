@@ -268,7 +268,7 @@ try {
             $link.IconLocation = "$entry,0"
             $link.WorkingDirectory = if ($definition.Target -eq $entry) { $installRoot } else { $localRoot }
             $link.Save()
-            if ($definition.Target -eq $entry) { [WindowsTaskbar]::SetShortcutIdentity($definition.Path) }
+            if ($definition.Target -eq $entry) { [WindowsTaskbar]::SetShortcutIdentity($definition.Path, $false) }
         }
         $installed = $true
     } catch {
@@ -280,16 +280,19 @@ try {
         Remove-ManagedFiles $stage
         if ($installed) { Remove-ManagedFiles $previous }
     }
-    if (($ChatGPTShortcut -or $keepChatGPTLinks.Count) -and $codex -and [IO.File]::Exists($codex)) {
+    $canCreateChatGPTLinks = $codex -and [IO.File]::Exists($codex)
+    if ($keepChatGPTLinks.Count -or ($ChatGPTShortcut -and $canCreateChatGPTLinks)) {
         $template = Join-Path $programs 'ChatGPT.lnk'
         $savedStart = Join-Path $installRoot 'shortcuts\start-ChatGPT.lnk'
         if (Test-PrismShortcutTarget $wsh $savedStart $codex) { $template = $savedStart }
         foreach ($shortcut in $chatGPTLinks) {
             try {
-                Set-PrismChatGPTShortcut -Shell $wsh -Path $shortcut.Path -Backup (Join-Path $installRoot $shortcut.Backup) `
-                    -Codex $codex -Launcher $entry -Create:$shortcut.Desktop -Template $template
+                if ($canCreateChatGPTLinks) {
+                    Set-PrismChatGPTShortcut -Shell $wsh -Path $shortcut.Path -Backup (Join-Path $installRoot $shortcut.Backup) `
+                        -Codex $codex -Launcher $entry -Create:$shortcut.Desktop -Template $template
+                }
                 if (Test-PrismChatGPTShortcut $wsh $shortcut.Path $entry) {
-                    [WindowsTaskbar]::SetShortcutIdentity($shortcut.Path)
+                    [WindowsTaskbar]::SetShortcutIdentity($shortcut.Path, $true)
                 }
             } catch {
                 Write-Warning $_.Exception.Message

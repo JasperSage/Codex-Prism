@@ -123,6 +123,12 @@ jobs:
                 (Get-FileHash -LiteralPath $chatGPTBackup).Hash -ne $originalHash)) {
               throw "The ChatGPT shortcut choice or its backup was lost after $operation."
             }
+            if ($verifyChatGPT -and $operation -eq 'update') {
+              $alias = $explorer.NameSpace($desktop).ParseName('ChatGPT.lnk')
+              if ($alias.ExtendedProperty('System.AppUserModel.ID') -cne 'JasperSage.CodexPrism.ChatGPT') {
+                throw 'The ChatGPT alias must have a distinct Windows shortcut identity.'
+              }
+            }
           }
           .\test\windows-release.ps1 -Package $testZip -Version $testVersion
           if ($verifyChatGPT -and (!(Test-PrismChatGPTShortcut $shell $chatGPTFixture $entry) -or

@@ -77,7 +77,7 @@ public static class WindowsTaskbar
         finally { PropVariantClear(ref value); }
     }
 
-    public static void SetShortcutIdentity(string path)
+    public static void SetShortcutIdentity(string path, bool chatGptAlias)
     {
         var shortcut = new ShellLink();
         try
@@ -85,7 +85,7 @@ public static class WindowsTaskbar
             var file = (IPersistFile)shortcut;
             file.Load(path, 2); // STGM_READWRITE
             var store = (IPropertyStore)shortcut;
-            SetIdentity(store, AppId);
+            SetIdentity(store, chatGptAlias ? AppId + ".ChatGPT" : AppId);
             store.Commit();
             file.Save(path, true);
         }
