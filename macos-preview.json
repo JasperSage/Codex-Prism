@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "0.5.1-beta.1",
+  "version": "0.5.3-beta.1",
   "channel": "preview",
   "asset": "Codex-Prism-macOS-universal-preview.dmg",
-  "sha256": "cc62e89d5aca9b52d6236777166beb1436f593736a9ee213cc81e6e01d40bbde",
-  "bytes": 90359285
+  "sha256": "a0eb53b078c1770e95d0ddc0843600b4808a0c4e7452fe561d9e72a40be67d6d",
+  "bytes": 90331782
 }
