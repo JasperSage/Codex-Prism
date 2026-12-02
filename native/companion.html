@@ -14,7 +14,6 @@
 
     <div class="tabs" role="tablist" data-i18n-aria-label="companion.tabs">
       <button type="button" id="tg-tab-chat" role="tab" aria-selected="true" aria-controls="tg-view-chat" data-i18n="tab.chat"></button>
-      <button type="button" id="tg-tab-usage" role="tab" aria-selected="false" aria-controls="tg-view-usage" tabindex="-1" data-i18n="tab.usage" hidden></button>
       <button type="button" id="tg-tab-effects" role="tab" aria-selected="false" aria-controls="tg-view-effects" tabindex="-1" data-i18n="tab.effects"></button>
       <button type="button" id="tg-tab-data" role="tab" aria-selected="false" aria-controls="tg-view-data" tabindex="-1" data-i18n="tab.data"></button>
     </div>
@@ -40,7 +39,7 @@
     <button type="button" class="secondary connect" data-i18n="outline.connect"></button>
   </section>
 
-  <section class="view usage" id="tg-view-usage" role="tabpanel" aria-labelledby="tg-usage-title" hidden>
+  <section class="panel usage" role="dialog" aria-labelledby="tg-usage-title" hidden>
     <header class="usage-header"><h2 id="tg-usage-title" data-i18n="tab.usage"></h2><button type="button" class="close usage-close" data-i18n-aria-label="companion.close">×</button></header>
     <label class="switch-row">
       <span><strong data-i18n="usage.enable"></strong><small data-i18n="usage.local"></small></span>
@@ -57,6 +56,12 @@
         <div><dt data-i18n="usage.total"></dt><dd data-reading="total">—</dd><small data-i18n="usage.unit"></small></div>
         <div><dt data-i18n="usage.average"></dt><dd data-reading="speed">—</dd><small data-i18n="usage.rateNote"></small></div>
       </dl>
+      <p class="usage-breakdown"></p>
+      <figure class="turn-figure" hidden>
+        <figcaption data-i18n="usage.chart"></figcaption>
+        <div class="turn-bars" data-i18n-aria-label="usage.turns"></div>
+        <div class="turn-caption"><span data-i18n="usage.earlier"></span><output class="turn-detail"></output><span data-i18n="usage.latest"></span></div>
+      </figure>
       <section class="turn-comparison" aria-labelledby="tg-compare-title">
         <h3 id="tg-compare-title" data-i18n="compare.title"></h3>
         <div class="compare-picks" hidden>
@@ -80,12 +85,10 @@
         </div>
         <p class="compare-note" data-i18n="compare.rateNote" hidden></p>
       </section>
-      <figure class="turn-figure" hidden>
-        <figcaption data-i18n="usage.chart"></figcaption>
-        <div class="turn-bars" data-i18n-aria-label="usage.turns"></div>
-        <div class="turn-caption"><span data-i18n="usage.earlier"></span><output class="turn-detail"></output><span data-i18n="usage.latest"></span></div>
-      </figure>
-      <p class="usage-breakdown"></p>
+      <div class="usage-export-row">
+        <button type="button" class="secondary usage-export" data-i18n="data.exportUsage" disabled></button>
+        <p class="data-usage-status" role="status"></p>
+      </div>
     </div>
   </section>
 
@@ -157,15 +160,6 @@
         <button type="button" class="primary recipe-apply" data-i18n="recipe.apply"></button>
       </div>
       <p id="tg-recipe-status" class="recipe-status" role="status"></p>
-    </section>
-    <section class="data-usage" aria-labelledby="tg-data-usage">
-      <h3 id="tg-data-usage" data-i18n="data.usage"></h3>
-      <p class="data-usage-description"></p>
-      <div class="data-usage-actions">
-        <button type="button" class="secondary usage-export" data-i18n="data.exportUsage" disabled></button>
-        <button type="button" class="secondary data-open-usage" data-i18n="data.openUsage" hidden></button>
-      </div>
-      <p class="data-usage-status" role="status"></p>
     </section>
   </section>
 </section>

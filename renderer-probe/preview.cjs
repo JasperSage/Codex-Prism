@@ -55,7 +55,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     const { sessionId } = await call("Target.attachToTarget", { targetId, flatten: true });
     const cmd = (method, params) => call(method, params, sessionId, 7000);
     const evaluate = async (expression) => {
-      const prefix = 'const s=document.getElementById("tideglass-native-companion")?.shadowRoot;const a=globalThis.__tideglassNative;';
+      const prefix = 'const s=document.getElementById("tideglass-native-companion")?.shadowRoot;const u=document.getElementById("tideglass-native-usage")?.shadowRoot;const a=globalThis.__tideglassNative;';
       let response;
       try {
         response = await cmd("Runtime.evaluate", {
@@ -80,26 +80,10 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       })`);
       throw new Error("Timed out waiting for " + expression + " " + JSON.stringify(page));
     };
-    async function click(selector, inShadow = true) {
-      if (mac && inShadow && selector !== ".handle") {
-        await until("s.querySelector('.panel').getAnimations().length === 0 && s.querySelector('#tg-view-usage').getAnimations().length === 0");
-      }
-      if (inShadow && selector === "#tg-tab-usage") {
-        if (await evaluate("!s.querySelector('.panel').hidden && s.querySelector('.panel').hasAttribute('data-usage')")) return;
-        if (await evaluate("!s.querySelector('.panel').hidden")) {
-          await click(".panel-head .close");
-          await until("s.querySelector('.panel').hidden");
-        }
-        await until("document.querySelector('[data-tg-readout]')?.hidden === false");
-        return click("[data-tg-readout]", false);
-      }
-      if (inShadow && /^#tg-tab-(chat|effects|data)$/.test(selector) &&
-          await evaluate("!s.querySelector('.panel').hidden && s.querySelector('.panel').hasAttribute('data-usage')")) {
-        await click(".usage-close");
-        await until("s.querySelector('.panel').hidden");
-        await click(".handle");
-      }
-      const control = (inShadow ? "s" : "document") + ".querySelector(" + JSON.stringify(selector) + ")";
+    async function click(selector, root = "s") {
+      if (root === "s" && selector !== ".handle") await until("s.querySelector('.panel').getAnimations({ subtree: true }).length === 0");
+      if (root === "u") await until("u.querySelector('.usage').getAnimations().length === 0");
+      const control = root + ".querySelector(" + JSON.stringify(selector) + ")";
       const point = await evaluate(`(() => {
         const el = ${control};
         el.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -114,8 +98,22 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       await cmd("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, x, y });
       await cmd("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, x, y });
     }
-    const change = (selector, value, event = "change") => evaluate(`(() => {
-      const control = s.querySelector(${JSON.stringify(selector)});
+    async function openUsage() {
+      await until("document.querySelector('[data-tg-readout]')?.hidden === false");
+      if (await evaluate("u.querySelector('.usage').hidden")) {
+        await click("[data-tg-readout]", "document");
+      }
+      await until("!u.querySelector('.usage').hidden && s.querySelector('.panel').hidden");
+    }
+    async function openRayTab(selector) {
+      if (await evaluate("s.querySelector('.handle').getAttribute('aria-expanded') === 'false'")) {
+        await click(".handle");
+      }
+      await click(selector);
+      await until("s.querySelector('.panel').getAnimations({ subtree: true }).length === 0");
+    }
+    const change = (selector, value, event = "change", root = "s") => evaluate(`(() => {
+      const control = ${root}.querySelector(${JSON.stringify(selector)});
       control.value = ${JSON.stringify(value)};
       control.dispatchEvent(new Event(${JSON.stringify(event)}));
     })()`);
@@ -153,7 +151,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       if (!outputDir) return;
       assert.equal(await evaluate("document.documentElement.lang"), "en");
       assert.equal(await evaluate("a.state().locale"), "en");
-      const containsCjk = await evaluate("/[\\u3000-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]/u.test(document.body.textContent + s.textContent + (document.querySelector('[data-tg-studio]')?.shadowRoot.textContent || ''))");
+      const containsCjk = await evaluate("/[\\u3000-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]/u.test(document.body.textContent + s.textContent + u.textContent + (document.querySelector('[data-tg-studio]')?.shadowRoot.textContent || ''))");
       assert.equal(containsCjk, false, "Product screenshots use English throughout");
       const { data } = await cmd("Page.captureScreenshot", { format: "png", fromSurface: true });
       fs.mkdirSync(outputDir, { recursive: true });
@@ -163,14 +161,14 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     async function switchLanguage(host, locale) {
       await evaluate("document.documentElement.lang = " + JSON.stringify(host));
       await until("a.state().locale === " + JSON.stringify(locale));
-      const labels = await evaluate("[s.querySelector('#tg-tab-usage').textContent, s.querySelector('.geometry option').textContent, s.querySelector('.handle').getAttribute('aria-label')]");
+      const labels = await evaluate("[u.querySelector('#tg-usage-title').textContent, s.querySelector('.geometry option').textContent, s.querySelector('.handle').getAttribute('aria-label')]");
       const catalog = catalogs[locale];
       assert.deepEqual(labels, [catalog["tab.usage"], catalog["effects.facets"], catalog["companion.open"]]);
       assert.deepEqual(await evaluate("Array.from(s.querySelectorAll('.scenes [data-i18n]'), el => el.textContent)"),
         ["title", "custom", "undo", "focus", "review", "showcase"].map(key => catalog["scene." + key]));
       assert.equal(await evaluate("s.querySelector('.scene-undo').getAttribute('aria-label')"), catalog["scene.undoLabel"]);
       assert.equal(await evaluate("s.querySelector('.scene-rules summary span').textContent"), catalog["rules.title"]);
-      assert.deepEqual(await evaluate("['#tg-tab-data','.recipe-import','.recipe-export','.usage-export','#tg-compare-title'].map(selector => s.querySelector(selector).textContent)"),
+      assert.deepEqual(await evaluate("['#tg-tab-data','.recipe-import','.recipe-export'].map(selector => s.querySelector(selector).textContent).concat(['.usage-export','#tg-compare-title'].map(selector => u.querySelector(selector).textContent))"),
         ["tab.data", "data.import", "data.export", "data.exportUsage", "compare.title"].map(key => catalog[key]));
       assert.equal(await evaluate("s.querySelector('.recap-jump').textContent"), catalog["recap.jump"]);
       if (mac) {
@@ -217,7 +215,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     await until("document.querySelector('[data-tg-intro]').hidden");
     const request = await evaluate("a.usageRequest()");
     assert.equal(request.thread, thread);
-    assert.equal(await evaluate("s.querySelector('.usage-enabled').checked"), true);
+    assert.equal(await evaluate("u.querySelector('.usage-enabled').checked"), true);
     await evaluate("location.hash = " + JSON.stringify("/local/" + otherThread));
     await until("a.usageRequest()?.thread === " + JSON.stringify(otherThread));
     await until("document.querySelectorAll('[data-tg-particle]').length === 3");
@@ -225,6 +223,22 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     await evaluate("location.hash = " + JSON.stringify("/local/" + thread));
     await until("a.usageRequest()?.thread === " + JSON.stringify(thread));
     await wait(650);
+    await evaluate(`(() => {
+      history.pushState(null, "", "#/settings/profile");
+      const section = document.createElement("section");
+      section.setAttribute("data-settings-panel-slug", "profile");
+      section.innerHTML = '<h2>Profile</h2><div role="tablist"><button role="tab" aria-selected="false">Preferences</button></div>';
+      document.querySelector("[data-app-shell-main-surface]").append(section);
+    })()`);
+    await until("!document.querySelector('[data-tg-readout]') && document.querySelectorAll('[data-tg-particle]').length === 3");
+    await until("!document.querySelector('[data-tg-particle]')");
+    await evaluate("document.querySelector('[role=tab][aria-selected=false]').setAttribute('aria-selected', 'true')");
+    await until("document.querySelectorAll('[data-tg-particle]').length === 3");
+    await evaluate(`(() => {
+      document.querySelector("[data-settings-panel-slug]").remove();
+      history.pushState(null, "", "#/local/" + ${JSON.stringify(thread)});
+    })()`);
+    await until("document.querySelector('[data-tg-readout]')?.hidden === false && a.usageRequest()?.thread === " + JSON.stringify(thread));
     const currentRequest = await evaluate("a.usageRequest()");
     Object.assign(request, currentRequest);
     await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot }) + ")");
@@ -235,44 +249,53 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       assert.equal(await evaluate("s.querySelector('.panel').getAnimations().length"), 1);
       await until("s.querySelector('.panel').getAnimations().length === 0");
       await assertPanelAnchor();
-      assert.equal(await evaluate(`(() => {
-        s.querySelector('#tg-tab-usage').click();
-        return s.querySelector('#tg-view-usage').getAnimations().length;
-      })()`), 1);
-      await until("s.querySelector('#tg-view-usage').getAnimations().length === 0");
-    } else await click("#tg-tab-usage");
-    assert.equal(await evaluate("s.querySelectorAll('.turn-bars button').length"), 8);
-    assert.equal(await evaluate('s.querySelector("[data-reading=context]").textContent'), "43%");
+    }
+    await openUsage();
+    await until("u.querySelector('.usage').getAnimations().length === 0");
+    assert.equal(await evaluate("s.querySelector('#tg-usage-title')"), null);
+    assert.equal(await evaluate("u.activeElement === u.querySelector('.usage-close')"), true);
+    assert.equal(await evaluate("u.querySelectorAll('.turn-bars button').length"), 8);
+    assert.equal(await evaluate('u.querySelector("[data-reading=context]").textContent'), "43%");
     assert.equal(await evaluate("document.querySelector('[data-tg-readout]').getBoundingClientRect().bottom <= document.querySelector('[data-codex-composer-root]').getBoundingClientRect().top"), true);
-    assert.equal(await evaluate("s.querySelector('.panel').getBoundingClientRect().bottom < document.querySelector('[data-tg-readout]').getBoundingClientRect().top"), true);
+    assert.equal(await evaluate("u.querySelector('.usage').getBoundingClientRect().bottom < document.querySelector('[data-tg-readout]').getBoundingClientRect().top"), true);
     await capture("usage.png");
-    await click(".turn-bars button");
-    assert.equal(await evaluate('s.querySelector(".turn-detail").textContent.startsWith("234")'), true);
+    await click(".turn-bars button", "u");
+    assert.equal(await evaluate('u.querySelector(".turn-detail").textContent.startsWith("234")'), true);
     for (const [host, locale] of [["zh-CN", "zh-CN"], ["zh-HK", "zh-TW"], ["ja", "ja"], ["ko", "ko"], ["es-MX", "en"], ["en", "en"]]) {
       await switchLanguage(host, locale);
       const messages = catalogs[locale];
-      const content = await evaluate("[s.querySelector('.phase').textContent, document.querySelector('[data-tg-readout] span').textContent, s.querySelector('.turn-bars [data-selected]').getAttribute('aria-label')]");
+      const content = await evaluate("[s.querySelector('.phase').textContent, document.querySelector('[data-metric=context]').textContent, u.querySelector('.turn-bars [data-selected]').getAttribute('aria-label')]");
       assert.deepEqual(content, [
         messages["phase.working"].replace("{count}", "1"),
         messages["usage.footerContext"].replace("{percent}", "43%"),
         messages["usage.turnLabel"].replace("{index}", "1").replace("{value}", messages["usage.turnValue"].replace("{output}", "234").replace("{speed}", "14.6")),
       ]);
-      assert.equal(await evaluate("s.querySelector('.usage-enabled').checked && s.querySelector('#tg-tab-usage').getAttribute('aria-selected') === 'true'"), true);
+      assert.equal(await evaluate("u.querySelector('.usage-enabled').checked && !u.querySelector('.usage').hidden"), true);
     }
     if (mac) {
-      await evaluate("s.querySelector('.turn-bars button').focus()");
+      await evaluate("u.querySelector('.turn-bars button').focus()");
       const updated = { ...snapshot, history: [...snapshot.history, { output: 900, seconds: 20 }] };
       await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot: updated }) + ")");
-      assert.equal(await evaluate("s.querySelector('.turn-bars button:last-child .bar-fill').getAnimations().length"), 1);
-      assert.equal(await evaluate("s.activeElement === s.querySelector('.turn-bars button')"), true);
+      assert.equal(await evaluate("u.querySelector('.turn-bars button:last-child .bar-fill').getAnimations().length"), 1);
+      assert.equal(await evaluate("u.activeElement === u.querySelector('.turn-bars button')"), true);
       await evaluate("location.hash = " + JSON.stringify("/local/" + otherThread));
       await until("a.usageRequest()?.thread === " + JSON.stringify(otherThread));
       await evaluate("a.setUsage(" + JSON.stringify({ ...request, snapshot }) + ")");
-      await until("s.querySelectorAll('.turn-bars button').length === 0");
+      await until("u.querySelectorAll('.turn-bars button').length === 0");
     }
-    await click(".usage-enabled");
-    await until("a.usageRequest() === null && document.querySelector('[data-tg-readout]')?.hidden === false");
-    await click("#tg-tab-effects");
+    await click(".usage-close", "u");
+    assert.ok(await evaluate("document.activeElement.matches('[data-tg-readout]')"));
+    await evaluate("document.querySelector('[data-codex-composer-root]').hidden = true");
+    await until(`(() => {
+      const rect = document.querySelector("[data-tg-readout]")?.getBoundingClientRect();
+      return rect && rect.top < 110 && rect.width > 0;
+    })()`);
+    await openUsage();
+    assert.ok(await evaluate("u.querySelector('.usage').getBoundingClientRect().top > document.querySelector('[data-tg-readout]').getBoundingClientRect().bottom"));
+    await evaluate("document.querySelector('[data-codex-composer-root]').hidden = false");
+    await click(".usage-enabled", "u");
+    await until("a.usageRequest() === null && document.querySelector('[data-tg-readout]')?.textContent.includes('Off')");
+    await openRayTab("#tg-tab-effects");
     const selectedScene = () => evaluate("s.querySelector('.scene-choices [aria-pressed=true]')?.dataset.scene ?? null");
     assert.equal(await selectedScene(), "review");
     await click(".entrance-enabled");
@@ -285,7 +308,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     assert.equal(await evaluate("s.querySelector('.strength').value"), "16");
     await click("[data-scene=review]");
     await until("a.state().workbench && document.documentElement.dataset.tgSpectrum === 'ice' && !s.querySelector('.preview-entry').disabled");
-    assert.equal(await evaluate("!s.querySelector('.entrance-enabled').checked && !s.querySelector('.usage-enabled').checked && a.usageRequest() === null"), true);
+    assert.equal(await evaluate("!s.querySelector('.entrance-enabled').checked && !u.querySelector('.usage-enabled').checked && a.usageRequest() === null"), true);
     await evaluate("(() => {const el=s.querySelector('.strength');el.value=0;el.dispatchEvent(new Event('input'));})()");
     await until("!a.state().optics.active");
     assert.equal(await selectedScene(), null);
@@ -301,7 +324,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     assert.equal(await evaluate("!s.querySelector('.scene-undo').hidden"), true);
     await click(".scene-undo");
     assert.deepEqual(await effectsValues(), manualSettings);
-    assert.equal(await evaluate("s.querySelector('.entrance-enabled').checked && !s.querySelector('.usage-enabled').checked && s.querySelector('.scene-undo').hidden"), true);
+    assert.equal(await evaluate("s.querySelector('.entrance-enabled').checked && !u.querySelector('.usage-enabled').checked && s.querySelector('.scene-undo').hidden"), true);
     await click(".reset-effects");
     await until("a.state().optics.active && document.documentElement.style.getPropertyValue('--tg-field-level') === '72%'");
     assert.equal(await selectedScene(), "review");
@@ -355,20 +378,18 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       await cmd("Input.dispatchKeyEvent", { type, key: "End", code: "End", windowsVirtualKeyCode: 35 });
     }
     await until("s.activeElement === s.getElementById('tg-tab-data') && !s.getElementById('tg-view-data').hidden && !s.getElementById('tg-view-data').getAnimations().length");
-    assert.ok(await evaluate("s.querySelector('.usage-export').disabled && !s.querySelector('.data-open-usage').hidden"));
-    await click(".data-open-usage");
-    assert.ok(await evaluate("s.activeElement === s.querySelector('.usage-enabled') && !s.getElementById('tg-view-usage').hidden"));
-    await click("#tg-tab-data");
-    await until("s.getElementById('tg-view-data').getAnimations().length === 0");
+    assert.ok(await evaluate("u.querySelector('.usage-export').disabled && !s.querySelector('.usage-export')"));
     if (captureDownloads) {
       await evaluate(`(() => {
         globalThis.prismDownloadRequests = new Map();
-        s.addEventListener('click', (event) => {
+        const onDownload = (event) => {
           const link = event.target.closest('a[download]');
           if (!link || !['codex-prism-scene.json','codex-prism-usage.csv'].includes(link.download)) return;
           event.preventDefault();
           globalThis.prismDownloadRequests.set(link.download, link.href);
-        });
+        };
+        s.addEventListener('click', onDownload);
+        u.addEventListener('click', onDownload);
       })()`);
     }
     const downloads = await verifySceneTransfer({ app, sessionId, evaluate, activate: click, scratch: profile, captureDownload });
@@ -418,18 +439,17 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       prompt.before(group);
     })()`);
     await task("stopped", thread, turn);
-    await click("#tg-tab-chat");
+    await openRayTab("#tg-tab-chat");
     await until("!s.querySelector('.task-recap').hidden && !s.querySelector('.recap-jump').disabled");
     await until("s.querySelector('.panel').getAnimations().length === 0 && s.querySelector('#tg-view-chat').getAnimations().length === 0");
     assert.equal(await evaluate("s.querySelector('.recap-metrics').hidden"), true);
     await click(".recap-jump");
     await until("document.body.dataset.prismJumped === 'true'");
-    await click(".handle");
-    await click("#tg-tab-usage");
-    await click(".usage-enabled");
+    await openUsage();
+    await click(".usage-enabled", "u");
     const recapRequest = await evaluate("a.usageRequest()");
     await evaluate("a.setUsage(" + JSON.stringify({ ...recapRequest, snapshot }) + ")");
-    await click("#tg-tab-chat");
+    await openRayTab("#tg-tab-chat");
     await until("s.querySelector('.recap-metrics').textContent.includes('1,110')");
     await evaluate("s.querySelector('.panel').scrollTop = 0");
     await until("s.querySelector('#tg-view-chat').getAnimations().length === 0");
@@ -438,16 +458,16 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     await until("s.querySelector('.recap-metrics').hidden && s.querySelector('.recap-jump').disabled");
     await task("stopped", otherThread, turn);
     await until("s.querySelector('.task-recap').hidden");
-    await click("#tg-tab-usage");
-    await until("!s.querySelector('.compare-jump[data-side=baseline]').disabled && !s.querySelector('.compare-jump[data-side=candidate]').disabled");
-    assert.deepEqual(await evaluate("['.compare-baseline','.compare-candidate'].map(selector => s.querySelector(selector).selectedOptions[0].textContent)"), ["Turn 7", "Turn 8"]);
-    assert.deepEqual(await evaluate("Array.from(s.querySelectorAll('.compare-delta'), item => item.textContent)"), ["+500", "-3.6", "+26.1"]);
-    await change(".compare-candidate", "6");
-    assert.ok(await evaluate("s.querySelector('.compare-metrics').hidden && s.querySelector('.compare-state').textContent === 'Choose two different turns.'"));
-    await change(".compare-candidate", "7");
+    await openUsage();
+    await until("!u.querySelector('.compare-jump[data-side=baseline]').disabled && !u.querySelector('.compare-jump[data-side=candidate]').disabled");
+    assert.deepEqual(await evaluate("['.compare-baseline','.compare-candidate'].map(selector => u.querySelector(selector).selectedOptions[0].textContent)"), ["Turn 7", "Turn 8"]);
+    assert.deepEqual(await evaluate("Array.from(u.querySelectorAll('.compare-delta'), item => item.textContent)"), ["+500", "-3.6", "+26.1"]);
+    await change(".compare-candidate", "6", "change", "u");
+    assert.ok(await evaluate("u.querySelector('.compare-metrics').hidden && u.querySelector('.compare-state').textContent === 'Choose two different turns.'"));
+    await change(".compare-candidate", "7", "change", "u");
     const withAnotherTurn = { ...snapshot, history: [...snapshot.history, { output: 600, seconds: 20 }] };
     await evaluate("a.setUsage(" + JSON.stringify({ ...recapRequest, snapshot: withAnotherTurn }) + ")");
-    assert.deepEqual(await evaluate("['.compare-baseline','.compare-candidate'].map(selector => s.querySelector(selector).value)"), ["6", "7"]);
+    assert.deepEqual(await evaluate("['.compare-baseline','.compare-candidate'].map(selector => u.querySelector(selector).value)"), ["6", "7"]);
     await evaluate("a.setUsage(" + JSON.stringify({ ...recapRequest, snapshot }) + ")");
     await evaluate(`(() => {
       const group = document.getElementById('prism-baseline');
@@ -455,31 +475,26 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       duplicate.id = 'prism-duplicate';
       group.after(duplicate);
     })()`);
-    await until("s.querySelector('.compare-jump[data-side=baseline]').disabled && !s.querySelector('.compare-jump[data-side=candidate]').disabled");
+    await until("u.querySelector('.compare-jump[data-side=baseline]').disabled && !u.querySelector('.compare-jump[data-side=candidate]').disabled");
     await evaluate("document.getElementById('prism-duplicate').remove()");
-    await until("!s.querySelector('.compare-jump[data-side=baseline]').disabled");
-    await evaluate("s.querySelector('.panel').scrollTop = s.querySelector('.panel').scrollHeight");
+    await until("!u.querySelector('.compare-jump[data-side=baseline]').disabled");
+    await evaluate("u.querySelector('.usage').scrollTop = u.querySelector('.usage').scrollHeight");
     assert.ok(await evaluate(`(() => {
-      const tabs = s.querySelector('.usage-header').getBoundingClientRect();
-      const panel = s.querySelector('.panel').getBoundingClientRect();
+      const tabs = u.querySelector('.usage-header').getBoundingClientRect();
+      const panel = u.querySelector('.usage').getBoundingClientRect();
       return tabs.top >= panel.top && tabs.bottom <= panel.bottom;
     })()`));
     if (outputDir) {
       await resize(1536, 980);
       await until("innerHeight === 980");
-      await evaluate(`(() => {
-        const handle = s.querySelector('.handle');
-        for (let i = 0; i < 6; i++) handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true }));
-        s.querySelector('.panel').scrollTop = 0;
-      })()`);
+      await evaluate("u.querySelector('.usage').scrollTop = 0");
       await capture("compare-turns.png");
     }
-    await click(".compare-jump[data-side=baseline]");
+    await click(".compare-jump[data-side=baseline]", "u");
     await until("document.body.dataset.prismJumped === 'baseline' && document.querySelector('#prism-baseline [data-tg-question-target]')");
-    await click(".handle");
-    await click("#tg-tab-data");
-    await until("!s.querySelector('.usage-export').disabled && s.getElementById('tg-view-data').getAnimations().length === 0");
-    await click(".usage-export");
+    await openUsage();
+    await until("!u.querySelector('.usage-export').disabled");
+    await click(".usage-export", "u");
     const csvFile = path.join(downloads, "codex-prism-usage.csv");
     if (captureDownload) {
       const content = await captureDownload("codex-prism-usage.csv", "text/csv;charset=utf-8");
@@ -494,6 +509,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     assert.equal(csv.at(-1), "turn,8,,1110,,,,,22.4,49.55");
     assert.ok(csv.slice(1).every(row => /^(?:thread|turn),(?:[\d.]*,){8}[\d.]*$/.test(row)));
     if (outputDir) {
+      await openRayTab("#tg-tab-data");
       assert.ok(await dropScene(JSON.stringify(custom), "shared-scene.json"));
       await until("!s.querySelector('.recipe-preview').hidden");
       await evaluate("s.querySelector('.panel').scrollTop = 0");
@@ -503,14 +519,14 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     await evaluate("location.hash = " + JSON.stringify("/local/" + otherThread));
     await until("a.usageRequest()?.thread === " + JSON.stringify(otherThread));
     await evaluate("a.setUsage(" + JSON.stringify({ ...recapRequest, snapshot }) + ")");
-    assert.ok(await evaluate("s.querySelector('.usage-export').disabled && s.querySelector('.usage-data').hidden && !document.querySelector('[data-tg-question-target]')"));
+    assert.ok(await evaluate("u.querySelector('.usage-export').disabled && u.querySelector('.usage-data').hidden && !document.querySelector('[data-tg-question-target]')"));
     await evaluate("location.hash = " + JSON.stringify("/local/" + thread));
     await until("a.usageRequest()?.thread === " + JSON.stringify(thread));
-    await click("#tg-tab-usage");
-    await click(".usage-enabled");
-    assert.ok(await evaluate("a.usageRequest() === null && s.querySelector('.usage-export').disabled"));
+    await openUsage();
+    await click(".usage-enabled", "u");
+    assert.ok(await evaluate("a.usageRequest() === null && u.querySelector('.usage-export').disabled"));
     await task("idle");
-    await click("#tg-tab-effects");
+    await openRayTab("#tg-tab-effects");
 
     await click("[data-scene=showcase]");
     await evaluate("document.documentElement.dataset.theme='light'");
@@ -522,24 +538,24 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     await resize(390, 640, 1);
     await until("(() => {const r=s.querySelector('.panel').getBoundingClientRect();return !a.state().workbench && r.left >= 0 && r.right <= innerWidth;})()");
     if (mac) await until("s.querySelector('.handle canvas').width === 112");
-    await click("#tg-tab-data");
+    await openRayTab("#tg-tab-data");
     for (const locale of Object.keys(catalogs)) {
       await switchLanguage(locale, locale);
       assert.equal(await evaluate("s.querySelector('.panel').scrollWidth <= s.querySelector('.panel').clientWidth"), true, locale);
     }
-    await click("#tg-tab-usage");
-    await click(".usage-enabled");
+    await openUsage();
+    await click(".usage-enabled", "u");
     const narrowRequest = await evaluate("a.usageRequest()");
     await evaluate("a.setUsage(" + JSON.stringify({ ...narrowRequest, snapshot }) + ")");
     for (const locale of Object.keys(catalogs)) {
       await switchLanguage(locale, locale);
       assert.ok(await evaluate(`(() => {
-        const table = s.querySelector('.compare-metrics');
+        const table = u.querySelector('.compare-metrics');
         return table.getBoundingClientRect().width > 0 && table.scrollWidth <= table.clientWidth;
       })()`), locale);
     }
     await switchLanguage("en", "en");
-    await click("#tg-tab-effects");
+    await openRayTab("#tg-tab-effects");
     if (mac) {
       await evaluate("(() => {const el=s.querySelector('.motion');el.value='enhanced';el.dispatchEvent(new Event('change'));})()");
       assert.equal(await evaluate("a.state().motion"), "enhanced");
@@ -565,23 +581,23 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     await evaluate("location.hash = " + JSON.stringify("/local/" + thread));
     await until("a.usageRequest()?.thread === " + JSON.stringify(thread));
     if (mac) {
-      await click("#tg-tab-chat");
+      await openRayTab("#tg-tab-chat");
       assert.equal(await evaluate("s.querySelector('#tg-view-chat').getAnimations().length"), 0);
-      await click("#tg-tab-effects");
+      await openRayTab("#tg-tab-effects");
     }
     await click(".toggle");
     await until("!a.state().enabled && !document.querySelector('[data-tg-chrome]')");
     await cmd("Page.reload");
     await until("a?.state().mounted && !a.state().enabled && !document.querySelector('[data-tg-chrome]') && a.usageRequest() === null");
-    assert.equal(await evaluate("s.querySelector('.usage-enabled').checked"), true);
+    assert.equal(await evaluate("u.querySelector('.usage-enabled').checked"), true);
     await click(".handle");
     assert.ok(await evaluate("!s.getElementById('tg-view-effects').hidden && getComputedStyle(s.querySelector('.tabs')).display === 'none'"));
     await click(".toggle");
     await until("a.state().enabled && !!document.querySelector('[data-tg-chrome]')");
     assert.equal(await evaluate("a.usageRequest()?.thread"), thread);
-    await click("#tg-tab-usage");
-    await click(".usage-enabled");
-    await click("#tg-tab-effects");
+    await openUsage();
+    await click(".usage-enabled", "u");
+    await openRayTab("#tg-tab-effects");
     if (mac) {
       await evaluate("(() => {const button = s.querySelector('.panel-head .close');button.focus();button.dispatchEvent(new KeyboardEvent('keydown',{ key:'Escape', bubbles:true }));})()");
       assert.ok(await evaluate("s.querySelector('.panel').hidden && s.activeElement === s.querySelector('.handle') && a.state().animations === 0"));
@@ -601,13 +617,13 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     });
     await cmd("Page.reload");
     await until("a?.state().mounted && document.documentElement.dataset.tgGeometry === 'ribbon' && document.querySelector('[data-tg-intro]').hidden");
-    assert.ok(await evaluate("!s.querySelector('.usage-enabled').checked && a.usageRequest() === null"));
+    assert.ok(await evaluate("!u.querySelector('.usage-enabled').checked && a.usageRequest() === null"));
     assert.equal(await selectedScene(), "showcase");
     assert.equal(await evaluate("s.querySelector('.scene-undo').hidden"), true);
     assert.equal(await evaluate("s.getElementById('tg-rule-working').value"), "focus");
     assert.ok(await evaluate("s.querySelector('.handle').getBoundingClientRect().left < " + (origin.left - 50)));
     await click(".handle");
-    await click("#tg-tab-effects");
+    await openRayTab("#tg-tab-effects");
     await evaluate("(() => {const el=s.querySelector('.rim-strength');el.value=37;el.dispatchEvent(new Event('input'));})()");
     await evaluate(`(() => {
       const settingsKey = 'tideglass-native-optics';
@@ -617,7 +633,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
     })()`);
     await cmd("Page.reload");
     await until("a?.state().mounted && s.querySelector('.panel').hidden && s.querySelector('.rim-strength').value === '37'");
-    assert.ok(await evaluate("!s.querySelector('.usage-enabled').checked && localStorage.getItem('tideglass-native-usage') === 'false'"));
+    assert.ok(await evaluate("!u.querySelector('.usage-enabled').checked && localStorage.getItem('tideglass-native-usage') === 'false'"));
     await evaluate(`(() => {
       const sibling = document.createElement('iframe');
       sibling.hidden = true;
@@ -625,7 +641,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       sibling.contentWindow.localStorage.setItem('tideglass-native-usage', 'true');
       sibling.remove();
     })()`);
-    await until("s.querySelector('.usage-enabled').checked && a.usageRequest()?.thread === " + JSON.stringify(thread));
+    await until("u.querySelector('.usage-enabled').checked && a.usageRequest()?.thread === " + JSON.stringify(thread));
     await evaluate("location.hash = " + JSON.stringify("/remote/" + thread));
     await until("a.usageRequest() === null && !document.querySelector('[data-tg-readout]')");
     await evaluate("location.hash = " + JSON.stringify("/local/" + thread));
@@ -652,7 +668,7 @@ async function run(browserPath, outputDir, mac, captureDownloads) {
       await until("s.querySelector('.panel').hidden && s.activeElement === s.querySelector('.handle')");
       await cmd("Page.removeScriptToEvaluateOnNewDocument", { identifier });
       await evaluate("a.destroy()");
-      assert.ok(await evaluate("!a && !document.querySelector('#tideglass-native-companion, [data-tg-chrome], [data-tg-reserve]')"));
+      assert.ok(await evaluate("!a && !document.querySelector('#tideglass-native-companion, #tideglass-native-usage, [data-tg-readout], [data-tg-chrome], [data-tg-reserve]')"));
       await cmd("Page.reload");
       await until("document.readyState === 'complete' && !a");
     }

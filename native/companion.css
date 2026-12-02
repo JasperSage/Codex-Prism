@@ -125,7 +125,14 @@ h2 { margin: 0; font-size: 16px; font-weight: 680; letter-spacing: .025em; }
 p { margin: 4px 0 0; color: var(--tg-widget-muted); font-size: 11px; }
 .close { width: 30px; height: 30px; border: 1px solid var(--tg-widget-line); border-radius: 7px; background: var(--tg-widget-control); font-size: 18px; line-height: 1; }
 .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; background: var(--tg-widget-well); border: 1px solid var(--tg-widget-line); border-radius: 8px; }
-.panel[data-usage] .panel-top { display: none; }
+:host([data-tg-usage]) { z-index: 95; }
+.panel.usage {
+  position: relative;
+  inset: auto;
+  width: min(460px, calc(100vw - 16px));
+  max-height: var(--tg-usage-space, calc(100vh - 64px));
+  scroll-padding-block-start: 64px;
+}
 .usage-header {
   position: sticky;
   top: -16px;
@@ -293,8 +300,7 @@ textarea {
 .recipe-check { margin-top: 6px; }
 .recipe-buttons { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
 .recipe-buttons button { flex: 1 1 auto; }
-.data-usage { border-top: 1px solid var(--tg-widget-line); margin-top: 12px; padding-top: 12px; }
-.data-usage-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.usage-export-row { border-top: 1px solid var(--tg-widget-line); margin-top: 12px; padding-top: 12px; }
 .data-view [role="status"]:empty { margin: 0; }
 .recipe-preview {
   margin-top: 10px;

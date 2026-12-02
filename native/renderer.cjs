@@ -37,8 +37,14 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const readout = document.createElement("button");
   readout.type = "button";
   readout.setAttribute("data-tg-readout", "");
+  readout.setAttribute("aria-haspopup", "dialog");
+  readout.setAttribute("aria-expanded", "false");
   readout.dir = "ltr";
   readout.hidden = true;
+  const usageLabel = document.createElement("strong");
+  const usageMetrics = document.createElement("span");
+  usageMetrics.setAttribute("data-tg-usage-metrics", "");
+  readout.append(usageLabel, usageMetrics);
 
   const dock = document.createElement("div");
   dock.dir = "ltr";
@@ -53,7 +59,18 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const panel = shadow.querySelector(".panel");
   const tabs = [...panel.querySelectorAll('[role="tab"]')];
   const effectsTab = shadow.getElementById("tg-tab-effects");
-  const renderUsage = createUsageView(shadow, readout, i18n, mac ? animateBar : null, findUsageQuestion);
+  const usageDock = document.createElement("div");
+  usageDock.id = "tideglass-native-usage";
+  usageDock.dir = "ltr";
+  usageDock.setAttribute("data-tg-usage", "");
+  usageDock.setAttribute("data-tg-hidden", "");
+  usageDock.toggleAttribute("data-tg-mac", mac);
+  const usageShadow = usageDock.attachShadow({ mode: "open" });
+  usageShadow.adoptedStyleSheets = [sheets[1]];
+  const usagePanel = shadow.querySelector(".usage");
+  usageShadow.append(usagePanel);
+  const usageClose = usagePanel.querySelector(".usage-close");
+  const renderUsage = createUsageView(usageShadow, usageMetrics, i18n, animateBar, findUsageQuestion);
   const phaseLabel = shadow.querySelector(".phase");
   if (mac) phaseLabel.setAttribute("aria-live", "polite");
   const input = shadow.querySelector("textarea");
@@ -87,13 +104,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const studioCount = studioShadow.querySelector(".studio-count");
   const selectors = {
     scene: "[data-app-shell-frame]",
-    body: "[data-codex-composer-root] [data-composer-body]",
     composer: "[data-codex-composer-root]",
     conversation: '[data-thread-find-target="conversation"]',
     sidebar: "[data-app-shell-leading-sidebar], [data-app-shell-left-panel-appearance]",
     frame: "[data-app-shell-main-surface]",
     layout: "[data-app-shell-main-content-layout]",
     title: "[data-app-shell-main-titlebar]",
+    settings: "[data-settings-panel-slug], [data-settings-panel]",
   };
 
   const settingsKey = "tideglass-native-optics";
@@ -139,7 +156,11 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   let usageThread = null;
   let usageRevision = 0;
   let usageSnapshot = null;
+  let usageState = "waiting";
   let metricsAnchor = null;
+  let route;
+  let settingsPanel = null;
+  let settingsSlug = null;
   let enabled = true;
   try { enabled = localStorage.getItem(enabledKey) !== "false"; } catch {}
   let active = false;
@@ -161,25 +182,26 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   let entered = false;
   let panelOpen = false;
   let focused = document.hasFocus();
-  let navigationAt = 0;
+  let navigationAt = -Infinity;
   const animations = new Map();
   const composerSize = new ResizeObserver(queueRim);
   const layoutSize = new ResizeObserver(scheduleRefresh);
   const clamp = (v, a, b) => Math.max(a, Math.min(v, Math.max(a, b)));
   const listen = (element, event, handler, options = {}) => element.addEventListener(event, handler, { ...options, signal });
   const allowMotion = () => lighting.motion !== "still" && !media.matches;
-  const canAnimate = () => active && enabled && !document.hidden && allowMotion() && (!mac || focused);
+  const canAnimate = () => active && enabled && !signal.aborted && !document.hidden && allowMotion() && (!mac || focused);
   const amplitude = () => lighting.motion === "enhanced" ? 1.5 : 1;
 
-  function animateNavigation() {
+  function animateNavigation(anchor) {
     const now = performance.now();
     if (!canAnimate() || now - navigationAt < 350) return;
     navigationAt = now;
     requestAnimationFrame(() => {
-      const target = document.querySelector(selectors.frame);
+      const target = anchor?.isConnected ? anchor : surface?.querySelector(selectors.title) || surface;
       if (!target || !canAnimate()) return;
-      animate(target, [{ opacity: .965 }, { opacity: 1 }], 230);
       const rect = target.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      clearNavigationParticles();
       for (let index = 0; index < 3; index++) {
         const particle = document.createElement("i");
         particle.setAttribute("data-tg-particle", "");
@@ -187,13 +209,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
           particle.setAttribute("data-number", "");
           particle.textContent = String(Math.floor(Math.random() * 10));
         }
-        particle.style.left = Math.min(innerWidth - 10, rect.left + 28 + Math.random() * 95) + "px";
-        particle.style.top = Math.max(50, rect.top + 55 + Math.random() * 25) + "px";
+        particle.style.left = clamp(rect.left + 20 + Math.random() * 68, 8, innerWidth - 10) + "px";
+        particle.style.top = clamp(rect.top + Math.min(rect.height, 48) + Math.random() * 12, 50, innerHeight - 10) + "px";
         chrome.append(particle);
         const drift = (Math.random() - .5) * 16;
         const flight = particle.animate([
           { opacity: 0, transform: "translate(0, 2px) scale(.6)" },
-          { opacity: .55, offset: .3 },
+          { opacity: .48, offset: .3 },
           { opacity: 0, transform: `translate(${drift}px, -${8 + Math.random() * 12}px) scale(1)` },
         ], { duration: 420 + Math.random() * 180, easing: "ease-out" });
         flight.onfinish = () => particle.remove();
@@ -302,6 +324,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     petFrame = 0;
     stopEntrance();
     for (const element of animations.keys()) stopAnimation(element);
+    clearNavigationParticles();
+  }
+
+  function clearNavigationParticles() {
     for (const particle of chrome.querySelectorAll("[data-tg-particle]")) {
       for (const flight of particle.getAnimations()) flight.cancel();
       particle.remove();
@@ -309,7 +335,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   function animateBar(fill) {
-    if (!canAnimate() || !panelOpen || !shadow.getElementById("tg-view-usage")?.checkVisibility()) return;
+    if (!canAnimate() || usagePanel.hidden) return;
     for (const element of animations.keys()) {
       if (!element.isConnected) stopAnimation(element);
     }
@@ -424,36 +450,57 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (mac) panel.style.setProperty("--tg-panel-origin-x", position.x + width / 2 - left + "px");
     panel.toggleAttribute("data-below", openBelow);
     panel.style.setProperty("--tg-panel-space", Math.max(72, openBelow ? below : above) + "px");
-    if (panel.hasAttribute("data-usage") && !readout.hidden) {
+  }
+
+  function placeUsage() {
+    if (!surface?.isConnected || !enabled || !localThread() || !readout.isConnected) {
+      readout.hidden = true;
+      toggleUsage(false);
+      return;
+    }
+    const frame = surface.getBoundingClientRect();
+    const titleBottom = surface.querySelector(selectors.title)?.getBoundingClientRect().bottom ?? frame.top;
+    const safeLeft = Math.max(8, frame.left + 8);
+    const safeRight = Math.min(innerWidth - 8, frame.right - 8);
+    const safeTop = Math.max(mac ? 44 : 8, frame.top + 6, titleBottom + 6);
+    const safeBottom = Math.min(innerHeight - 8, frame.bottom - 6);
+    const anchor = metricsAnchor?.getBoundingClientRect();
+    let left = Math.max(safeLeft, anchor?.left ?? safeLeft);
+    let top = (anchor?.top ?? safeTop) - 33;
+    let width = Math.min(safeRight, anchor?.right ?? safeRight) - left;
+    if (width < 155 || top < safeTop || top + 28 > safeBottom || !anchor?.height) {
+      left = safeLeft;
+      width = safeRight - safeLeft;
+      top = safeTop;
+    }
+    readout.hidden = width < 96 || safeBottom - safeTop < 30;
+    if (readout.hidden) {
+      toggleUsage(false);
+      return;
+    }
+    readout.style.left = left + "px";
+    readout.style.top = top + "px";
+    readout.style.maxWidth = width + "px";
+    readout.toggleAttribute("data-compact", width < 440);
+    readout.toggleAttribute("data-small", width < 260);
+    if (!usagePanel.hidden) {
       const rect = readout.getBoundingClientRect();
-      const panelLeft = clamp(rect.right - panelWidth, 8, innerWidth - panelWidth - 8);
-      panel.style.setProperty("--tg-panel-left", panelLeft - position.x + "px");
-      panel.style.top = "auto";
-      panel.style.bottom = (position.y + height - rect.top + 8) + "px";
-      panel.style.setProperty("--tg-panel-space", Math.max(72, rect.top - top - 12) + "px");
-    } else {
-      panel.style.removeProperty("top");
-      panel.style.removeProperty("bottom");
+      const above = rect.top - safeTop - 8;
+      const below = safeBottom - rect.bottom - 8;
+      const opensAbove = above >= 260 || above >= below;
+      usageDock.style.left = clamp(rect.left, 8, innerWidth - Math.min(460, innerWidth - 16) - 8) + "px";
+      usageDock.style.top = opensAbove ? "auto" : rect.bottom + 8 + "px";
+      usageDock.style.bottom = opensAbove ? innerHeight - rect.top + 8 + "px" : "auto";
+      usageDock.style.setProperty("--tg-usage-space", Math.max(0, opensAbove ? above : below) + "px");
     }
   }
 
   function putRim() {
     rimFrame = 0;
+    placeUsage();
     if (!active || !enabled || !composer?.isConnected) {
       rim.hidden = true;
-      readout.hidden = true;
       return;
-    }
-    if (metricsAnchor?.isConnected) {
-      const anchor = metricsAnchor.getBoundingClientRect();
-      const top = anchor.top - 29;
-      const width = Math.min(anchor.width, innerWidth - anchor.left - 8);
-      readout.hidden = width < 170 || anchor.left < 0 || top < 0 || top + 21 > innerHeight;
-      if (!readout.hidden) {
-        readout.style.left = anchor.left + "px";
-        readout.style.top = top + "px";
-        readout.style.maxWidth = width + "px";
-      }
     }
     const rect = composer.getBoundingClientRect();
     rim.hidden = rect.width < 40 || rect.height < 28 || rect.bottom <= 0 || rect.top >= innerHeight;
@@ -475,7 +522,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   function queueRim() {
-    if (!rimFrame && (composer || !rim.hidden)) rimFrame = requestAnimationFrame(putRim);
+    if (!rimFrame && (composer || !rim.hidden || readout.isConnected)) rimFrame = requestAnimationFrame(putRim);
   }
 
   function unreserve() {
@@ -518,9 +565,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     studio.removeAttribute("data-tg-hidden");
   }
 
+  function pageRoute() {
+    return location.hash.slice(1).split(/[?#]/, 1)[0];
+  }
+
   function localThread() {
     if (!active) return null;
-    return /^#\/local\/([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})(?:[/?#]|$)/i.exec(location.hash)?.[1]?.toLowerCase() ?? null;
+    return /^\/local\/([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})(?:\/|$)/i.exec(pageRoute())?.[1]?.toLowerCase() ?? null;
   }
 
   function usageRequest() {
@@ -541,31 +592,36 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       usageThread = next;
       usageRevision++;
       usageSnapshot = null;
+      usageState = "waiting";
       usageExportStatusKey = "";
     }
-    renderUsage(usageEnabled, usageThread, usageSnapshot);
+    renderUsage(usageEnabled, usageThread, usageSnapshot, usageState);
     updateUsageExport();
     updateRecap();
   }
 
-  function setUsage({ thread, revision, snapshot }) {
-    if (!thread || thread !== usageRequest() || revision !== usageRevision) return;
+  function setUsage({ thread, revision, snapshot, state }) {
+    if (!thread || thread !== usageRequest() || thread !== usageThread || revision !== usageRevision) return;
     const hadSnapshot = Boolean(usageSnapshot);
     usageThread = thread;
     usageSnapshot = snapshot;
-    renderUsage(usageEnabled, thread, snapshot, hadSnapshot);
+    usageState = state;
+    renderUsage(usageEnabled, thread, snapshot, usageState, hadSnapshot);
+    queueRim();
     updateUsageExport();
     updateRecap();
   }
 
-  function setMetricsAnchor(next) {
-    if (next === metricsAnchor) return;
-    metricsAnchor?.removeAttribute("data-tg-metrics-anchor");
-    metricsAnchor = next;
-    if (next) {
-      next.setAttribute("data-tg-metrics-anchor", "");
+  function setMetricsAnchor(next, visible = false) {
+    if (next !== metricsAnchor) {
+      metricsAnchor?.removeAttribute("data-tg-metrics-anchor");
+      metricsAnchor = next;
+      next?.setAttribute("data-tg-metrics-anchor", "");
+    }
+    if (visible) {
       if (!readout.isConnected) document.body.append(readout);
     } else {
+      toggleUsage(false);
       readout.hidden = true;
       readout.remove();
     }
@@ -583,9 +639,11 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (!document.body || signal.aborted) return;
     syncLanguage();
     const scene = document.querySelector(selectors.scene);
-    const editor = scene?.querySelector(selectors.body) || scene?.querySelector(selectors.composer);
+    const editorRoot = [...(scene?.querySelectorAll(selectors.composer) ?? [])].find(element =>
+      element.getClientRects().length && !element.closest('[hidden], [inert], [aria-hidden="true"]'));
+    const editor = editorRoot?.querySelector("[data-composer-body]") || editorRoot;
     const before = active;
-    active = Boolean((scene && (editor || scene.querySelector(selectors.sidebar))) || smoke);
+    active = Boolean((scene && (editor || scene.querySelector(selectors.sidebar) || scene.querySelector(selectors.settings))) || smoke);
     if (usageRequest() !== usageThread) syncUsageRoute();
     const next = active ? editor : null;
     if (next !== composer) {
@@ -599,6 +657,22 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       surface = frame;
       if (surface) layoutSize.observe(surface);
     }
+    const nextRoute = pageRoute();
+    const nextSettings = [...(scene?.querySelectorAll(selectors.settings) ?? [])].find(element =>
+      element.getClientRects().length && !element.closest('[hidden], [inert], [aria-hidden="true"]')) ?? null;
+    const nextSettingsSlug = nextSettings?.getAttribute("data-settings-panel-slug") ?? null;
+    const navigated = route !== nextRoute && /^\/(?:local|settings)(?:\/|$)/.test(nextRoute);
+    const settingsChanged = nextSettings && (nextSettings !== settingsPanel || nextSettingsSlug !== settingsSlug);
+    if (route !== undefined && (navigated || settingsChanged)) {
+      animateNavigation(nextSettings?.querySelector("h1, h2"));
+    }
+    if (route !== nextRoute) {
+      clearQuestionHighlight();
+      route = nextRoute;
+      updateLiveScene();
+    }
+    settingsPanel = nextSettings;
+    settingsSlug = nextSettingsSlug;
     dock.dataset.mode = readMode();
     dock.dataset.tone = lighting.tone;
     previewEntrance.disabled = !enabled || !allowMotion();
@@ -617,7 +691,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
         strength: lighting.strength / 100,
         motion: allowMotion() && (!mac || focused),
       });
-      setMetricsAnchor(localThread() ? editor?.closest(selectors.composer) || null : null);
+      const local = Boolean(localThread());
+      setMetricsAnchor(local ? editorRoot ?? null : null, local);
       placeStudio(scene, frame?.querySelector(selectors.conversation));
       firstEntrance();
     } else {
@@ -630,6 +705,9 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       chrome.remove();
     }
     if (active && !dock.isConnected) document.body.append(dock);
+    if (active && !usageDock.isConnected) document.body.append(usageDock);
+    usageDock.dataset.mode = dock.dataset.mode;
+    usageDock.dataset.tone = lighting.tone;
     dock.toggleAttribute("data-tg-hidden", !active);
     if (active && (before !== active || mac)) updatePosition(position);
     if (!studio.hasAttribute("data-tg-hidden") || panelOpen) updateOutline();
@@ -688,8 +766,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   function showQuestion(question) {
+    const fromUsage = !usagePanel.hidden;
+    toggleUsage(false);
     togglePanel(false);
-    handle.focus({ preventScroll: true });
+    (fromUsage ? readout : handle).focus({ preventScroll: true });
     question.scrollIntoView({ block: "center", behavior: allowMotion() ? "smooth" : "auto" });
     clearQuestionHighlight();
     if (enabled) {
@@ -706,9 +786,9 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   }
 
   async function findUsageQuestion(thread, turn, jump = false) {
-    const stillEligible = () => panelOpen && !signal.aborted && thread === usageRequest() && thread === usageThread &&
-      usageSnapshot?.history.filter((record) => record.turn === turn).length === 1 &&
-      !shadow.getElementById("tg-view-usage").hidden;
+    const stillEligible = () => !usagePanel.hidden && !signal.aborted &&
+      thread === usageRequest() && thread === usageThread &&
+      usageSnapshot?.history.filter((record) => record.turn === turn).length === 1;
     if (!turn || !/^[a-f0-9]{16}$/.test(turn) || !stillEligible()) return false;
     const revision = usageRevision;
     const question = await locateQuestion(turn);
@@ -762,7 +842,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   function updateOutline() {
     const region = surface?.querySelector(selectors.conversation);
     if (panelOpen && !recap.parentElement.hidden) updateRecap();
-    if (panelOpen) renderUsage.updateCompareLinks();
+    if (!usagePanel.hidden) renderUsage.updateCompareLinks();
     const items = [...(region?.querySelectorAll("[data-user-message-bubble]") ?? [])].slice(-12)
       .map((message) => ({ message, label: message.textContent.trim().replace(/\s+/g, " ").slice(0, 84) }))
       .filter(({ label }) => label);
@@ -800,6 +880,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     handle.setAttribute("aria-expanded", String(open));
     if (mac) panel.inert = !open;
     if (open) {
+      toggleUsage(false);
       panel.hidden = false;
       if (!enabled) activateTab(effectsTab);
       updateOutline();
@@ -818,9 +899,26 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     } else settle();
   }
 
+  function toggleUsage(open, restoreFocus = false) {
+    if (open === !usagePanel.hidden) return;
+    if (open && readout.hidden) return;
+    stopAnimation(usagePanel);
+    usagePanel.hidden = !open;
+    usageDock.toggleAttribute("data-tg-hidden", !open);
+    readout.setAttribute("aria-expanded", String(open));
+    if (open) {
+      togglePanel(false);
+      placeUsage();
+      usageClose.focus({ preventScroll: true });
+      if (canAnimate()) animate(usagePanel, [{ opacity: .86, transform: "translateY(3px)" }, { opacity: 1 }], 150);
+    } else {
+      usagePanel.scrollTop = 0;
+      if (restoreFocus) readout.focus({ preventScroll: true });
+    }
+    renderUsage.updateCompareLinks();
+  }
+
   function activateTab(tab) {
-    panel.toggleAttribute("data-usage", tab.id === "tg-tab-usage");
-    panel.setAttribute("aria-labelledby", tab.id === "tg-tab-usage" ? "tg-usage-title" : "tg-panel-title");
     if (tab.id !== "tg-tab-effects" && rulePreview) {
       rulePreview = "";
       updateLiveScene();
@@ -832,17 +930,15 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       const view = shadow.getElementById(item.getAttribute("aria-controls"));
       const wasHidden = view.hidden;
       view.hidden = !selected;
-      if (!mac) continue;
       if (!selected) stopAnimation(view);
       else if (wasHidden && panelOpen && canAnimate()) {
-        animate(view, [{ opacity: .6, transform: "translateY(3px)" },
+        animate(view, [{ opacity: .84, transform: "translateY(2px)" },
           { opacity: 1, transform: "translateY(0)" }], 135);
       }
     }
     panel.scrollTop = 0;
     updatePosition(position);
     updateRecap();
-    if (panelOpen) renderUsage.updateCompareLinks();
   }
 
   function bridge(kind, text) {
@@ -892,7 +988,6 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   listen(handle, "lostpointercapture", stopDrag);
   listen(handle, "click", (event) => {
     if (clickWasDrag && event.detail !== 0) { clickWasDrag = false; return; }
-    if (!panelOpen && panel.hasAttribute("data-usage")) activateTab(shadow.getElementById("tg-tab-chat"));
     togglePanel(!panelOpen);
   });
   listen(handle, "keydown", (event) => {
@@ -913,29 +1008,26 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (event.key !== "Escape") return;
     event.stopPropagation();
     togglePanel(false);
-    (panel.hasAttribute("data-usage") ? readout : handle).focus();
+    handle.focus();
   });
   listen(shadow.querySelector(".close"), "click", () => { togglePanel(false); handle.focus(); });
-  listen(shadow.querySelector(".usage-close"), "click", () => { togglePanel(false); readout.focus(); });
+  listen(usageClose, "click", () => toggleUsage(false, true));
+  listen(usagePanel, "keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    toggleUsage(false, true);
+  });
   for (const [index, tab] of tabs.entries()) {
     listen(tab, "click", () => activateTab(tab));
     listen(tab, "keydown", (event) => {
-      const visibleTabs = tabs.filter(item => !item.hidden);
-      const visibleIndex = visibleTabs.indexOf(tab);
-      const next = { ArrowRight: (visibleIndex + 1) % visibleTabs.length, ArrowLeft: (visibleIndex + visibleTabs.length - 1) % visibleTabs.length, Home: 0, End: visibleTabs.length - 1 }[event.key];
+      const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
       if (next === undefined) return;
       event.preventDefault();
-      activateTab(visibleTabs[next]);
-      visibleTabs[next].focus();
+      activateTab(tabs[next]);
+      tabs[next].focus();
     });
   }
-  listen(readout, "click", () => {
-    const tab = shadow.getElementById("tg-tab-usage");
-    if (panelOpen && panel.hasAttribute("data-usage")) { togglePanel(false); return; }
-    activateTab(tab);
-    togglePanel(true);
-    shadow.querySelector(".usage-close").focus();
-  });
+  listen(readout, "click", () => toggleUsage(usagePanel.hidden, true));
   listen(input, "input", () => { ask.disabled = !input.value.trim(); setDraftStatus(""); });
   listen(ask, "click", (event) => {
     const text = input.value.trim();
@@ -956,7 +1048,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const rangeLabels = { strength: ".strength-value", rim: ".rim-value" };
   const entranceControl = shadow.querySelector(".entrance-enabled");
   const previewEntrance = shadow.querySelector(".preview-entry");
-  const usageControl = shadow.querySelector(".usage-enabled");
+  const usageControl = usagePanel.querySelector(".usage-enabled");
   const toggle = shadow.querySelector(".toggle");
   const rulePanel = shadow.querySelector(".scene-rules");
   const ruleRows = shadow.querySelector(".rule-rows");
@@ -1065,10 +1157,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   const recipeApply = shadow.querySelector(".recipe-apply");
   const recipeStatus = shadow.querySelector(".recipe-status");
   const dataUndo = shadow.querySelector(".data-undo");
-  const usageExport = shadow.querySelector(".usage-export");
-  const openUsage = shadow.querySelector(".data-open-usage");
-  const usageExportDescription = shadow.querySelector(".data-usage-description");
-  const usageExportStatus = shadow.querySelector(".data-usage-status");
+  const usageExport = usagePanel.querySelector(".usage-export");
+  const usageExportStatus = usagePanel.querySelector(".data-usage-status");
   recipeText.maxLength = recipes.maxLength + 1;
   let sceneChange = null;
   let checkedRecipe = null;
@@ -1139,13 +1229,13 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     }
   }
 
-  function requestDownload(content, type, name) {
+  function requestDownload(content, type, name, owner = shadow) {
     const link = document.createElement("a");
     try {
       link.href = "data:" + type + "," + encodeURIComponent(content);
       link.download = name;
       link.hidden = true;
-      shadow.append(link);
+      owner.append(link);
       link.click();
       return "data.download";
     } catch {
@@ -1179,9 +1269,6 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   function updateUsageExport() {
     const canExport = Boolean(usageCsv());
     usageExport.disabled = !canExport;
-    openUsage.hidden = usageEnabled;
-    const label = canExport ? "data.usageNote" : !usageEnabled ? "data.usageDisabled" : usageRequest() ? "usage.waiting" : "usage.openThread";
-    usageExportDescription.textContent = i18n.text(label);
     usageExportStatus.textContent = canExport && usageExportStatusKey ? i18n.text(usageExportStatusKey) : "";
   }
 
@@ -1240,11 +1327,6 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
   listen(undoScene, "click", () => restoreScene(false));
   listen(dataUndo, "click", () => restoreScene(true));
   listen(recipeImport, "click", () => recipeFile.click());
-  listen(openUsage, "click", () => {
-    const tab = shadow.getElementById("tg-tab-usage");
-    activateTab(tab);
-    usageControl.focus();
-  });
   listen(recipeFile, "change", () => {
     const file = recipeFile.files?.[0];
     recipeFile.value = "";
@@ -1273,7 +1355,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     if (!event.isTrusted) return;
     const csv = usageCsv();
     if (!csv) return;
-    usageExportStatusKey = requestDownload(csv, "text/csv;charset=utf-8", "codex-prism-usage.csv");
+    usageExportStatusKey = requestDownload(csv, "text/csv;charset=utf-8", "codex-prism-usage.csv", usageShadow);
     updateUsageExport();
   });
   listen(recipeText, "input", resetRecipeCheck);
@@ -1348,6 +1430,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     enabled = value;
     if (!enabled) {
       clearQuestionHighlight();
+      toggleUsage(false);
       if (panelOpen) {
         activateTab(effectsTab);
         toggle.focus({ preventScroll: true });
@@ -1355,7 +1438,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     }
     rulePreview = "";
     updateLiveScene();
-    if (mac && !enabled) {
+    if (!enabled) {
       stopMotion();
       optics.suspend();
     }
@@ -1411,17 +1494,10 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     }
     scheduleRefresh();
   });
-  listen(window, "hashchange", () => {
-    clearQuestionHighlight();
-    syncUsageRoute();
-    updateLiveScene();
-    scheduleRefresh();
-    animateNavigation();
-  });
+  listen(window, "hashchange", scheduleRefresh);
+  listen(window, "popstate", scheduleRefresh);
   listen(document, "click", (event) => {
-    if (!event.isTrusted || dock.contains(event.target) || !event.target.closest) return;
-    const target = event.target.closest('[data-app-action-sidebar-thread-row], [role="tab"], a[href*="settings"], button[aria-label*="Settings"], button[aria-label*="设置"]');
-    if (target) animateNavigation();
+    if (event.isTrusted && !readout.contains(event.target) && !usageDock.contains(event.target)) toggleUsage(false);
   }, { capture: true, passive: true });
   listen(document, "scroll", queueRim, { capture: true, passive: true });
   listen(document, "focusin", queueRim);
@@ -1437,7 +1513,11 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
 
   const changes = new MutationObserver((batch) => {
     if (batch.some(({ target, attributeName }) => target === root && attributeName === "lang")) syncLanguage();
-    if (batch.some(({ target }) => !dock.contains(target) && !chrome.contains(target) && !studio.contains(target) && !readout.contains(target))) scheduleRefresh();
+    const tab = batch.find(({ target, attributeName }) => attributeName === "aria-selected" &&
+      target.matches('[role="tab"][aria-selected="true"]') && target.closest(selectors.scene));
+    if (tab) animateNavigation(tab.target);
+    if (batch.some(({ target }) => !dock.contains(target) && !chrome.contains(target) && !studio.contains(target) &&
+        !readout.contains(target) && !usageDock.contains(target))) scheduleRefresh();
   });
 
   function updateActivityLabel() {
@@ -1452,10 +1532,12 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
 
   function syncLanguage() {
     if (!root || !i18n.setLocale(root.lang || navigator.language)) return;
-    for (const element of [dock, studio, readout]) element.lang = i18n.locale;
+    for (const element of [dock, studio, usageDock, readout]) element.lang = i18n.locale;
     i18n.apply(shadow);
     i18n.apply(studioShadow);
-    readout.setAttribute("aria-label", i18n.text("usage.footerOpen"));
+    i18n.apply(usageShadow);
+    readout.title = i18n.text("usage.footerOpen");
+    usageLabel.textContent = i18n.text("tab.usage");
     updateActivityLabel();
     updateOutlineCount();
     updateToggleLabel();
@@ -1465,7 +1547,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     updateUsageExport();
     updateLiveScene();
     setDraftStatus(draftStatus);
-    renderUsage(usageEnabled, usageThread, usageSnapshot);
+    renderUsage(usageEnabled, usageThread, usageSnapshot, usageState);
     updateRecap();
     updatePosition(position);
   }
@@ -1495,7 +1577,8 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     changes.observe(document.body, {
       childList: true, subtree: true, attributes: true,
       attributeFilter: ["data-theme", "data-app-shell-workspace-layout", "data-app-shell-right-panel-full-width",
-        "data-app-shell-trailing-sidebar-visible", "data-content-search-turn-key", "data-turn-key", "data-local-conversation-user-anchor"],
+        "data-app-shell-trailing-sidebar-visible", "data-content-search-turn-key", "data-turn-key", "data-local-conversation-user-anchor",
+        "data-settings-panel-slug", "aria-selected", "hidden"],
     });
     refresh();
     renderPet();
@@ -1507,11 +1590,17 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
     localThread,
     usageRequest() {
       const thread = usageRequest();
+      if (thread !== usageThread) {
+        scheduleRefresh();
+        return null;
+      }
       return thread ? { thread, revision: usageRevision } : null;
     },
     setUsage,
     state() {
+      if (ready && pageRoute() !== route) scheduleRefresh();
       return { ready, active, enabled, hasComposer: Boolean(composer), mounted: dock.isConnected,
+        usageVisible: Boolean(usageSnapshot && usageThread === usageRequest() && readout.isConnected && !readout.hidden),
         phase: activity.phase, locale: i18n.locale, workbench: Boolean(reserved), optics: optics.state(),
         motion: preferences.motion, animations: animations.size };
     },
@@ -1527,6 +1616,7 @@ function installRenderer({ skin, companionCss, companionHtml, catalogs, platform
       setMetricsAnchor(null);
       unreserve();
       studio.remove();
+      usageDock.remove();
       dock.remove();
       chrome.remove();
       if (root) clearSkinSettings();

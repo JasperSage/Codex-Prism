@@ -36,7 +36,7 @@ function createUsageView(shadow, footer, i18n, animateBar, findQuestion) {
     if (reset || compareActions.hidden) {
       for (const button of jumps) button.disabled = true;
     }
-    if (compareActions.hidden || compare.closest('[role="tabpanel"]').hidden || compare.closest(".panel").hidden) return;
+    if (compareActions.hidden || compare.closest(".panel").hidden) return;
     const matching = selectedTurns();
     Promise.all(matching.map((item) => item?.turn ? findQuestion(compareThread, item.turn) : false)).then((found) => {
       if (scan !== compareScan) return;
@@ -150,12 +150,13 @@ function createUsageView(shadow, footer, i18n, animateBar, findQuestion) {
     if (changed && newSnapshot && points.length) animateBar?.(points.at(-1).firstElementChild);
   }
 
-  function renderUsage(enabled, thread, snapshot, newSnapshot = false) {
+  function renderUsage(enabled, thread, snapshot, state, newSnapshot = false) {
     message.hidden = Boolean(snapshot);
     data.hidden = !snapshot;
     if (!snapshot) {
-      message.textContent = text(!enabled ? "usage.disabled" : thread ? "usage.waiting" : "usage.openThread");
-      footer.textContent = text(!enabled ? "usage.disabled" : "usage.footerWaiting");
+      message.textContent = text(!enabled ? "usage.disabled" : !thread ? "usage.openThread" :
+        state === "missing" ? "usage.missing" : "usage.waiting");
+      footer.textContent = text(!enabled ? "usage.footerDisabled" : state === "missing" ? "usage.footerMissing" : "usage.footerWaiting");
       chart([]);
       renderComparison(thread, []);
       return;
@@ -179,12 +180,13 @@ function createUsageView(shadow, footer, i18n, animateBar, findQuestion) {
     }
     breakdown.textContent = text("usage.breakdown", { input: number(input), output: number(output), cached: number(cached) });
     footer.replaceChildren(...[
-      percentage == null ? null : text("usage.footerContext", { percent: percentage }),
-      total == null ? null : text("usage.footerTotal", { total: number(total, "compact") }),
-      input == null && output == null ? null : text("usage.footerIO", { input: number(input, "compact"), output: number(output, "compact") }),
-      speed == null ? null : text("usage.footerSpeed", { speed }),
-    ].filter(Boolean).map((label) => {
+      ["context", percentage == null ? null : text("usage.footerContext", { percent: percentage })],
+      ["total", total == null ? null : text("usage.footerTotal", { total: number(total, "compact") })],
+      ["io", input == null && output == null ? null : text("usage.footerIO", { input: number(input, "compact"), output: number(output, "compact") })],
+      ["speed", speed == null ? null : text("usage.footerSpeed", { speed })],
+    ].filter(([, label]) => label != null).map(([metric, label]) => {
       const item = document.createElement("span");
+      item.dataset.metric = metric;
       item.textContent = label;
       return item;
     }));

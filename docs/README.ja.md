@@ -4,13 +4,13 @@
 
 Codex Prism は Windows x64 と macOS のネイティブ Codex 向けに開発しているコミュニティ製アドオンです。光の強さを整えたり、相棒のレイを作業のそばに置いたり、長いスレッドの使用量を手元で確認したりできます。
 
-[Windows x64 安定版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS プレビュー DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 安定版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS プレビュー DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.3-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows リリース](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.1-beta.1 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
+[Windows リリース](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.3-beta.1 リリース](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.3-beta.1) · [問題を報告](https://github.com/JasperSage/Codex-Prism/issues) · [開発に参加](CONTRIBUTING.ja.md)
 
 [エージェントでインストール・更新する（英語）](INSTALL-WITH-AN-AGENT.md)
 
-![ダークテーマのワークスペース、レイの使用量パネル、入力欄の上のトークン情報](images/usage.png)
+![ダークテーマのワークスペース、使用量の詳細、入力欄の上のトークン情報](images/usage.png)
 
 *英語のスクリーンショットは、デモ用のスレッドとサンプルデータを使っています。*
 
@@ -68,9 +68,9 @@ Prism は Codex の設定で選んだ表示言語に従います。Codex が設�
 
 ## ローカル使用量とタスク状況
 
-ローカルスレッドの入力欄上にある使用量を選ぶと、詳細なグラフと集計の設定が開きます。このバージョンは、以前オフにした場合も含めて既存ユーザーの集計を一度オンにします。詳細画面でオフにすると設定が保存されます。スレッドやタブの切り替えには短い粒子と数字の演出があります。静止モードまたはシステムの視差効果を減らす設定で停止できます。
+ローカルスレッドの入力欄上にある使用量を選ぶと、詳細なグラフと集計の設定が開きます。入力欄が表示されない場合、使用量はスレッド名の近くに表示されます。詳細画面で変更した設定は保存されます。スレッドやタブの切り替えには短い粒子と数字の演出があります。静止モードまたはシステムの視差効果を減らす設定で停止できます。
 
-**ローカルスレッドの使用量**を有効にし、**使用量 → ターンを比較**で基準と比較対象を選びます。出力トークン、所要時間、平均速度の差を確認できます。該当する質問が表示されている場合は**質問へ移動**を使えます。**データ → 使用量を CSV で書き出す**で、開いているスレッドの集計を保存できます。
+**ローカルスレッドの使用量**を有効にし、**使用量 → ターンを比較**で基準と比較対象を選びます。出力トークン、所要時間、平均速度の差を確認できます。該当する質問が表示されている場合は**質問へ移動**を使えます。**使用量 → 使用量を CSV で書き出す**で、開いているスレッドの集計を保存できます。
 
 ローカルスレッドを開くと、入力欄の上にも使用量の要約が表示されます。**ターン別の出力**で棒を選ぶと、データがそろっている直近最大 12 ターンの情報を確認できます。
 

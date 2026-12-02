@@ -6,8 +6,6 @@
   "data.export": "Export scene",
   "data.paste": "Paste a recipe",
   "data.exportUsage": "Export usage CSV",
-  "data.usage": "Local usage",
-  "data.usageNote": "Counts and timing from the open local thread.",
   "data.fileRead": "The scene file could not be read.",
   "data.download": "Download requested.",
   "data.downloadFailed": "The download could not be started.",
@@ -36,8 +34,6 @@
   "rules.manual": "Manual lighting for this stage.",
   "rules.preview": "Preview rule for {phase}",
   "rules.endPreview": "End preview for {phase}",
-  "data.usageDisabled": "Turn on Local thread usage to export this thread.",
-  "data.openUsage": "Open Usage",
   "recipe.text": "Scene recipe",
   "recipe.copy": "Copy saved scene",
   "recipe.check": "Preview recipe",
@@ -91,7 +87,7 @@
   "usage.disabled": "Usage is off. Open details to enable it.",
   "usage.waiting": "Waiting for this thread’s token data.",
   "usage.openThread": "Open a local thread to see its usage.",
-  "usage.footerWaiting": "Usage · waiting for data",
+  "usage.footerWaiting": "Waiting for data",
   "usage.footerOpen": "Open usage details",
   "usage.windowMissing": "Context window size is unavailable.",
   "usage.window": "{used} / {capacity} tokens · latest model call",
@@ -131,5 +127,8 @@
   "phase.interrupted": "A local task was interrupted",
   "phase.idle": "No active local tasks",
   "phase.disconnected": "Local task activity is disconnected",
-  "usage.footerIO": "In {input} / Out {output}"
+  "usage.footerIO": "In {input} / Out {output}",
+  "usage.missing": "No readable local record was found for this thread.",
+  "usage.footerMissing": "Record unavailable",
+  "usage.footerDisabled": "Off"
 }

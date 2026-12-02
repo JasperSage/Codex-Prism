@@ -2,11 +2,11 @@
 
 [English](USER-GUIDE.md) · 简体中文 · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-浮光是为 Windows x64 和 macOS 原生 Codex 开发的社区插件。写代码时可以调低光效，审阅长对话时可以展开目录，也可以让小鳐在输入框旁显示本机会话用量。两个平台在 `main` 共同开发。
+浮光是为 Windows x64 和 macOS 原生 Codex 开发的社区插件。写代码时可以调低光效，审阅长对话时可以展开目录，也可以直接在输入框上方查看本机会话用量。两个平台在 `main` 共同开发。
 
-[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 正式版 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.3-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows 发布页](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.1-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1)
+[Windows 发布页](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.3-beta.1 发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.3-beta.1)
 
 [用 Agent 安装或升级（可复制指令）](INSTALL-WITH-AN-AGENT.md)
 
@@ -37,14 +37,14 @@
 
 需要 macOS 14 或更新版本。预览版支持在 Apple Silicon 上启动官方 Codex **26.1120.50957（30866）**。Universal 包也包含供打包测试的 Intel 启动器和运行时。[兼容清单](../native/compatibility.json)
 
-下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
+下载并打开 DMG，把 **Codex Prism** 拖到「应用程序」。预览包采用即席签名。若 macOS 拦截应用，可按以下步骤从同一版本的源码构建。[macOS 预览版 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.3-beta.1/Codex-Prism-macOS-universal-preview.dmg) · [校验下载](#下载与校验)
 
 1. 在 Mac 上安装 Xcode 和 Node.js 18 或更新版本，然后在终端中运行以下命令。
 
    ```sh
-   git clone --branch v0.5.1-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
+   git clone --branch v0.5.3-beta.1 --single-branch https://github.com/JasperSage/Codex-Prism.git
    cd Codex-Prism
-   node scripts/build-macos.cjs --version v0.5.1-beta.1
+   node scripts/build-macos.cjs --version v0.5.3-beta.1
    ```
 
 2. 打开 `dist/Codex-Prism-macOS-universal-preview.dmg`，把 **Codex Prism** 拖进「应用程序」，再打开它。应用已附带运行时。浮光预览包采用开发用即席签名，建议在构建它的 Mac 上试用。
@@ -59,7 +59,7 @@
 从安装包的发布页下载 `SHA256SUMS.txt`，与本地算出的 SHA-256 比较。
 
 - **Windows x64。** 运行 `Get-FileHash -Algorithm SHA256 .\Codex-Prism-Windows-x64.zip`。[Windows 正式版发布页](https://github.com/JasperSage/Codex-Prism/releases/latest)
-- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1)
+- **macOS。** 运行 `shasum -a 256 Codex-Prism-macOS-universal-preview.dmg`。[macOS 预览版发布页](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.3-beta.1)
 
 ### GitHub 预览包
 
@@ -103,11 +103,11 @@
 
 ## 本机会话用量
 
-开启**本机会话统计**后，可在**用量 → 对比轮次**选一轮作基准，再挑一轮比较输出 Token、整轮耗时和平均速率。能匹配到原提问时，**定位提问**会跳回对话。打开**数据 → 导出用量 CSV**可把当前会话的计数与耗时带到表格中。
+开启**本机会话统计**后，可在**用量 → 对比轮次**选一轮作基准，再挑一轮比较输出 Token、整轮耗时和平均速率。能匹配到原提问时，**定位提问**会跳回对话。点击**用量 → 导出用量 CSV**可把当前会话的计数与耗时带到表格中。
 
-首次使用时，浮光会开启本机会话统计。此版本会为已有用户重新开启一次，包括此前关闭过统计的用户。可点击输入框上方的摘要，在详情里关闭，之后会记住你的选择。
+首次使用时，浮光默认开启本机会话统计。点击输入框上方的摘要即可开关统计，浮光会记住你的选择。
 
-打开本机会话后，用量读数会出现在输入框上方。点击读数可打开独立的用量详情。
+打开本机会话后，用量摘要出现在输入框上方。输入框不可见时，摘要显示在会话标题附近。点击摘要可打开详情、对比轮次和导出 CSV。
 
 - **会话累计**是 Codex 记录的 Token 总量，缓存输入包含在输入计数内。
 - **上下文占用**是最近一次模型调用使用的 Token 数除以上下文容量。
@@ -131,8 +131,8 @@
 - **启动时提示 `Connection for host ID local not found`。** Microsoft Store 版 Codex `26.1120.6357.0` 已有同样的报错记录。如果窗口已退出，可从开始菜单的 **ChatGPT** 重开原版。[上游问题记录](https://github.com/openai/codex/issues/64186)
 
 - **Windows 阻止运行安装脚本。** 核对 ZIP 的发布来源和校验值。确认信任来源后，可以在原 ZIP 的**属性 → 解除锁定**中解除下载标记，再重新解压。
-- **窗口里没有小鳐。** 从 **Codex Prism** 启动，进入 Codex 工作区。若 Codex 刚更新，对照兼容清单，再查看启动日志。[兼容清单](../native/compatibility.json)
-- **用量或图表为空。** 确认当前打开的是本机会话，且已开启**本机会话统计**。等待一轮已有 Token 和耗时数据的任务完成。
+- **窗口里没有浮光或用量摘要。** 正常退出 Codex，再用桌面的 **Codex Prism** 快捷方式打开。Windows 开始菜单中的官方 ChatGPT 应用项会直接启动原版。若 Codex 刚更新，对照兼容清单，再查看启动日志。[兼容清单](../native/compatibility.json)
+- **用量或图表为空。** 查看摘要上的状态。已关闭时可点开详情恢复统计，等待数据时可等 Codex 记录首个用量事件。图表中的平均速率要等有耗时数据的一轮完成。
 - **预览动画按钮不可用。** 恢复浮光，选择支持动画的光场动效档。系统开启「减少动态效果」时，浮光使用静态呈现。
 - **小鳐一直显示任务状态尚未接入。** 在 Codex 插件页确认活动插件已启用，在设置的 Hook 页面完成审核，再运行一次本地任务。
 - **启动失败。** Windows 查看 `%LOCALAPPDATA%\Tideglass\native-launch.log`。macOS 查看 `~/Library/Logs/Codex Prism/native-launch.log`。反馈时附上操作系统、架构、Codex 构建号和相关日志，先移除私密内容。[反馈问题](https://github.com/JasperSage/Codex-Prism/issues)

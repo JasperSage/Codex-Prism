@@ -4,13 +4,13 @@
 
 Codex Prism은 Windows x64와 macOS용 네이티브 Codex를 위한 커뮤니티 애드온입니다. 조명을 조절하고, 동반자 레이를 작업 옆에 두고, 현재 대화에서 사용한 토큰을 로컬로 확인할 수 있습니다.
 
-[Windows x64 안정판 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 미리 보기 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg)
+[Windows x64 안정판 ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) · [macOS 미리 보기 DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.3-beta.1/Codex-Prism-macOS-universal-preview.dmg)
 
-[Windows 릴리스](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.1-beta.1 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
+[Windows 릴리스](https://github.com/JasperSage/Codex-Prism/releases/latest) · [macOS v0.5.3-beta.1 릴리스](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.3-beta.1) · [문제 신고](https://github.com/JasperSage/Codex-Prism/issues) · [개발 참여](CONTRIBUTING.ko.md)
 
 [에이전트로 설치 및 업데이트하기(영어)](INSTALL-WITH-AN-AGENT.md)
 
-![어두운 작업 공간의 레이 사용량 패널과 입력창 위 토큰 요약](images/usage.png)
+![어두운 작업 공간의 사용량 상세 화면과 입력창 위 토큰 요약](images/usage.png)
 
 *영어 스크린샷에는 데모 대화와 예시 데이터가 사용됩니다.*
 
@@ -68,9 +68,9 @@ Prism은 Codex 설정에서 선택한 표시 언어를 따릅니다. Codex가 �
 
 ## 로컬 사용량과 작업 상태
 
-로컬 대화의 입력창 위에 있는 사용량을 선택하면 상세 차트와 통계 설정이 열립니다. 이번 버전은 이전에 통계를 끈 사용자도 한 번 다시 켭니다. 상세 화면에서 끄면 이후 설정이 유지됩니다. 대화와 탭을 전환할 때 짧은 입자와 숫자 효과가 나타납니다. 정지 모드 또는 시스템의 동작 줄이기 설정으로 끌 수 있습니다.
+로컬 대화의 입력창 위에 있는 사용량을 선택하면 상세 차트와 통계 설정이 열립니다. 입력창이 보이지 않을 때는 대화 제목 근처에 요약이 표시됩니다. 상세 화면에서 변경한 설정은 유지됩니다. 대화와 탭을 전환할 때 짧은 입자와 숫자 효과가 나타납니다. 정지 모드 또는 시스템의 동작 줄이기 설정으로 끌 수 있습니다.
 
-**로컬 대화 사용량**을 켜고 **사용량 → 턴 비교**에서 기준과 비교 대상을 고릅니다. 출력 토큰, 소요 시간, 평균 속도의 차이를 확인하고, 해당 질문을 찾은 경우 **질문으로 이동**을 누를 수 있습니다. **데이터 → 사용량 CSV 내보내기**로 열어 둔 대화의 집계와 소요 시간을 저장하세요.
+**로컬 대화 사용량**을 켜고 **사용량 → 턴 비교**에서 기준과 비교 대상을 고릅니다. 출력 토큰, 소요 시간, 평균 속도의 차이를 확인하고, 해당 질문을 찾은 경우 **질문으로 이동**을 누를 수 있습니다. **사용량 → 사용량 CSV 내보내기**로 열어 둔 대화의 집계와 소요 시간을 저장하세요.
 
 로컬 대화를 열면 입력창 위에 사용량 요약이 표시됩니다. **턴별 출력량** 차트의 막대를 선택하면 데이터가 있는 최근 최대 12개 턴을 확인할 수 있습니다.
 

@@ -6,8 +6,6 @@
   "data.export": "匯出場景",
   "data.paste": "貼上配方",
   "data.exportUsage": "匯出用量 CSV",
-  "data.usage": "本機用量",
-  "data.usageNote": "來自目前本機對話的計數和耗時。",
   "data.fileRead": "無法讀取場景檔案。",
   "data.download": "已請求下載。",
   "data.downloadFailed": "無法開始下載。",
@@ -36,8 +34,6 @@
   "rules.manual": "此階段使用手動光效。",
   "rules.preview": "預覽「{phase}」規則",
   "rules.endPreview": "結束「{phase}」預覽",
-  "data.usageDisabled": "開啟本機對話統計後即可匯出目前對話。",
-  "data.openUsage": "開啟用量頁",
   "recipe.text": "場景配方",
   "recipe.copy": "複製已儲存的場景",
   "recipe.check": "預覽配方",
@@ -91,7 +87,7 @@
   "usage.disabled": "用量統計已關閉，點選以開啟。",
   "usage.waiting": "正在等待這段對話的 Token 資料。",
   "usage.openThread": "開啟本機對話以查看用量。",
-  "usage.footerWaiting": "用量 · 等待對話資料",
+  "usage.footerWaiting": "等待資料",
   "usage.footerOpen": "開啟用量詳情",
   "usage.windowMissing": "此對話未提供上下文容量。",
   "usage.window": "{used} / {capacity} Token · 最近一次模型呼叫",
@@ -131,5 +127,8 @@
   "phase.interrupted": "本機任務已中斷",
   "phase.idle": "目前沒有進行中的本機任務",
   "phase.disconnected": "尚未連接本機任務狀態",
-  "usage.footerIO": "輸入 {input} / 輸出 {output}"
+  "usage.footerIO": "輸入 {input} / 輸出 {output}",
+  "usage.missing": "找不到這個對話的本機用量記錄。",
+  "usage.footerMissing": "未找到記錄",
+  "usage.footerDisabled": "已關閉"
 }

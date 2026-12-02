@@ -244,10 +244,12 @@ function createBridge(app, { smoke }) {
     for (const [index, record] of records.entries()) {
       const request = readings[index]?.usage;
       if (!request?.thread) { record.lastUsage = ""; continue; }
-      const payload = JSON.stringify({ thread: request.thread, revision: request.revision, snapshot: await readUsage(request.thread) });
-      if (record.lastUsage === payload) continue;
+      const contextId = record.contextId;
+      if (!contextId || !record.native) continue;
+      const payload = JSON.stringify({ ...request, ...await readUsage(request.thread) });
+      if (record.contextId !== contextId || !record.native || record.lastUsage === payload) continue;
       await evaluate(record, "globalThis.__tideglassNative?.setUsage(" + payload + ")");
-      record.lastUsage = payload;
+      if (record.contextId === contextId) record.lastUsage = payload;
     }
   }
 
@@ -407,7 +409,7 @@ async function smokeTest(app, bridge, configuredLocale, report, shellOnly = fals
     }, "the isolated Codex display preference " + configuredLocale);
   }
   const panelRoot = "document.getElementById('tideglass-native-companion').shadowRoot";
-  if (await bridge.evaluate(record, `${panelRoot}.querySelector('.usage-enabled').checked`) !== true) {
+  if (await bridge.evaluate(record, "document.querySelector('#tideglass-native-usage')?.shadowRoot.querySelector('.usage-enabled').checked") !== true) {
     throw new Error("Local usage did not start enabled in the disposable profile.");
   }
   await bridge.evaluate(record, `(() => { const panel = ${panelRoot}; panel.querySelector('.handle').click();
@@ -440,7 +442,7 @@ async function smokeTest(app, bridge, configuredLocale, report, shellOnly = fals
   await bridge.evaluate(record, "document.documentElement.setAttribute('data-tg-old-document', '1')");
   await app.call("Page.reload", {}, record.sessionId);
   const result = await waitForMount(true);
-  const removed = await bridge.evaluate(record, "(() => { globalThis.__tideglassNative.destroy(); return !document.querySelector('#tideglass-native-companion, #tideglass-native-workbench, [data-tg-reserve], [data-tg-chrome]') && !document.documentElement.dataset.tideglass; })()");
+  const removed = await bridge.evaluate(record, "(() => { globalThis.__tideglassNative.destroy(); return !document.querySelector('#tideglass-native-companion, #tideglass-native-workbench, #tideglass-native-usage, [data-tg-readout], [data-tg-reserve], [data-tg-chrome]') && !document.documentElement.dataset.tideglass; })()");
   if (!removed) throw new Error("The native skin did not fully remove its runtime elements.");
   console.log(JSON.stringify({ nativeRenderer: "app://-/index.html", skin: result.skin, surface: result.surface,
     fieldMounted: true, companionMounted: true, reloaded: true, actualComposerPresent: result.state.hasComposer,
@@ -462,16 +464,22 @@ async function watchRenderer(app, bridge, report, signal) {
     const state = ${bridge.readState};
     const skin = !state?.active || !state.mounted ? "waiting" :
       !state.enabled ? "paused" : document.documentElement.dataset.tideglass ? "mounted" : "waiting";
-    return { skin, thread: state?.enabled ? globalThis.__tideglassNative.localThread() : null, usage: globalThis.__tideglassNative?.usageRequest() };
+    return { skin, thread: state?.enabled ? globalThis.__tideglassNative.localThread() : null,
+      usage: globalThis.__tideglassNative?.usageRequest(), usageVisible: state?.usageVisible };
   })()`;
   let lastMessage;
   let mounted = false;
+  let reportedUsage = false;
   while (!app.exited() && !signal.aborted) {
     let message;
     let failed = false;
     try {
       const records = await bridge.scan();
       const states = await Promise.all(records.map((record) => bridge.evaluate(record, readSkin)));
+      if (!reportedUsage && states.some((state) => state?.usageVisible)) {
+        report("Usage summary is displaying counts for the open local thread.");
+        reportedUsage = true;
+      }
       if (states.some((state) => state?.skin === "mounted")) {
         mounted = true;
         message = "Prism is active. Look for Ray in the Codex window.";

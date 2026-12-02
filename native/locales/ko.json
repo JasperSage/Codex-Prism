@@ -6,8 +6,6 @@
   "data.export": "장면 내보내기",
   "data.paste": "레시피 붙여넣기",
   "data.exportUsage": "사용량 CSV 내보내기",
-  "data.usage": "로컬 사용량",
-  "data.usageNote": "열어 둔 로컬 대화의 건수와 소요 시간입니다.",
   "data.fileRead": "장면 파일을 읽을 수 없습니다.",
   "data.download": "다운로드를 요청했습니다.",
   "data.downloadFailed": "다운로드를 시작할 수 없습니다.",
@@ -36,8 +34,6 @@
   "rules.manual": "이 단계에는 수동 조명 설정을 사용합니다.",
   "rules.preview": "{phase} 규칙 미리 보기",
   "rules.endPreview": "{phase} 미리 보기 종료",
-  "data.usageDisabled": "로컬 사용량을 켜면 이 대화의 사용량을 내보낼 수 있습니다.",
-  "data.openUsage": "사용량 열기",
   "recipe.text": "장면 레시피",
   "recipe.copy": "저장한 장면 복사",
   "recipe.check": "레시피 미리 보기",
@@ -91,7 +87,7 @@
   "usage.disabled": "사용량 통계가 꺼져 있습니다. 상세 화면에서 켤 수 있습니다.",
   "usage.waiting": "이 대화의 토큰 데이터를 기다리는 중입니다.",
   "usage.openThread": "로컬 대화를 열어 사용량을 확인하세요.",
-  "usage.footerWaiting": "사용량 · 데이터 대기 중",
+  "usage.footerWaiting": "데이터 대기 중",
   "usage.footerOpen": "사용량 상세 열기",
   "usage.windowMissing": "컨텍스트 한도를 확인할 수 없습니다.",
   "usage.window": "{used} / {capacity} 토큰 · 최근 모델 호출",
@@ -131,5 +127,8 @@
   "phase.interrupted": "로컬 작업이 중단되었습니다",
   "phase.idle": "진행 중인 로컬 작업이 없습니다",
   "phase.disconnected": "로컬 작업 상태가 연결되지 않았습니다",
-  "usage.footerIO": "입력 {input} / 출력 {output}"
+  "usage.footerIO": "입력 {input} / 출력 {output}",
+  "usage.missing": "이 대화에서 읽을 수 있는 로컬 사용량 기록을 찾지 못했습니다.",
+  "usage.footerMissing": "기록 없음",
+  "usage.footerDisabled": "꺼짐"
 }

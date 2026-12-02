@@ -6,8 +6,6 @@
   "data.export": "导出场景",
   "data.paste": "粘贴配方",
   "data.exportUsage": "导出用量 CSV",
-  "data.usage": "本机用量",
-  "data.usageNote": "来自当前本机会话的计数和耗时。",
   "data.fileRead": "无法读取场景文件。",
   "data.download": "已请求下载。",
   "data.downloadFailed": "无法开始下载。",
@@ -36,8 +34,6 @@
   "rules.manual": "此阶段使用手动光效。",
   "rules.preview": "预览「{phase}」规则",
   "rules.endPreview": "结束「{phase}」预览",
-  "data.usageDisabled": "开启本机会话统计后即可导出当前会话。",
-  "data.openUsage": "打开用量页",
   "recipe.text": "场景配方",
   "recipe.copy": "复制已保存的场景",
   "recipe.check": "预览配方",
@@ -91,7 +87,7 @@
   "usage.disabled": "用量统计已关闭，点击开启。",
   "usage.waiting": "正在等待这个会话的 Token 数据。",
   "usage.openThread": "打开一个本机会话后查看用量。",
-  "usage.footerWaiting": "用量 · 等待会话数据",
+  "usage.footerWaiting": "等待数据",
   "usage.footerOpen": "打开用量详情",
   "usage.windowMissing": "会话未提供上下文容量。",
   "usage.window": "{used} / {capacity} Token · 最近一次模型调用",
@@ -131,5 +127,8 @@
   "phase.interrupted": "本机刚中断一轮任务",
   "phase.idle": "本机暂无活动任务",
   "phase.disconnected": "本机任务状态尚未接入",
-  "usage.footerIO": "输入 {input} / 输出 {output}"
+  "usage.footerIO": "输入 {input} / 输出 {output}",
+  "usage.missing": "找不到这个会话的本机用量记录。",
+  "usage.footerMissing": "未找到记录",
+  "usage.footerDisabled": "已关闭"
 }

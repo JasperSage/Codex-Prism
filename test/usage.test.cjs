@@ -31,7 +31,7 @@ test("reads only the selected session and updates when a partial usage line comp
       model_context_window: 4000,
     },
   });
-  fs.writeFileSync(otherLog, usage(999999) + "\n");
+  fs.writeFileSync(otherLog, "");
   fs.writeFileSync(log, [
     event({ type: "task_started", turn_id: "turn-a" }),
     JSON.stringify({ type: "response_item", payload: { secret: "fixture".repeat(125000) } }),
@@ -42,14 +42,25 @@ test("reads only the selected session and updates when a partial usage line comp
   ].join("\n"));
 
   const read = createUsageReader(home);
-  assert.equal(await read("../26"), null);
-  assert.deepEqual(await read(thread), {
+  assert.deepEqual(await read("../26"), { state: "missing", snapshot: null });
+  assert.deepEqual(await read("00000000-0000-7000-8000-000000000003"), { state: "missing", snapshot: null });
+  assert.deepEqual(await read(other), { state: "waiting", snapshot: null });
+  const initial = await read(thread);
+  assert.equal(initial.state, "ready");
+  assert.deepEqual(initial.snapshot, {
     total: 1000, input: 900, output: 100, cached: 200, context: 700, capacity: 4000,
     history: [{ turn: createHash("sha256").update("turn-a").digest("hex").slice(0, 16), output: 72, seconds: 4 }],
   });
   fs.appendFileSync(log, "\n");
+  fs.appendFileSync(otherLog, JSON.stringify({ type: "token_usage_record", payload: {
+    thread_token_usage: { input_tokens: 400, output_tokens: 20, cached_input_tokens: 100, total_tokens: 420 },
+  } }) + "\n");
   await wait(1800);
-  const updated = await read(thread);
+  const updated = (await read(thread)).snapshot;
   assert.equal(updated.total, 2000);
   assert.equal(updated.history.length, 1);
+  assert.deepEqual(await read(other), {
+    state: "ready",
+    snapshot: { total: 420, input: 400, output: 20, cached: 100, context: null, capacity: null, history: [] },
+  });
 });

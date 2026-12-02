@@ -15,7 +15,16 @@ function count(value) {
 }
 
 function newSummary() {
-  return { latest: null, turn: null, history: [] };
+  return { latest: null, recordedTotals: null, turn: null, history: [] };
+}
+
+function tokenTotals(usage) {
+  return {
+    total: count(usage.total_tokens),
+    input: count(usage.input_tokens),
+    output: count(usage.output_tokens),
+    cached: count(usage.cached_input_tokens),
+  };
 }
 
 function consumeLine(summary, line) {
@@ -27,6 +36,12 @@ function consumeLine(summary, line) {
   const { latest, turn, history } = summary;
 
   if (row.type === "token_usage_record") {
+    if (item.thread_token_usage) {
+      const totals = tokenTotals(item.thread_token_usage);
+      if (Object.values(totals).some(value => value != null)) {
+        summary.recordedTotals = { ...totals, context: null, capacity: null };
+      }
+    }
     if (turn && item.turn_id === turn.id) {
       turn.output = count(item.turn_token_usage?.output_tokens) ?? turn.output;
     }
@@ -38,15 +53,12 @@ function consumeLine(summary, line) {
     summary.turn = { id: item.turn_id, started: Date.parse(row.timestamp), before: latest?.output, output: null };
   } else if (item.type === "token_count" && item.info?.total_token_usage) {
     const { total_token_usage: total, last_token_usage: recent, model_context_window: capacity } = item.info;
-    const output = count(total.output_tokens);
     summary.latest = {
-      total: count(total.total_tokens),
-      input: count(total.input_tokens),
-      output,
-      cached: count(total.cached_input_tokens),
+      ...tokenTotals(total),
       context: count(recent?.total_tokens),
       capacity: count(capacity) || null,
     };
+    const { output } = summary.latest;
     if (turn && turn.before == null && output != null && output === count(recent?.output_tokens)) turn.before = 0;
   } else if (item.type === "task_complete" && turn && item.turn_id === turn.id) {
     const elapsed = count(item.duration_ms) ?? (Date.parse(row.timestamp) - turn.started);
@@ -123,8 +135,10 @@ async function readAppended(record, size) {
 function createUsageReader(home = process.env.CODEX_HOME || path.join(os.homedir(), ".codex")) {
   const root = path.join(home, "sessions");
   const cache = new Map();
+  const missing = { state: "missing", snapshot: null };
+  const waiting = { state: "waiting", snapshot: null };
   return async function readUsage(id) {
-    if (typeof id !== "string" || !threadPattern.test(id)) return null;
+    if (typeof id !== "string" || !threadPattern.test(id)) return missing;
     const thread = id.toLowerCase();
     const now = Date.now();
     let record = cache.get(thread);
@@ -134,23 +148,31 @@ function createUsageReader(home = process.env.CODEX_HOME || path.join(os.homedir
     }
     if (!record.file && !(record.retry > now)) {
       record.file = findSession(root, thread);
-      record.retry = now + 12000;
+      record.retry = now + 5000;
     }
-    if (!record.file || record.sampleAfter > now) return record.snapshot ?? null;
+    if (!record.file) return missing;
+    if (record.sampleAfter > now) return record.result ?? waiting;
     record.sampleAfter = now + 1750;
     try {
       const stat = await fs.promises.stat(record.file);
+      if (record.ino !== undefined && stat.ino !== record.ino) {
+        record.offset = 0;
+        record.partial = false;
+        record.summary = newSummary();
+      }
+      record.ino = stat.ino;
       await readAppended(record, stat.size);
-      const { latest, history } = record.summary;
-      record.snapshot = latest ? { ...latest, history: [...history] } : null;
+      const { latest, recordedTotals, history } = record.summary;
+      const totals = latest ?? recordedTotals;
+      record.result = totals ? { state: "ready", snapshot: { ...totals, history: [...history] } } : waiting;
     } catch {
       record.file = null;
-      record.snapshot = null;
+      record.result = missing;
       record.offset = 0;
       record.partial = false;
       record.summary = newSummary();
     }
-    return record.snapshot ?? null;
+    return record.result;
   };
 }
 

@@ -5,7 +5,7 @@ Codex Prism adds adjustable prism lighting, workspace scenes, and a draggable co
 | Platform | Download | Release notes and checksum |
 | --- | --- | --- |
 | **Windows x64** | [Download ZIP](https://github.com/JasperSage/Codex-Prism/releases/latest/download/Codex-Prism-Windows-x64.zip) | [**Stable release**](https://github.com/JasperSage/Codex-Prism/releases/latest) |
-| **macOS Apple Silicon** | [Download DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.1-beta.1/Codex-Prism-macOS-universal-preview.dmg) | [**macOS preview**](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.1-beta.1) |
+| **macOS Apple Silicon** | [Download DMG](https://github.com/JasperSage/Codex-Prism/releases/download/v0.5.3-beta.1/Codex-Prism-macOS-universal-preview.dmg) | [**macOS preview**](https://github.com/JasperSage/Codex-Prism/releases/tag/v0.5.3-beta.1) |
 
 [English guide](docs/USER-GUIDE.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
 
@@ -25,7 +25,7 @@ Use **Start → Update Codex Prism** on Windows or **Dock → Codex Prism → Ch
 ## What you can do
 
 - **Set the light and layout.** Switch between Focus, Review, and Showcase. Use Live scenes to turn the light amber when Codex needs approval. [Scenes and effects](docs/USER-GUIDE.md#ray-and-effects) · [Live scenes](docs/USER-GUIDE.md#live-scenes)
-- **Compare two turns.** With local usage enabled, compare output tokens, elapsed time, and average output rate. Ray can take you back to an available question in the conversation. [Turn comparison](docs/USER-GUIDE.md#compare-and-export-turns)
+- **See usage in the conversation.** The summary above the composer opens charts, turn comparison, and CSV export. Use it to check context, token counts, and the last completed turn’s output rate. [Turn comparison](docs/USER-GUIDE.md#compare-and-export-turns)
 - **Share a scene or export usage.** Preview imported lighting and layout settings before applying them. Export scene settings as JSON or save the open chat’s usage as CSV. [Scene files](docs/USER-GUIDE.md#share-a-scene) · [Usage export](docs/USER-GUIDE.md#compare-and-export-turns)
 
 ## Development

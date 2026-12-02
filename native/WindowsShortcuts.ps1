@@ -37,7 +37,7 @@ function Set-PrismChatGPTShortcut {
             $link.Description = 'ChatGPT'
             $link.Save()
         }
-        $originalHash = (Get-FileHash -LiteralPath $temporary).Hash
+        $originalContents = [Convert]::ToBase64String([IO.File]::ReadAllBytes($temporary))
         [IO.File]::Copy($temporary, $Backup, $true)
         $link.TargetPath = $Launcher
         $link.WorkingDirectory = [IO.Path]::GetDirectoryName($Launcher)
@@ -45,7 +45,8 @@ function Set-PrismChatGPTShortcut {
         if ($link.IconLocation -match '^,\d+$') { $link.IconLocation = "$Codex,0" }
         $link.Save()
         if ($existing) {
-            if (!(Test-PrismShortcutTarget $Shell $Path $Codex) -or (Get-FileHash -LiteralPath $Path).Hash -ne $originalHash) {
+            if (!(Test-PrismShortcutTarget $Shell $Path $Codex) -or
+                [Convert]::ToBase64String([IO.File]::ReadAllBytes($Path)) -cne $originalContents) {
                 throw "ChatGPT shortcut changed during setup. $Path"
             }
             [IO.File]::Replace($temporary, $Path, [NullString]::Value)
