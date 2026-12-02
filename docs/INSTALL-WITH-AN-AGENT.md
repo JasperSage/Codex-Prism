@@ -14,7 +14,7 @@ In an existing checkout, use `native/Install-Release.ps1`. Otherwise, download t
 $setupDir = Join-Path ([IO.Path]::GetTempPath()) ('CodexPrism-Setup-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($setupDir)
 $setup = Join-Path $setupDir 'Install-Release.ps1'
-Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/JasperSage/Codex-Prism/v0.5.0/native/Install-Release.ps1' -OutFile $setup
+Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/JasperSage/Codex-Prism/v0.5.2/native/Install-Release.ps1' -OutFile $setup
 Get-Content -LiteralPath $setup
 ```
 

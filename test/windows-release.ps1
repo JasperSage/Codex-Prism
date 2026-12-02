@@ -30,21 +30,26 @@ function Invoke-WebRequest($Uri, $OutFile, [switch]$UseBasicParsing, $TimeoutSec
     [IO.File]::Copy($fixturePath, $OutFile)
 }
 
+function Invoke-PrismUpdateWithoutHashCmdlet {
+    function Get-FileHash { throw 'The updater must not depend on the PowerShell hash cmdlet.' }
+    & $updatePath
+}
+
 $cwd = Get-Location
 try {
     $before = (Get-FileHash -LiteralPath (Join-Path $install 'Codex Prism.exe')).Hash
     Set-Content -LiteralPath $manifestPath -Encoding ascii -Value '{"version":"0.0.0","channel":"stable"}'
-    & $updatePath
+    Invoke-PrismUpdateWithoutHashCmdlet
     if ($LASTEXITCODE -ne 1 -or (Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json).version -ne '0.0.0' -or
         (Get-FileHash -LiteralPath (Join-Path $install 'Codex Prism.exe')).Hash -ne $before) {
         throw 'The Windows updater applied an asset with an invalid digest.'
     }
     $fixture.sha256 = $releaseHash
-    & $updatePath
+    Invoke-PrismUpdateWithoutHashCmdlet
     if ($LASTEXITCODE -ne 0 -or (Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json).version -ne $Version) {
         throw 'The verified Windows release was not installed.'
     }
-    & $updatePath
+    Invoke-PrismUpdateWithoutHashCmdlet
     if ($LASTEXITCODE -ne 0 -or $fixture.requests -ne 2) { throw 'An up-to-date install downloaded an unnecessary package.' }
 } finally {
     Set-Location $cwd

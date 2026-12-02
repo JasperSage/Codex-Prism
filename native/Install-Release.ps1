@@ -32,6 +32,17 @@ function Read-PrismVersion([string]$Value) {
     return [Version]$Value
 }
 
+function Get-PrismSha256([string]$File) {
+    $stream = [IO.File]::OpenRead($File)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-', '').ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+        $stream.Dispose()
+    }
+}
+
 function Expand-PrismPackage([string]$Archive, [string]$Destination) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $package = [IO.Compression.ZipFile]::OpenRead($Archive)
@@ -109,7 +120,7 @@ try {
     Write-Host "Downloading Codex Prism $next..."
     Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -MaximumRedirection 4 -Uri $download -OutFile $zip
     if ((Get-Item -LiteralPath $zip).Length -ne $release.bytes -or
-        (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $release.sha256) {
+        (Get-PrismSha256 $zip) -cne $release.sha256) {
         throw 'The downloaded ZIP failed its SHA-256 verification. Try the update again.'
     }
     $expanded = Join-Path $scratch 'package'
